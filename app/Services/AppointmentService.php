@@ -2,9 +2,12 @@
 
 namespace App\Services;
 
+use App\Enums\AppointmentAction;
 use App\Enums\AppointmentStatus;
 use App\Enums\ConfirmationMode;
+use App\Events\AppointmentActivity;
 use App\Models\Appointment;
+use App\Models\Doctor;
 use App\Models\Visit;
 use App\Support\CurrentBranch;
 use Illuminate\Support\Carbon;
@@ -17,14 +20,25 @@ class AppointmentService
 
     /**
      * Book a slot. It starts as "awaiting confirmation" until someone rings or messages the patient.
-     * A doctor can only be in one place: an overlapping booking is refused unless the front desk says "book anyway".
+     * The doctor must be working then (hours, break, leave); a doctor can only be in one place, so an overlapping booking
+     * is refused unless the front desk says "book anyway".
+     *
+     * A walk-in who is not registered yet can be registered in the same step (`$newPatient`): it happens in the same
+     * transaction, so a refused booking never leaves a half-registered patient behind.
      *
      * @param  array<string, mixed>  $data  validated input (see StoreAppointmentRequest)
+     * @param  array<string, mixed>|null  $newPatient  name, gender and phone of a patient to register first
      */
-    public function book(array $data, bool $allowOverlap = false): Appointment
+    public function book(array $data, bool $allowOverlap = false, ?array $newPatient = null): Appointment
     {
-        return DB::transaction(function () use ($data, $allowOverlap) {
+        $appointment = DB::transaction(function () use ($data, $allowOverlap, $newPatient) {
+            $this->lockDoctor((int) $data['doctor_id']);
+            $this->guardAvailability($data, app(CurrentBranch::class)->writeId());
             $this->guardClash($data, null, $allowOverlap);
+
+            if ($newPatient) {
+                $data['patient_id'] = app(PatientService::class)->create($newPatient)->id;
+            }
 
             $appointment = new Appointment($data);
             $appointment->booking_number = $this->numbers->next('appointment', 'APT');
@@ -33,6 +47,10 @@ class AppointmentService
 
             return $appointment;
         });
+
+        AppointmentActivity::dispatch($appointment, AppointmentAction::Booked);
+
+        return $appointment;
     }
 
     /**
@@ -43,27 +61,37 @@ class AppointmentService
      */
     public function update(Appointment $appointment, array $data, bool $allowOverlap = false): Appointment
     {
-        return DB::transaction(function () use ($appointment, $data, $allowOverlap) {
-            $this->guardClash($data, $appointment, $allowOverlap);
+        [$appointment, $moved] = $this->apply($appointment, $data, $allowOverlap);
+        AppointmentActivity::dispatch($appointment, $moved ? AppointmentAction::Rescheduled : AppointmentAction::Updated);
 
-            $appointment->fill($data);
-            $moved = $appointment->isDirty(['appointment_date', 'appointment_time', 'doctor_id']);
+        return $appointment;
+    }
 
-            if ($moved && $appointment->status === AppointmentStatus::Confirmed) {
-                $appointment->forceFill([
-                    'status' => AppointmentStatus::Scheduled,
-                    'confirmed_at' => null, 'confirmed_by' => null, 'confirmed_via' => null, 'confirmation_note' => null,
-                ]);
-            }
-            $appointment->save();
+    /**
+     * Move an appointment to another day, time or doctor (what dragging it on the calendar does). It follows exactly the
+     * same rules as editing it, and keeps the length, reason and type.
+     *
+     * @param  array{appointment_date: string, appointment_time: string, doctor_id?: int|string|null}  $slot
+     */
+    public function reschedule(Appointment $appointment, array $slot, bool $allowOverlap = false): Appointment
+    {
+        $data = [
+            'doctor_id' => (int) ($slot['doctor_id'] ?? $appointment->doctor_id),
+            'appointment_date' => $slot['appointment_date'], 'appointment_time' => $slot['appointment_time'],
+            'duration_minutes' => $appointment->duration_minutes,
+        ];
 
-            return $appointment;
-        });
+        [$appointment, $moved] = $this->apply($appointment, $data, $allowOverlap, requireOpen: true);
+        if ($moved) {
+            AppointmentActivity::dispatch($appointment, AppointmentAction::Rescheduled);
+        }
+
+        return $appointment;
     }
 
     public function confirm(Appointment $appointment, ConfirmationMode $mode, ?string $note = null): Appointment
     {
-        return $this->transition($appointment, fn (Appointment $a) => $a->forceFill([
+        return $this->transition($appointment, AppointmentAction::Confirmed, fn (Appointment $a) => $a->forceFill([
             'status' => AppointmentStatus::Confirmed,
             'confirmed_at' => now(), 'confirmed_by' => auth()->id(),
             'confirmed_via' => $mode, 'confirmation_note' => $note,
@@ -72,7 +100,7 @@ class AppointmentService
 
     public function cancel(Appointment $appointment, string $reason): Appointment
     {
-        return $this->transition($appointment, fn (Appointment $a) => $a->forceFill([
+        return $this->transition($appointment, AppointmentAction::Cancelled, fn (Appointment $a) => $a->forceFill([
             'status' => AppointmentStatus::Cancelled, 'cancelled_at' => now(), 'cancel_reason' => $reason,
         ]));
     }
@@ -84,13 +112,14 @@ class AppointmentService
             throw ValidationException::withMessages(['status' => 'This appointment is still in the future.']);
         }
 
-        return $this->transition($appointment, fn (Appointment $a) => $a->forceFill(['status' => AppointmentStatus::NoShow]));
+        return $this->transition($appointment, AppointmentAction::NoShow, fn (Appointment $a) => $a->forceFill(['status' => AppointmentStatus::NoShow]));
     }
 
     /** The patient has arrived: open today's visit with the same doctor and reason, and link the two. */
     public function checkIn(Appointment $appointment): Visit
     {
-        return DB::transaction(function () use ($appointment) {
+        $locked = null;
+        $visit = DB::transaction(function () use ($appointment, &$locked) {
             $locked = Appointment::query()->whereKey($appointment->getKey())->lockForUpdate()->firstOrFail();
             $this->assertOpen($locked);
 
@@ -106,11 +135,68 @@ class AppointmentService
 
             return $visit;
         });
+
+        AppointmentActivity::dispatch($locked, AppointmentAction::CheckedIn);
+
+        return $visit;
     }
 
-    private function transition(Appointment $appointment, callable $apply): Appointment
+    /** The patient has been seen: only an appointment where they have already arrived can be completed. */
+    public function complete(Appointment $appointment): Appointment
     {
-        return DB::transaction(function () use ($appointment, $apply) {
+        $locked = DB::transaction(function () use ($appointment) {
+            $locked = Appointment::query()->whereKey($appointment->getKey())->lockForUpdate()->firstOrFail();
+            if ($locked->status !== AppointmentStatus::CheckedIn) {
+                throw ValidationException::withMessages(['status' => 'Only an appointment where the patient has arrived can be completed.']);
+            }
+            $locked->forceFill(['status' => AppointmentStatus::Completed])->save();
+
+            return $locked;
+        });
+
+        AppointmentActivity::dispatch($locked, AppointmentAction::Completed);
+
+        return $locked;
+    }
+
+    /**
+     * The shared body of update() and reschedule(): lock the doctor (so two desks can not book the same slot at once), check the
+     * doctor is working then, check nobody else has them, then save.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{0: Appointment, 1: bool} the appointment and whether its day, time or doctor changed
+     */
+    private function apply(Appointment $appointment, array $data, bool $allowOverlap, bool $requireOpen = false): array
+    {
+        return DB::transaction(function () use ($appointment, $data, $allowOverlap, $requireOpen) {
+            $this->lockDoctor((int) $data['doctor_id']);
+
+            if ($requireOpen) {
+                $appointment = Appointment::query()->whereKey($appointment->getKey())->lockForUpdate()->firstOrFail();
+                $this->assertOpen($appointment);
+            }
+
+            $this->guardAvailability($data, (int) $appointment->branch_id);
+            $this->guardClash($data, $appointment, $allowOverlap);
+
+            $appointment->fill($data);
+            $moved = $appointment->isDirty(['appointment_date', 'appointment_time', 'doctor_id']);
+
+            if ($moved && $appointment->status === AppointmentStatus::Confirmed) {
+                $appointment->forceFill([
+                    'status' => AppointmentStatus::Scheduled,
+                    'confirmed_at' => null, 'confirmed_by' => null, 'confirmed_via' => null, 'confirmation_note' => null,
+                ]);
+            }
+            $appointment->save();
+
+            return [$appointment, $moved];
+        });
+    }
+
+    private function transition(Appointment $appointment, AppointmentAction $action, callable $apply): Appointment
+    {
+        $locked = DB::transaction(function () use ($appointment, $apply) {
             $locked = Appointment::query()->whereKey($appointment->getKey())->lockForUpdate()->firstOrFail();
             $this->assertOpen($locked);
             $apply($locked);
@@ -118,12 +204,41 @@ class AppointmentService
 
             return $locked;
         });
+
+        AppointmentActivity::dispatch($locked, $action);
+
+        return $locked;
     }
 
     private function assertOpen(Appointment $appointment): void
     {
         if (! $appointment->status->isOpen()) {
             throw ValidationException::withMessages(['status' => 'This appointment is already '.strtolower($appointment->status->label()).'.']);
+        }
+    }
+
+    /**
+     * Every booking, move and reschedule of one doctor goes through this lock, one after the other. Without it two people
+     * could both see the slot as free and both save. (The lock is held until the surrounding transaction commits.)
+     */
+    private function lockDoctor(int $doctorId): void
+    {
+        Doctor::query()->whereKey($doctorId)->lockForUpdate()->first(['id']);
+    }
+
+    /** Is the doctor working then: weekday, hours, break and leave at the branch of the appointment? */
+    private function guardAvailability(array $data, ?int $branchId): void
+    {
+        if ($branchId === null) {
+            return;
+        }
+
+        $start = Carbon::parse($data['appointment_date'].' '.$data['appointment_time']);
+        $end = $start->copy()->addMinutes((int) ($data['duration_minutes'] ?? 15));
+
+        $why = app(DoctorAvailabilityService::class)->violation((int) $data['doctor_id'], $branchId, $start, $end);
+        if ($why) {
+            throw ValidationException::withMessages(['appointment_time' => $why]);
         }
     }
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AppointmentCalendarController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuditLogController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\BrandController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\DoctorController;
+use App\Http\Controllers\DoctorScheduleController;
 use App\Http\Controllers\EmiPlanActionController;
 use App\Http\Controllers\EmiPlanController;
 use App\Http\Controllers\EmployeeController;
@@ -230,7 +232,15 @@ Route::middleware(['auth', 'active', 'verified.if.required', 'branch', 'subscrip
     });
 
     // Appointments
+    // The calendar and its feeds come first, so "/appointments/calendar" is never read as an appointment's id.
+    Route::middleware('permission:appointments.view')->prefix('appointments/calendar')->name('appointments.calendar')->group(function () {
+        Route::get('/', [AppointmentCalendarController::class, 'index']);
+        Route::get('/events', [AppointmentCalendarController::class, 'events'])->name('.events');
+        Route::get('/availability', [AppointmentCalendarController::class, 'availability'])->name('.availability');
+        Route::get('/slots', [AppointmentCalendarController::class, 'slots'])->name('.slots');
+    });
     Route::middleware('permission:appointments.manage')->group(function () {
+        Route::post('/appointments/{appointment}/reschedule', [AppointmentCalendarController::class, 'reschedule'])->name('appointments.reschedule');
         Route::get('/appointments/create', [AppointmentController::class, 'create'])->name('appointments.create');
         Route::post('/appointments', [AppointmentController::class, 'store'])->name('appointments.store');
         Route::get('/appointments/{appointment}/edit', [AppointmentController::class, 'edit'])->name('appointments.edit');
@@ -240,6 +250,8 @@ Route::middleware(['auth', 'active', 'verified.if.required', 'branch', 'subscrip
         Route::post('/appointments/{appointment}/no-show', [AppointmentController::class, 'noShow'])->name('appointments.no-show');
         Route::post('/appointments/{appointment}/check-in', [AppointmentController::class, 'checkIn'])->name('appointments.check-in');
     });
+    // Completing is for whoever is allowed to by the policy (the front desk, or the doctor it is with).
+    Route::post('/appointments/{appointment}/complete', [AppointmentController::class, 'complete'])->middleware('permission:appointments.view')->name('appointments.complete');
     Route::middleware('permission:appointments.view')->group(function () {
         Route::get('/appointments', [AppointmentController::class, 'index'])->name('appointments.index');
         Route::get('/appointments/{appointment}', [AppointmentController::class, 'show'])->name('appointments.show');
@@ -339,6 +351,14 @@ Route::middleware(['auth', 'active', 'verified.if.required', 'branch', 'subscrip
     // Adding a service from inside a bill (anyone who can bill; the full catalogue stays admin-only)
     Route::post('/services/quick', [ServiceController::class, 'quickStore'])->middleware('permission:invoices.create')->name('services.quick-store');
 
+    // Doctor working hours, breaks and leave (admin)
+    Route::middleware('permission:schedules.manage')->group(function () {
+        Route::get('/doctors/{doctor}/schedule', [DoctorScheduleController::class, 'show'])->name('doctors.schedule');
+        Route::put('/doctors/{doctor}/schedule', [DoctorScheduleController::class, 'update'])->name('doctors.schedule.update');
+        Route::post('/doctors/{doctor}/time-offs', [DoctorScheduleController::class, 'storeTimeOff'])->name('doctors.time-offs.store');
+        Route::delete('/doctor-time-offs/{timeOff}', [DoctorScheduleController::class, 'destroyTimeOff'])->name('doctors.time-offs.destroy');
+    });
+
     // Masters (admin only via masters.manage)
     Route::middleware('permission:masters.manage')->group(function () {
         Route::resource('departments', DepartmentController::class)->except('show');
@@ -355,5 +375,10 @@ Route::middleware(['auth', 'active', 'verified.if.required', 'branch', 'subscrip
         Route::patch('/users/{user}/toggle', [UserController::class, 'toggle'])->name('users.toggle');
     });
 });
+
+// Feature modules keep their routes in routes/modules/*.php so they never have to edit this file.
+foreach (glob(__DIR__.'/modules/*.php') ?: [] as $moduleRoutes) {
+    require $moduleRoutes;
+}
 
 require __DIR__.'/auth.php';

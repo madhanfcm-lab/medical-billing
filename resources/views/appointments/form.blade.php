@@ -45,7 +45,14 @@
                 @endforeach
             </select>
         </div>
-        <div class="col-12">@include('partials.field', ['name' => 'reason', 'label' => 'Reason (optional)', 'value' => $appointment->reason, 'maxlength' => 255, 'placeholder' => 'e.g. Tooth pain, check-up, braces adjustment'])</div>
+        <div class="col-md-4">
+            <label for="appointment_type" class="form-label">Type</label>
+            <select name="appointment_type" id="appointment_type" class="form-select">
+                <option value="">Not specified</option>
+                @foreach ($types as $t)<option value="{{ $t->value }}" @selected(old('appointment_type', $appointment->appointment_type?->value) === $t->value)>{{ $t->label() }}</option>@endforeach
+            </select>
+        </div>
+        <div class="col-md-8">@include('partials.field', ['name' => 'reason', 'label' => 'Reason (optional)', 'value' => $appointment->reason, 'maxlength' => 255, 'placeholder' => 'e.g. Tooth pain, check-up, braces adjustment'])</div>
 
         @if ($errors->has('appointment_time') && str_contains($errors->first('appointment_time'), 'already has') || old('allow_overlap'))
             <div class="col-12"><div class="form-check p-3 border rounded bg-warning-subtle">

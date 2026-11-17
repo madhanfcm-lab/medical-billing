@@ -52,8 +52,8 @@ The seeded public website is for a dental practice ("Harya Dental Care, Kundrath
 | Code style / tests | Laravel Pint, PHPUnit 11 |
 | Queue / cache / session | All `database` driver by default |
 
-Key sizes: ~14,300 lines of PHP in `app/`, 157 Blade views, ~3,850 lines of hand-written CSS/JS in `public/`, **228 routes**,
-**33 migrations**, 28 feature test classes (+2 in `Auth/`) and 3 unit test classes.
+Key sizes: ~14,300 lines of PHP in `app/`, 157 Blade views, ~3,850 lines of hand-written CSS/JS in `public/`, **238 routes**,
+**35 migrations**, 30 feature test classes (+2 in `Auth/`) and 3 unit test classes.
 
 ---
 
@@ -121,7 +121,7 @@ Three roles (`App\Enums\Role`): **admin**, **receptionist**, **doctor**. Permiss
 dashboard.view · masters.manage · patients.view/manage · visits.view/manage · invoices.view/create/cancel · payments.collect
 emi.view/manage/reschedule/cancel · followups.view/manage · appointments.view/manage · enquiries.view/manage
 attendance.view/manage/edit_past · employees.manage · salary.manage · reports.view · audit.view
-settings.manage · users.manage · branches.manage · website.manage
+settings.manage · users.manage · branches.manage · website.manage · schedules.manage
 ```
 
 | Capability | Admin | Receptionist | Doctor |
@@ -181,7 +181,8 @@ All money columns are `decimal(12,2)`. Almost all tenant tables carry `organizat
 **Clinical / front desk**
 - `patients` (`uhid` e.g. `PAT-2026-00001`, demographics, blood group, allergies, emergency contact)
 - `visits` (patient, doctor, date, chief_complaint, diagnosis, treatment_given, notes)
-- `appointments` (booking_number, patient, doctor, date/time, duration, status, confirmation fields, cancel reason, linked `visit_id`)
+- `appointments` (booking_number, patient, doctor, date/time, duration, `appointment_type`, status, confirmation fields, cancel reason, linked `visit_id`)
+- `doctor_schedules` (doctor, branch, ISO weekday, start/end time, optional break, slot minutes; unique per doctor+branch+weekday), `doctor_time_offs` (doctor, nullable branch, starts_at/ends_at, kind leave|blocked, reason)
 - `follow_ups` (patient, doctor, date/time, reason, status, `rescheduled_from_id`, `completed_visit_id`, optional `emi_plan_id`, contact tracking)
 - `enquiries` (website/phone/walk-in leads: name, phone, treatment, preferred date/slot, source, status, `patient_id`, `appointment_id`, ip)
 
@@ -215,7 +216,9 @@ All money columns are `decimal(12,2)`. Almost all tenant tables carry `organizat
 | EmiPlanStatus | active, completed, defaulted, cancelled |
 | InstallmentStatus | pending, partially_paid, paid, overdue |
 | FollowUpStatus | scheduled, completed, missed, cancelled, rescheduled |
-| AppointmentStatus | scheduled (= "awaiting confirmation"), confirmed, checked_in, cancelled, no_show |
+| AppointmentStatus | scheduled (= "awaiting confirmation"), confirmed, checked_in ("Arrived"), completed, cancelled, no_show |
+| AppointmentType | consultation, follow_up, treatment, checkup, emergency (optional on an appointment) |
+| AppointmentAction | booked, updated, rescheduled, confirmed, cancelled, checked_in, completed, no_show (what the `AppointmentActivity` event reports) |
 | EnquiryStatus | new, contacted, booked, closed |
 | ConfirmationMode | phone, whatsapp, sms, in_person |
 | AttendanceStatus | present, absent, half_day, leave |
@@ -270,6 +273,20 @@ grand total   = subtotal − discount + tax
 - Book → *Awaiting confirmation* → staff ring/WhatsApp the patient → **Confirm** (records how) → **Arrived** (creates today's visit and opens the patient page) / Cancel (reason) / No-show.
 - Changing day/time/doctor of a confirmed appointment returns it to *Awaiting confirmation*.
 - **Doctor double-booking guard** (`guardClash`), also across branches; the desk can override with "Book anyway". A printable slip exists.
+- **Statuses** now include `completed` (reached only from `checked_in`; the desk or the doctor it is with may complete). An optional `appointment_type` (consultation, follow_up, treatment, checkup, emergency) is stored on the appointment.
+- **Working hours (Phase 1):** `DoctorAvailabilityService` checks every book / update / reschedule against `doctor_schedules` (one row per doctor, branch and ISO weekday: start, end, optional break, slot minutes) and `doctor_time_offs` (leave / blocked ranges, branch nullable = all). A doctor with **no** schedule rows is unrestricted (backwards compatible); leave always applies. Working hours cannot be overridden by "Book anyway", only double-booking can.
+- **Concurrency:** `AppointmentService` locks the doctor's row (`SELECT ... FOR UPDATE`) at the start of every booking, move and reschedule, so two desks serialise per doctor. (SQLite ignores row locks, so this is verified by code review and needs a MySQL run, not by the PHPUnit suite.)
+- **Reschedule** (`AppointmentService::reschedule`, used by drag-and-drop) keeps duration, reason and type, re-checks hours and clashes, and returns a confirmed appointment to *Awaiting confirmation*.
+- **Inline new patient:** `book()` can register a walk-in in the same transaction (`new_patient[name|phone|gender]`, needs `patients.manage`, same twin check as the patient form).
+- **Events:** `AppointmentActivity` (`ShouldDispatchAfterCommit`) carries an `AppointmentAction` (booked, updated, rescheduled, confirmed, cancelled, checked_in, completed, no_show). No listeners yet: the hook for future reminders.
+- A booking may not run past midnight (a single check shared by the form, the calendar and the service).
+
+### 6.5b Appointment calendar (Phase 1)
+`GET /appointments/calendar` (permission `appointments.view`) renders `appointments/calendar.blade.php` with **FullCalendar 6.1.15 from a pinned CDN** (no npm step). The page talks to four small JSON endpoints in `AppointmentCalendarController`:
+`GET /appointments/calendar/events` (appointments in a window, filters: doctor, branch, status, type; doctors only ever get their own), `GET .../availability` (shading of one doctor's off hours, break and leave),
+`GET .../slots` (a doctor's free start times on a day; `null` means no schedule), and `POST /appointments/{appointment}/reschedule` (drag-and-drop). `POST /appointments/{appointment}/complete` closes an arrived appointment.
+All times are exchanged as naive clinic-local `Y-m-d\TH:i:s` strings and the calendar runs in `timeZone: 'UTC'` mode purely so nothing is shifted by the browser's zone. The booking pop-up (`partials/book-appointment-modal.blade.php` + `public/js/app.js`) is shared with the rest of the app;
+on the calendar page it calls `window.onAppointmentBooked` to redraw instead of reloading. The weekly hours and leave are edited at `doctors/{doctor}/schedule` (permission `schedules.manage`, admin).
 
 ### 6.6 Follow-ups (`FollowUpService`)
 Scheduled → Completed / Missed / Cancelled / Rescheduled. "Complete & record visit" opens a pre-filled visit and links it. Reschedule keeps the old record and links the new one. Nightly `followups:mark-missed`.
@@ -336,28 +353,29 @@ treatments, gallery, settings. **Only true data is shown**: no phone, hours, rat
 app/
   Console/Commands/   MakePlatformOwner, MarkOverdueInstallments (emi:mark-overdue), MarkMissedFollowUps (followups:mark-missed),
                       PruneWebsiteVisits (website:prune-visits), SyncGoogleReviews (website:sync-google)
-  Enums/              14 backed enums (statuses, modes, roles)
+  Enums/              16 backed enums (statuses, modes, roles, appointment type and action)
+  Events/             AppointmentActivity (fired after every appointment change; nothing listens yet)
   Exports/            ReportExport + per-section sheets (maatwebsite/excel)
-  Http/Controllers/   ~48 thin controllers (+ base); Platform/, Website/, Portal/, Auth/ sub-folders
+  Http/Controllers/   ~50 thin controllers (+ base); Platform/, Website/, Portal/, Auth/ sub-folders
   Http/Middleware/    ResolveTenantHost, ResolveBranch, EnsureUserIsActive, EnforceSubscription, EnsureEmailIsVerifiedIfRequired,
                       EnsurePortalAccount, TrackWebsiteVisit, NoIndexPrivateAreas
-  Http/Requests/      39 Form Requests: all validation, grouped by area
+  Http/Requests/      45 Form Requests: all validation, grouped by area
   Mail/               SubscriptionPaymentReceived
-  Models/             33 models; Concerns/{BelongsToOrganization, BelongsToBranch, Auditable, TracksUser}
+  Models/             35 models (incl. DoctorSchedule, DoctorTimeOff); Concerns/{BelongsToOrganization, BelongsToBranch, Auditable, TracksUser}
   Policies/           Appointment, EmiPlan, FollowUp, Invoice, Patient, Payment, Visit
   Providers/          AppServiceProvider (gate "platform", morph map, rate limiters, login listener, website view composer)
   Reports/            AbstractReport + 8 reports + ReportRegistry/Filters/Formatter/Result/Section
-  Services/           26 services (see section 6/7/8)
+  Services/           28 services (incl. DoctorAvailabilityService, DoctorScheduleService) (see section 6/7/8)
   Support/            CurrentBranch, TenantHost, helpers.php (money/date formatting), AmountInWords, Whatsapp (wa.me links), Color, OpeningHours, SiteImages, UserAgent, ArticleFormatter
 bootstrap/app.php     middleware aliases, priority ordering, CSRF exceptions (razorpay webhook, /track)
 config/               clinic.php (SaaS/platform settings), theme.php, website.php, permission.php, plus Laravel defaults
-database/migrations/  33 migrations (Oct–Nov 2026)
+database/migrations/  35 migrations (Oct–Nov 2026)
 database/seeders/     RolesAndPermissionsSeeder, AdminUserSeeder, DemoDataSeeder, HaryaTeamSeeder
 public/css/           app.css (the staff design system: tokens → base → layout → components → screens), site.css (public website)
 public/js/            app.js, invoice-form.js (mirrors InvoiceCalculator), emi-form.js, site.js, theme.js
 resources/views/      157 Blade views; partials/ for shared pieces; invoices/_form is the one bill form (full page + slide-over)
 routes/               web.php (all routes), auth.php (login/logout/password), console.php (scheduler)
-tests/                Feature/ (28 classes + Auth/), Unit/ (3 classes), Concerns/
+tests/                Feature/ (30 classes + Auth/), Unit/ (3 classes), Concerns/
 ```
 
 ### Scheduler (needs one cron line: `* * * * * php artisan schedule:run`)
@@ -425,7 +443,7 @@ Front-end libraries load from CDNs: an offline clinic must vendor them into `pub
 DemoData (checks the seeded clinic rupee-by-rupee), DeskRoundTwo, Emi, Enquiry, FollowUp(+Flow), Hr, Masters, PatientDesk, PatientPortal, Patient,
 PlatformExtras, Profile, Reports, SeoAndVisitors, SettingsAndUsers, Subscription, **Tenancy**, Theme, Visit, WebsiteAdmin, Website, Auth/*.
 Unit: `InvoiceCalculatorTest`, `EmiScheduleGeneratorTest`.
-The suite currently has **623 tests / 5,177 assertions** (all passing when this document was written; see the note at the end).
+The suite currently has **687 tests / 5,548 assertions** (623 at the start of Phase 1 plus 64 new: `AppointmentCalendarTest`, `DoctorAvailabilityTest`; all passing, see the note at the end).
 Caveat: SQLite hides MySQL-only differences (row locks, collation); run the suite once against MySQL before go-live.
 
 ---
@@ -459,7 +477,7 @@ Caveat: SQLite hides MySQL-only differences (row locks, collation); run the suit
 ## 15. Improvement ideas (a good starting list for another AI / developer)
 
 **Product**
-1. Appointment **calendar view** (day/week by doctor) with drag-to-reschedule; online self-booking with slot availability (currently the website creates an *enquiry*, not a booking).
+1. ~~Appointment calendar with drag-to-reschedule~~ (done in Phase 1). Still open: a per-doctor multi-column (resource) day view, and online self-booking with live slot availability (the website still creates an *enquiry*, not a booking).
 2. Automatic **reminders** (WhatsApp Business API / SMS / e-mail) for appointments, follow-ups, EMI dues and subscription expiry.
 3. **Refund / credit-note** flow instead of "handled outside the app"; patient **advance/wallet** balance.
 4. **Treatment plans** with tooth charting (dental), prescriptions and consent forms, file/X-ray attachments on visits.
@@ -499,4 +517,4 @@ Caveat: SQLite hides MySQL-only differences (row locks, collation); run the suit
 
 ---
 
-**Verified test status:** `php artisan test` was run when this document was written: **623 tests passed, 5,177 assertions, 0 failures** (about 58 seconds, SQLite in-memory). The README's older figure of 563 tests is out of date.
+**Verified test status:** after Phase 1 (appointment calendar), `php artisan test` gives **687 tests passed, 5,548 assertions, 0 failures** (about 62 seconds, SQLite in-memory). The baseline before Phase 1 was 623 tests / 5,177 assertions. The suite has **not** yet been run against MySQL.

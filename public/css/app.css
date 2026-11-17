@@ -1605,3 +1605,59 @@ input.flatpickr-input:hover, input.form-control.flatpickr-input:hover {
 /* a create form shown in a pop-up: no card frame of its own */
 #remoteModal .card { max-width: none !important; border: 0; box-shadow: none; background: transparent; }
 #remoteModal .card-footer { background: transparent; }
+
+/* ===== Appointment calendar (FullCalendar) ===== */
+.appt-cal .fc {
+    --fc-border-color: var(--bs-border-color);
+    --fc-page-bg-color: transparent;
+    --fc-neutral-bg-color: var(--bs-tertiary-bg);
+    --fc-today-bg-color: color-mix(in srgb, var(--bs-primary) 8%, transparent);
+    --fc-now-indicator-color: #e03131;
+    --fc-list-event-hover-bg-color: var(--bs-tertiary-bg);
+    --fc-event-border-color: transparent;
+    font-size: .875rem;
+}
+.appt-cal .fc .fc-toolbar { gap: .5rem; flex-wrap: wrap; }
+.appt-cal .fc .fc-toolbar-title { font-size: 1.1rem; font-weight: 700; }
+.appt-cal .fc .fc-button { font-size: .8rem; padding: .3rem .65rem; text-transform: none; }
+.appt-cal .fc .fc-button-primary { background: var(--bs-body-bg); border-color: var(--bs-border-color); color: var(--bs-body-color); }
+.appt-cal .fc .fc-button-primary:hover { background: var(--bs-tertiary-bg); border-color: var(--bs-border-color); color: var(--bs-body-color); }
+.appt-cal .fc .fc-button-primary:not(:disabled).fc-button-active,
+.appt-cal .fc .fc-button-primary:not(:disabled):active { background: var(--bs-primary); border-color: var(--bs-primary); color: #fff; }
+.appt-cal .fc .fc-button-primary:focus { box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--bs-primary) 25%, transparent); }
+.appt-cal .fc-event { cursor: pointer; border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.appt-cal .fc-event.is-closed { opacity: .78; }
+.appt-cal .fc-timegrid-event .fc-event-main { padding: 0; }
+.appt-cal .fc-ev { padding: 2px 5px; line-height: 1.2; overflow: hidden; color: #fff; }
+.appt-cal .fc-ev-t { font-size: .7rem; opacity: .9; white-space: nowrap; }
+.appt-cal .fc-ev-n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appt-cal .fc-ev-compact { display: flex; gap: .4rem; align-items: baseline; white-space: nowrap; }
+.appt-cal .fc-ev-compact .fc-ev-n { min-width: 0; flex: 1 1 auto; }
+.appt-cal .fc-ev-compact .fc-ev-t { flex: none; }
+.appt-cal .fc-ev-d { font-size: .7rem; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appt-cal .fc-daygrid-event { padding: 1px 4px; color: #fff; }
+.appt-cal .fc-daygrid-event .fc-event-time, .appt-cal .fc-daygrid-event .fc-event-title { color: #fff; }
+.appt-cal .fc-timegrid-slot { height: 1.5rem; }
+.appt-cal .fc-col-header-cell-cushion, .appt-cal .fc-timegrid-slot-label-cushion { color: var(--bs-body-color); text-decoration: none; }
+.appt-cal .fc-list-event-dot { border-color: currentColor; }
+/* what the doctor is not available for */
+.appt-cal .fc .fc-bg-event.fc-unavailable { opacity: 1; }
+.appt-cal .fc .fc-bg-event.fc-unavailable-off { background: repeating-linear-gradient(135deg, rgba(134, 142, 150, .22) 0 6px, rgba(134, 142, 150, .1) 6px 12px); }
+.appt-cal .fc .fc-bg-event.fc-unavailable-break { background: rgba(250, 176, 5, .22); }
+.appt-cal .fc .fc-bg-event.fc-unavailable-leave { background: rgba(224, 49, 49, .18); }
+.appt-cal .fc .fc-bg-event .fc-event-title { font-size: .7rem; font-style: normal; color: var(--bs-secondary-color); padding: 2px 4px; }
+.appt-cal .cal-loading { position: absolute; top: .75rem; right: 1rem; z-index: 5; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: 999px; padding: .15rem .7rem; font-size: .75rem; box-shadow: 0 2px 6px rgba(0, 0, 0, .12); }
+.appt-cal .legend-dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; }
+.appt-cal .legend-shade { display: inline-block; width: .9rem; height: .7rem; border-radius: 3px; vertical-align: -1px; border: 1px solid var(--bs-border-color); }
+.appt-cal .legend-shade.off { background: repeating-linear-gradient(135deg, rgba(134, 142, 150, .4) 0 3px, rgba(134, 142, 150, .15) 3px 6px); }
+.appt-cal .legend-shade.brk { background: rgba(250, 176, 5, .4); }
+.appt-cal .legend-shade.lv { background: rgba(224, 49, 49, .35); }
+.min-w-0 { min-width: 0; }
+.schedule-table th { font-size: .75rem; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+.schedule-table input[type=time] { min-width: 6.5rem; }
+@media (max-width: 767.98px) {
+    .appt-cal .fc .fc-toolbar-title { font-size: 1rem; }
+    .appt-cal .fc .fc-button { padding: .35rem .6rem; }          /* touch-friendly */
+    .appt-cal .fc .fc-footer-toolbar { margin-top: .75rem; }
+    .appt-cal .fc-timegrid-slot { height: 1.75rem; }
+}

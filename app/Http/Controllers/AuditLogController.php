@@ -44,7 +44,7 @@ class AuditLogController extends Controller
         }
 
         return view('audit.index', [
-            'types' => ActivityLog::TYPES,
+            'types' => ActivityLog::types(),
             'events' => array_keys(ActivityLog::EVENTS),
             'users' => User::withTrashed()->orderBy('name')->get(['id', 'name']),
         ]);

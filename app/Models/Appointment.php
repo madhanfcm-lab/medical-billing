@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\AppointmentType;
 use App\Enums\ConfirmationMode;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToBranch;
@@ -22,6 +23,7 @@ class Appointment extends Model
     {
         return [
             'status' => AppointmentStatus::class,
+            'appointment_type' => AppointmentType::class,
             'confirmed_via' => ConfirmationMode::class,
             'appointment_date' => 'date:Y-m-d',
             'confirmed_at' => 'datetime',
@@ -81,6 +83,12 @@ class Appointment extends Model
         return $q->where('status', AppointmentStatus::Scheduled->value)->whereDate('appointment_date', '>=', today()->toDateString());
     }
 
+    /** Between two dates, inclusive. */
+    public function scopeBetweenDates(Builder $q, string $from, string $to): Builder
+    {
+        return $q->whereDate('appointment_date', '>=', $from)->whereDate('appointment_date', '<=', $to);
+    }
+
     /** Doctors only see their own appointments. */
     public function scopeVisibleTo(Builder $q, User $user): Builder
     {
@@ -105,6 +113,7 @@ class Appointment extends Model
             AppointmentStatus::Confirmed->value => 'confirmed',
             AppointmentStatus::Cancelled->value => 'cancelled',
             AppointmentStatus::CheckedIn->value => 'checked in',
+            AppointmentStatus::Completed->value => 'completed',
             AppointmentStatus::NoShow->value => 'marked no-show',
             default => 'updated',
         };

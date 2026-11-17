@@ -20,7 +20,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'payments.collect',
         'emi.view', 'emi.manage', 'emi.reschedule', 'emi.cancel',
         'followups.view', 'followups.manage',
-        'appointments.view', 'appointments.manage',
+        'appointments.view', 'appointments.manage', 'schedules.manage',
         'enquiries.view', 'enquiries.manage',
         'attendance.view', 'attendance.manage', 'attendance.edit_past',
         'employees.manage', 'salary.manage',
@@ -54,5 +54,25 @@ class RolesAndPermissionsSeeder extends Seeder
             'invoices.view', 'emi.view', 'followups.view', 'followups.manage',
             'appointments.view',
         ]);
+
+        $this->modulePermissions();
+    }
+
+    /**
+     * Modules declare their own permissions in database/seeders/permissions/*.php, each returning
+     * ['permissions' => [...], 'roles' => ['receptionist' => [...], 'doctor' => [...]]]. The admin role always gets all of them.
+     */
+    private function modulePermissions(): void
+    {
+        foreach (glob(__DIR__.'/permissions/*.php') ?: [] as $file) {
+            $module = require $file;
+            foreach ($module['permissions'] ?? [] as $name) {
+                Permission::findOrCreate($name, 'web');
+            }
+            RoleModel::findOrCreate(Role::Admin->value, 'web')->givePermissionTo($module['permissions'] ?? []);
+            foreach ($module['roles'] ?? [] as $role => $names) {
+                RoleModel::findOrCreate($role, 'web')->givePermissionTo($names);
+            }
+        }
     }
 }

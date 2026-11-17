@@ -17,18 +17,25 @@ class PatientRequest extends FormRequest
         return $this->user()->can('patients.manage');
     }
 
+    /** Tolerate "+91 98765 43210" / "098765-43210" pasted by reception: only the 10 digits are kept. */
+    public static function cleanPhone(string $value): string
+    {
+        $digits = preg_replace('/\D+/', '', $value);
+        if (strlen($digits) === 12 && str_starts_with($digits, '91')) {
+            return substr($digits, 2);
+        }
+        if (strlen($digits) === 11 && str_starts_with($digits, '0')) {
+            return substr($digits, 1);
+        }
+
+        return $digits;
+    }
+
     protected function prepareForValidation(): void
     {
-        // Tolerate "+91 98765 43210" / "098765-43210" pasted by reception.
         foreach (['phone', 'alternate_phone', 'emergency_contact_phone'] as $key) {
             if ($this->filled($key)) {
-                $digits = preg_replace('/\D+/', '', $this->input($key));
-                if (strlen($digits) === 12 && str_starts_with($digits, '91')) {
-                    $digits = substr($digits, 2);
-                } elseif (strlen($digits) === 11 && str_starts_with($digits, '0')) {
-                    $digits = substr($digits, 1);
-                }
-                $this->merge([$key => $digits]);
+                $this->merge([$key => self::cleanPhone($this->input($key))]);
             }
         }
     }

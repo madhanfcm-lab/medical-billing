@@ -47,7 +47,7 @@ class ActivityLogger
     {
         $alias = $model->getMorphClass();
         $label = $model->auditLabel();
-        $type = ActivityLog::TYPES[$alias] ?? $alias;
+        $type = ActivityLog::types()[$alias] ?? $alias;
 
         ActivityLog::create([
             'user_id' => Auth::id(),

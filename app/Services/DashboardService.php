@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AppointmentStatus;
 use App\Enums\AttendanceStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMode;
@@ -32,7 +33,7 @@ class DashboardService
                 'total_outstanding' => $this->outstanding(),
                 'today_patients' => Visit::query()->whereDate('visit_date', $today)->distinct()->count('patient_id'),
                 'today_followups' => FollowUp::query()->today()->count(),
-                'today_appointments' => $this->appointments()->onDate($today->toDateString())->whereIn('status', ['scheduled', 'confirmed', 'checked_in'])->count(),
+                'today_appointments' => $this->appointments()->onDate($today->toDateString())->whereIn('status', AppointmentStatus::onTheDayValues())->count(),
                 'new_enquiries' => Enquiry::query()->where('status', 'new')->count(),
                 'appointments_to_confirm' => $this->appointments()->needsConfirmation()->count(),
                 'overdue_emis' => EmiInstallment::query()->overdue()->count(),
@@ -44,7 +45,7 @@ class DashboardService
             'collection_by_mode' => $this->collectionByMode(30),
             'today_visits' => Visit::query()->whereDate('visit_date', $today)->with(['patient:id,name,uhid', 'doctor:id,name'])->latest('id')->limit(8)->get(),
             'todays_followups' => FollowUp::query()->today()->with(['patient:id,name,phone', 'doctor:id,name'])->orderByRaw('follow_up_time is null')->orderBy('follow_up_time')->limit(10)->get(),
-            'todays_appointments' => $this->appointments()->onDate($today->toDateString())->whereIn('status', ['scheduled', 'confirmed', 'checked_in'])->with(['patient:id,name,phone', 'doctor:id,name', 'branch:id,name'])->orderBy('appointment_time')->limit(10)->get(),
+            'todays_appointments' => $this->appointments()->onDate($today->toDateString())->whereIn('status', AppointmentStatus::onTheDayValues())->with(['patient:id,name,phone', 'doctor:id,name', 'branch:id,name'])->orderBy('appointment_time')->limit(10)->get(),
             'overdue_installments' => EmiInstallment::query()->overdue()->with('plan.patient:id,name,phone')->orderBy('due_date')->limit(10)->get(),
             'recent_invoices' => Invoice::query()->with('patient:id,name')->latest('id')->limit(8)->get(),
         ];

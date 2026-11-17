@@ -1,0 +1,94 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ActivityLog;
+use App\Models\Branch;
+use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Spatie\Permission\Models\Permission;
+use Tests\TestCase;
+
+/** The drop-in extension points described in docs/MODULE_CONTRACT.md really pick up a module's files. */
+class ModuleScaffoldTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** @var list<string> */
+    private array $made = [];
+
+    protected function tearDown(): void
+    {
+        foreach ($this->made as $file) {
+            File::delete($file);
+        }
+        parent::tearDown();
+    }
+
+    private function make(string $path, string $contents): void
+    {
+        File::put($path, $contents);
+        $this->made[] = $path;
+    }
+
+    public function test_a_module_can_add_a_menu_group_and_merge_into_an_existing_one(): void
+    {
+        $this->make(config_path('nav/zz_test.php'), "<?php return [['title' => 'Zed Module', 'items' => [['Zed Page', 'bi-star', 'dashboard', 'zed.*', 'dashboard.view']]], ['title' => 'Front desk', 'items' => [['Zed Desk Item', 'bi-star', 'dashboard', 'zed.*', 'dashboard.view']]]];");
+        $this->seed(RolesAndPermissionsSeeder::class);
+        $admin = User::factory()->create()->assignRole('admin');
+
+        $html = $this->actingAs($admin)->get('/dashboard')->assertOk()->getContent();
+        $this->assertStringContainsString('Zed Module', $html);
+        $this->assertStringContainsString('Zed Page', $html);
+        $this->assertStringContainsString('Zed Desk Item', $html);   // merged into the existing "Front desk" group
+        $this->assertSame(1, substr_count($html, '>Front desk<'));  // ...not added as a second group
+        $this->assertLessThan(strpos($html, 'How it works'), strpos($html, 'Zed Module'));   // new groups sit above the help link
+    }
+
+    public function test_a_module_can_declare_permissions_and_which_roles_get_them(): void
+    {
+        $this->make(database_path('seeders/permissions/zz_test.php'), "<?php return ['permissions' => ['zed.view', 'zed.manage'], 'roles' => ['receptionist' => ['zed.view']]];");
+        $this->seed(RolesAndPermissionsSeeder::class);
+
+        $this->assertNotNull(Permission::findByName('zed.manage'));
+        $this->assertTrue(User::factory()->create()->assignRole('admin')->can('zed.manage'));
+        $rita = User::factory()->create()->assignRole('receptionist');
+        $this->assertTrue($rita->can('zed.view'));
+        $this->assertFalse($rita->can('zed.manage'));
+        $this->assertFalse(User::factory()->create()->assignRole('doctor')->can('zed.view'));
+    }
+
+    public function test_a_module_can_register_routes_in_its_own_file(): void
+    {
+        $this->make(base_path('routes/modules/zz_test.php'), "<?php\nuse Illuminate\\Support\\Facades\\Route;\nRoute::middleware(['auth', 'active', 'branch'])->get('/zz-module-ping', fn () => 'pong')->name('zz.ping');");
+        $this->refreshApplication();   // routes are read when the application boots; the in-memory database starts empty again
+        $this->artisan('migrate');
+        $this->seed(RolesAndPermissionsSeeder::class);
+
+        $this->get('/zz-module-ping')->assertRedirect('/login');   // really registered, and behind login
+        $this->actingAs(User::factory()->create()->assignRole('admin'))->get('/zz-module-ping')->assertOk()->assertSee('pong');
+    }
+
+    public function test_a_module_can_declare_audit_types(): void
+    {
+        $this->make(config_path('audit_modules/zz_test.php'), "<?php return ['types' => ['zed_thing' => 'Zed thing'], 'morph' => ['zed_thing' => \\App\\Models\\Branch::class]];");
+        $this->refreshApplication();
+
+        $this->assertSame('Zed thing', ActivityLog::types()['zed_thing']);
+        $this->assertSame('Invoice', ActivityLog::types()['invoice']);   // core types are still there
+        $this->assertSame(Branch::class, Relation::getMorphedModel('zed_thing'));
+    }
+
+    public function test_a_module_can_ship_css_and_js_that_every_staff_page_loads(): void
+    {
+        $this->make(public_path('css/modules/zz_test.css'), '.zz{}');
+        $this->make(public_path('js/modules/zz_test.js'), 'void 0;');
+        $this->seed(RolesAndPermissionsSeeder::class);
+
+        $this->actingAs(User::factory()->create()->assignRole('admin'))->get('/dashboard')
+            ->assertSee('css/modules/zz_test.css', false)->assertSee('js/modules/zz_test.js', false);
+    }
+}

@@ -171,7 +171,8 @@ initPatientSelect();
         o = o || {}; clearErrors();
         $f[0].reset();
         $('#baOverlap').addClass('d-none'); $('#ba_overlap').prop('checked', false);
-        $('#ba_follow_up').val(o.followUp || ''); $('#ba_enquiry').val(o.enquiry || '');
+        $('#ba_follow_up').val(o.followUp || ''); $('#ba_enquiry').val(o.enquiry || o.enquiryId || '');
+        setNewPatient(false);
         $('#baNote').toggleClass('d-none', !o.note).find('.alert').text(o.note || '');
         // a known patient is fixed; otherwise pick one (the list opens with everybody)
         $sel.empty();
@@ -183,9 +184,40 @@ initPatientSelect();
             $('#ba_patient_fixed').prop('disabled', true).val('');
         }
         $('#ba_doctor').val(o.doctorId || '');
-        $('#ba_date').val(o.date || today()); $('#ba_time').val(o.time || ''); $('#ba_dur').val(o.duration || 15); $('#ba_reason').val(o.reason || '');
+        $('#ba_date').val(o.date || today()); $('#ba_time').val(o.time || ''); $('#ba_dur').val(o.duration || 15); $('#ba_type').val(o.type || ''); $('#ba_reason').val(o.reason || '');
+        loadSlots();
         bootstrap.Modal.getOrCreateInstance(el).show();
     };
+
+    // a patient who is not registered yet can be added in the same step
+    function setNewPatient(on) {
+        $('#baPatientBox').toggleClass('d-none', on); $('#baNewPatient').toggleClass('d-none', !on);
+        $('#baNewPatient').find('input,select').prop('disabled', !on);
+        if (on) { $sel.prop('disabled', true).removeAttr('name'); $('#ba_patient_fixed').prop('disabled', true); $('#ba_np_name').trigger('focus'); }
+        else if (!$('#ba_patient_fixed').val()) { $sel.prop('disabled', false).attr('name', 'patient_id'); }
+    }
+    $(document).on('click', '#baNewPatientToggle', e => { e.preventDefault(); setNewPatient(true); });
+    $(document).on('click', '#baNewPatientBack', e => { e.preventDefault(); setNewPatient(false); });
+
+    // the doctor's free times on that day, as buttons (only when the doctor has working hours set up)
+    let slotReq = 0;
+    function loadSlots() {
+        const doctor = $('#ba_doctor').val(), date = $('#ba_date').val(), box = $('#baSlotsBox');
+        if (!doctor || !date) { box.addClass('d-none'); return; }
+        const my = ++slotReq;
+        fetch($f.data('slotsUrl') + '?' + new URLSearchParams({ doctor_id: doctor, date: date, duration: $('#ba_dur').val() || 15 }), { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(r => r.ok ? r.json() : Promise.reject())
+            .then(d => {
+                if (my !== slotReq) return;
+                if (!d.restricted) { box.addClass('d-none'); return; }   // no working hours set: any time is allowed
+                box.removeClass('d-none');
+                $('#baSlotsHint').text(d.slots.length ? 'Free times for this doctor (' + d.minutes + ' min):' : 'The doctor has no free time on this day. Pick another day.');
+                $('#baSlots').html(d.slots.map(s => '<button type="button" class="btn btn-sm btn-outline-primary js-ba-slot' + (s === $('#ba_time').val() ? ' active' : '') + '" data-time="' + s + '">' + s + '</button>').join(''));
+            })
+            .catch(() => box.addClass('d-none'));
+    }
+    $(document).on('click', '.js-ba-slot', function () { $('#ba_time').val($(this).data('time')); $('#baSlots .js-ba-slot').removeClass('active'); $(this).addClass('active'); });
+    $('#ba_doctor, #ba_date, #ba_dur').on('change', loadSlots);
 
     // any link or button marked data-book-appt opens the pop-up instead of leaving the page (the link still works without JavaScript)
     $(document).on('click', '[data-book-appt]', function (e) {
@@ -214,12 +246,15 @@ initPatientSelect();
                     Object.entries(data.errors).forEach(([k, v]) => {
                         const slot = $f.find('[data-err="' + k + '"]'); if (slot.length) slot.text(v[0]); else $('#baError').removeClass('d-none').text(v[0]);
                         if (k === 'appointment_time' && /already has/i.test(v[0])) $('#baOverlap').removeClass('d-none');
+                        if (k.indexOf('.') > -1 && !slot.length) $('#baError').removeClass('d-none').text(v[0]);
                     });
                     return;
                 }
                 if (status >= 400 || !data.success) { $('#baError').removeClass('d-none').text(data.message || 'Something went wrong. Please try again.'); return; }
                 bootstrap.Modal.getOrCreateInstance(el).hide();
-                window.location.reload();   // the confirmation message is shown after the refresh
+                // a page can take over (the calendar redraws itself); otherwise refresh, and the message shows after it
+                if (typeof window.onAppointmentBooked === 'function') window.onAppointmentBooked(data, { enquiry: $('#ba_enquiry').val() });
+                else window.location.reload();
             })
             .catch(() => $('#baError').removeClass('d-none').text('Could not reach the server. Please try again.'))
             .finally(() => $b.prop('disabled', false).html('<i class="bi bi-calendar-check me-1"></i>Book appointment'));

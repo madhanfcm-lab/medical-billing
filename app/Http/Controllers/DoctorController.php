@@ -25,6 +25,7 @@ class DoctorController extends Controller
                 ->editColumn('is_active', fn (Doctor $d) => view('partials.active-badge', ['active' => $d->is_active])->render())
                 ->addColumn('actions', fn (Doctor $d) => view('partials.master-actions', [
                     'edit' => route('doctors.edit', $d), 'delete' => route('doctors.destroy', $d), 'label' => $d->name,
+                    'schedule' => auth()->user()->can('schedules.manage') ? route('doctors.schedule', $d) : null,
                 ])->render())
                 ->rawColumns(['is_active', 'actions'])
                 ->toJson();

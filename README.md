@@ -110,6 +110,22 @@ Changing the day, time or doctor of a confirmed appointment sends it back to *Aw
 choose **Book anyway**), and that holds across branches. When the patient arrives press **Arrived**: it opens today's visit and lands on their page, where the bill is made.
 A printable **slip** is available for the patient. *Needs confirmation* is the list to work through each morning.
 
+#### The appointment calendar (Appointments → Calendar)
+A real calendar of the same appointments: **Day, Week, Month and Agenda** views, filtered by doctor, status, type and date (and by branch when you are looking at *All branches*). It is not a separate system: it reads and
+writes the same appointments, rules and audit trail as the list.
+- **Click an empty time** to book it (the pop-up fills in the day, time and doctor, and offers that doctor's free times as buttons). **Drag an appointment** to another day or time to reschedule it. Both follow exactly the same rules as the form;
+  if the doctor is busy you are asked whether to move it anyway, and a confirmed appointment goes back to *Awaiting confirmation*. Colours show the status. Click an appointment for its details and quick actions
+  (Confirm, Arrived, **Completed**, No-show, Cancel, Edit).
+- **A walk-in who is not registered yet** can be added in the same booking pop-up (*Not registered yet? Add new patient*). It is saved together with the appointment, so a refused booking never leaves a half-registered patient behind.
+- **Appointment type** (Consultation, Follow-up, Treatment, Check-up, Emergency) is optional. **Completed** is the last step after *Arrived*; the front desk, or the doctor the appointment is with, can mark it.
+- **Booking requests** (website, phone and walk-in enquiries) wait in a panel beside the calendar: press **Book** to turn one into an appointment (the person becomes a patient only then, matched on mobile *and* name so nobody is registered twice).
+- **Doctor working hours (admin): Masters → Doctors → the clock button.** Per doctor and per branch: working days, opening and closing time, an optional break, and the slot length; plus **leave and blocked time** (whole days, or a time range, for one branch or all).
+  Once a doctor has hours, a booking outside them, in the break, on a day off or during leave is refused (the *Book anyway* tick only overrides a double-booking, never working hours). **A doctor with no hours set has no restriction**, exactly as before.
+  Pick a doctor on the calendar to see the shaded off-hours, break and leave. Saving hours never moves or cancels existing appointments; it tells you how many upcoming ones no longer fit.
+- The doctor is locked while a booking or move is saved, so two desks cannot take the same slot at the same moment.
+- Every booking, move, confirmation, cancellation, arrival, completion and no-show also fires an `App\Events\AppointmentActivity` event (after the save is committed). **Nothing listens to it yet**: that is the single place to add reminders later (WhatsApp, SMS, e-mail) without touching the booking code.
+- Times are the clinic's own (`APP_TIMEZONE`) and are never converted: 10:30 is 10:30 on every screen, whatever the browser's time zone.
+
 ### Selling it to several clinics (multi-tenant)
 One installation and one database can serve many clinics (*organizations*). Each clinic only ever sees its own branches, staff, patients, bills, settings and logo, and its
 numbers (patient IDs, invoices, receipts) start from 1 on their own. This is enforced in one place for every query, and `tests/Feature/TenancyTest.php` tries to break it.
@@ -226,6 +242,9 @@ Creating a user adds them to Employees by default (switch off for someone not on
 | **Employees, salary entries** | ✔ | ✘ | ✘ |
 | **Masters** (departments, doctors, services) | ✔ | ✘ | ✘ |
 | **Reports · Audit log · Settings · Users · Branches** | ✔ | ✘ | ✘ |
+| **Doctor working hours and leave** | ✔ | ✘ | ✘ |
+| Appointment calendar: view / book / drag to reschedule | ✔ ✔ ✔ | ✔ ✔ ✔ | own appointments, view only |
+| Mark an appointment **Completed** | ✔ | ✔ | own appointments |
 | Branches they can work in | all | those assigned | those assigned |
 
 A doctor sees patients they have a visit with. Link a doctor's login to their profile under *Masters → Doctors*.
@@ -309,7 +328,7 @@ php artisan test --filter=EmiTest     # one class
 ./vendor/bin/pint                     # code style
 ```
 
-**563 tests, ~4,500 assertions.** They cover, among others: invoice totals (item and bill discounts, GST, rounding); partial and
+**687 tests, ~5,500 assertions.** They cover, among others: invoice totals (item and bill discounts, GST, rounding); partial and
 full payments; overpayment and double-payment protection; cancellation rules; EMI schedule generation (months mode, monthly
 mode, due-day clamping, 60-month limit); EMI payment allocation (less / exact / more than an instalment, spanning several,
 oldest first, early settlement); EMI reschedule history; follow-up transitions and the nightly job; attendance
@@ -329,7 +348,7 @@ The suite runs on SQLite, which hides MySQL-only differences. Before go-live, ru
 ## 8. Going live checklist
 
 - [ ] `APP_ENV=production`, `APP_DEBUG=false`, a real `APP_URL`, HTTPS, and a strong `ADMIN_PASSWORD` (or note the generated one)
-- [ ] `php artisan migrate --force` then `php artisan db:seed --force` (production loads **no** demo data). When upgrading an existing install, also run `php artisan db:seed --class=RolesAndPermissionsSeeder --force` once so the new appointment, enquiry, website and branch permissions exist; the migration makes all current data the *Main Branch* and gives every current login access to it
+- [ ] `php artisan migrate --force` then `php artisan db:seed --force` (production loads **no** demo data). When upgrading an existing install, also run `php artisan db:seed --class=RolesAndPermissionsSeeder --force` once so the new appointment, enquiry, website, branch and **doctor schedule (`schedules.manage`)** permissions exist; the migration makes all current data the *Main Branch* and gives every current login access to it
 - [ ] Selling it? Set `SUPER_ADMIN_EMAIL`, decide `ALLOW_SIGNUP`, and see *Selling it to several clinics* above
 - [ ] `php artisan storage:link`, and make `storage/` and `bootstrap/cache/` writable
 - [ ] `php artisan optimize` (config, route and view cache); re-run after every deploy
@@ -339,7 +358,7 @@ The suite runs on SQLite, which hides MySQL-only differences. Before go-live, ru
 - [ ] Delete or change the demo logins (or never load them)
 - [ ] Set `SESSION_SECURE_COOKIE=true` when serving over HTTPS
 
-**Offline use.** Bootstrap, jQuery, DataTables, Select2, SweetAlert2, Toastr, Chart.js and the fonts load from CDNs
+**Offline use.** Bootstrap, jQuery, DataTables, Select2, SweetAlert2, Toastr, Chart.js, FullCalendar (the appointment calendar page only, `resources/views/appointments/calendar.blade.php`) and the fonts load from CDNs
 (`resources/views/partials/assets-head.blade.php` and `assets-scripts.blade.php`). A clinic with an unreliable connection should download
 those files into `public/vendor/` and point those two partials at them.
 

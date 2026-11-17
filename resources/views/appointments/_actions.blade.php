@@ -14,3 +14,8 @@
     <button type="button" class="btn btn-sm btn-outline-danger js-cancel-appt" title="Cancel"
             data-url="{{ route('appointments.cancel', $appointment) }}" data-name="{{ $appointment->patient->name }}"><i class="bi bi-x-circle"></i></button>
 @endcan
+@can('complete', $appointment)
+    <button type="button" class="btn btn-sm btn-info text-white js-action" title="The patient has been seen"
+            data-url="{{ route('appointments.complete', $appointment) }}" data-method="POST"
+            data-title="Mark as completed?" data-text="{{ e($appointment->patient->name) }} has been seen by {{ e($appointment->doctor->name) }}." data-confirm="Yes, completed"><i class="bi bi-check-all me-1"></i>Completed</button>
+@endcan

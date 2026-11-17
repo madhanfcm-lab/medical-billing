@@ -13,7 +13,8 @@
         ]],
         ['title' => 'Front desk', 'items' => [
             ['Patients', 'bi-people', 'patients.index', 'patients.*', 'patients.view'],
-            ['Appointments', 'bi-calendar-event', 'appointments.index', 'appointments.*', 'appointments.view'],
+            ['Appointments', 'bi-calendar-event', 'appointments.index', 'appointments.index|appointments.create|appointments.edit|appointments.show|appointments.slip', 'appointments.view'],
+            ['Calendar', 'bi-calendar3', 'appointments.calendar', 'appointments.calendar*', 'appointments.view'],
             ['Enquiries', 'bi-chat-left-text', 'enquiries.index', 'enquiries.*', 'enquiries.view'],
             ['Visits', 'bi-clipboard2-pulse', 'visits.index', 'visits.*', 'visits.view'],
             ['Bills', 'bi-receipt', 'invoices.index', 'invoices.*', 'invoices.view'],
@@ -48,6 +49,18 @@
             ['How it works', 'bi-life-preserver', 'help', 'help', 'dashboard.view'],
         ]],
     ];
+
+    // Modules add their menu items from config/nav/*.php (each file returns a list of ['title' => ..., 'items' => [[label, icon, route, active-pattern, permission], ...]]).
+    foreach (glob(config_path('nav/*.php')) ?: [] as $navFile) {
+        foreach ((array) require $navFile as $extra) {
+            $found = false;
+            foreach ($groups as &$g) {
+                if ($extra['title'] !== null && $g['title'] === $extra['title']) { $g['items'] = array_merge($g['items'], $extra['items']); $found = true; break; }
+            }
+            unset($g);
+            if (! $found) { array_splice($groups, count($groups) - 1, 0, [$extra]); }
+        }
+    }
 @endphp
 <aside class="sidebar" id="sidebar">
     <a href="{{ route('dashboard') }}" class="sidebar-brand">

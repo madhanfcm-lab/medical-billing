@@ -2,6 +2,7 @@
 @section('title', 'Appointments')
 @section('breadcrumbs')<li class="breadcrumb-item active">Appointments</li>@endsection
 @section('actions')
+    <a href="{{ route('appointments.calendar') }}" class="btn btn-outline-secondary"><i class="bi bi-calendar3 me-1"></i>Calendar</a>
     @can('appointments.manage')<a href="{{ route('appointments.create') }}" class="btn btn-primary" data-book-appt><i class="bi bi-plus-lg me-1"></i>Book appointment</a>@endcan
 @endsection
 

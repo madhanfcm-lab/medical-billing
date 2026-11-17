@@ -9,3 +9,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js"></script>
 <script src="{{ asset('js/theme.js').'?v='.@filemtime(public_path('js/theme.js')) }}"></script>
 <script src="{{ asset('js/app.js').'?v='.@filemtime(public_path('js/app.js')) }}"></script>
+@foreach (glob(public_path('js/modules/*.js')) ?: [] as $moduleJs)
+<script src="{{ asset('js/modules/'.basename($moduleJs)).'?v='.@filemtime($moduleJs) }}"></script>
+@endforeach

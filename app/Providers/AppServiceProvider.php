@@ -67,6 +67,6 @@ class AppServiceProvider extends ServiceProvider
             'salary_payment' => SalaryPayment::class,
             'appointment' => Appointment::class,
             'enquiry' => Enquiry::class,
-        ]);
+        ] + (array) config('audit.morph', []));
     }
 }

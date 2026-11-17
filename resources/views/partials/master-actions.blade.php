@@ -1,3 +1,5 @@
+@if (!empty($schedule))<a href="{{ $schedule }}" class="btn btn-sm btn-outline-secondary" title="Working hours and leave"><i class="bi bi-clock"></i></a>
+@endif
 <a href="{{ $edit }}" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
 <button type="button" class="btn btn-sm btn-outline-danger js-action" title="Delete"
         data-url="{{ $delete }}" data-method="DELETE"

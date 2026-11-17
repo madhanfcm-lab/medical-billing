@@ -7,6 +7,9 @@
 @section('actions')
     <a href="{{ $whatsapp }}" target="_blank" rel="noopener" class="btn btn-success"><i class="bi bi-whatsapp me-1"></i>WhatsApp</a>
     <a href="{{ route('appointments.slip', $appointment) }}" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-printer me-1"></i>Print slip</a>
+    @can('complete', $appointment)
+        <button class="btn btn-info text-white js-action" data-url="{{ route('appointments.complete', $appointment) }}" data-method="POST" data-title="Mark as completed?" data-text="{{ $appointment->patient->name }} has been seen by {{ $appointment->doctor->name }}." data-confirm="Yes, completed"><i class="bi bi-check-all me-1"></i>Completed</button>
+    @endcan
     @can('manage', $appointment)
         @if ($appointment->appointment_date->isToday())
             <button class="btn btn-primary js-action" data-url="{{ route('appointments.check-in', $appointment) }}" data-method="POST" data-title="Check in {{ $appointment->patient->name }}?" data-text="This opens today's visit with {{ $appointment->doctor->name }}." data-confirm="Yes, check in"><i class="bi bi-box-arrow-in-right me-1"></i>Patient arrived</button>
@@ -32,6 +35,7 @@
                 <dt class="col-sm-4">When</dt><dd class="col-sm-8">{{ $appointment->appointment_date->format('l, d-m-Y') }} · {{ $appointment->time_label }} <span class="text-muted">({{ $appointment->duration_minutes }} min)</span></dd>
                 <dt class="col-sm-4">Doctor</dt><dd class="col-sm-8">{{ $appointment->doctor->name }}</dd>
                 <dt class="col-sm-4">Branch</dt><dd class="col-sm-8">{{ $appointment->branch->name }}</dd>
+                @if ($appointment->appointment_type)<dt class="col-sm-4">Type</dt><dd class="col-sm-8">{{ $appointment->appointment_type->label() }}</dd>@endif
                 <dt class="col-sm-4">Reason</dt><dd class="col-sm-8">{{ $appointment->reason ?: '—' }}</dd>
                 @if ($appointment->visit)<dt class="col-sm-4">Visit</dt><dd class="col-sm-8"><a href="{{ route('visits.show', $appointment->visit) }}">Opened on {{ format_date($appointment->visit->visit_date) }}</a></dd>@endif
                 @if ($appointment->cancel_reason)<dt class="col-sm-4">Cancel reason</dt><dd class="col-sm-8">{{ $appointment->cancel_reason }}</dd>@endif

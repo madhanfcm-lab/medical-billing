@@ -28,6 +28,12 @@ class ActivityLog extends Model
         'enquiry' => 'Enquiry',
     ];
 
+    /** Core types plus the ones modules declare in config/audit_modules. */
+    public static function types(): array
+    {
+        return self::TYPES + (array) config('audit.types', []);
+    }
+
     /** event => bootstrap badge class */
     public const EVENTS = [
         'created' => 'bg-success', 'updated' => 'bg-primary', 'cancelled' => 'bg-danger', 'deleted' => 'bg-danger',
@@ -51,7 +57,7 @@ class ActivityLog extends Model
 
     public function getTypeLabelAttribute(): string
     {
-        return self::TYPES[$this->subject_type] ?? Str::headline($this->subject_type);
+        return self::types()[$this->subject_type] ?? Str::headline($this->subject_type);
     }
 
     public function getEventBadgeAttribute(): string

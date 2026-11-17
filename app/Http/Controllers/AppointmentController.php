@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\AppointmentType;
 use App\Enums\ConfirmationMode;
 use App\Http\Requests\Appointments\CancelAppointmentRequest;
 use App\Http\Requests\Appointments\ConfirmAppointmentRequest;
@@ -98,12 +99,13 @@ class AppointmentController extends Controller
             ]),
             'patient' => $patient,
             'doctors' => Doctor::active()->orderBy('name')->get(['id', 'name', 'specialization']),
+            'types' => AppointmentType::cases(),
         ]);
     }
 
     public function store(StoreAppointmentRequest $request): RedirectResponse|JsonResponse
     {
-        $appointment = $this->appointments->book($request->details(), $request->boolean('allow_overlap'));
+        $appointment = $this->appointments->book($request->details(), $request->boolean('allow_overlap'), $request->newPatient());
 
         // booked from an enquiry: that enquiry is done with
         if ($request->filled('enquiry_id') && ($enquiry = Enquiry::query()->open()->find($request->integer('enquiry_id')))) {
@@ -147,6 +149,7 @@ class AppointmentController extends Controller
             'appointment' => $appointment->load('patient'),
             'patient' => $appointment->patient,
             'doctors' => Doctor::active()->orderBy('name')->get(['id', 'name', 'specialization']),
+            'types' => AppointmentType::cases(),
         ]);
     }
 
@@ -181,6 +184,15 @@ class AppointmentController extends Controller
         $this->appointments->markNoShow($appointment);
 
         return back()->with('success', 'Marked as no-show.');
+    }
+
+    /** The patient has been seen: close the appointment. */
+    public function complete(Appointment $appointment): RedirectResponse
+    {
+        $this->authorize('complete', $appointment);
+        $this->appointments->complete($appointment);
+
+        return back()->with('success', 'Appointment completed.');
     }
 
     /** The patient has arrived: open the visit and land on the patient's page, where the bill is made. */

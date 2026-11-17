@@ -13,6 +13,9 @@
 <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.css" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css" rel="stylesheet">
 <link href="{{ asset('css/app.css').'?v='.@filemtime(public_path('css/app.css')) }}" rel="stylesheet">
+@foreach (glob(public_path('css/modules/*.css')) ?: [] as $moduleCss)
+<link href="{{ asset('css/modules/'.basename($moduleCss)).'?v='.@filemtime($moduleCss) }}" rel="stylesheet">
+@endforeach
 <script>
 try {
     (function () {

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AppointmentStatus;
 use App\Enums\EmiPlanStatus;
 use App\Enums\InvoiceStatus;
 use App\Models\Appointment;
@@ -88,7 +89,7 @@ class PatientService
             'visits' => Visit::where('patient_id', $patient->id)->whereDate('visit_date', $today)->with('doctor:id,name')->get(),
             'bills' => Invoice::where('patient_id', $patient->id)->whereDate('invoice_date', $today)->where('status', '!=', InvoiceStatus::Cancelled->value)->get(),
             'followups' => FollowUp::where('patient_id', $patient->id)->today()->get(),
-            'appointments' => Appointment::where('patient_id', $patient->id)->onDate($today)->whereIn('status', ['scheduled', 'confirmed', 'checked_in'])->with('doctor:id,name')->get(),
+            'appointments' => Appointment::where('patient_id', $patient->id)->onDate($today)->whereIn('status', AppointmentStatus::onTheDayValues())->with('doctor:id,name')->get(),
             'paid_today' => from_paise((int) Payment::where('patient_id', $patient->id)->whereDate('payment_date', $today)->get()->sum(fn ($p) => to_paise($p->amount))),
         ];
     }

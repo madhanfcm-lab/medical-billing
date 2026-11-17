@@ -12,17 +12,18 @@ class UpdateAppointmentRequest extends StoreAppointmentRequest
     }
 
     /** The person on an appointment does not change; book a new one for someone else. */
+    protected function wantsNewPatient(): bool
+    {
+        return false;
+    }
+
     public function rules(): array
     {
-        return Arr::except(parent::rules(), 'patient_id');
+        return Arr::except(parent::rules(), ['patient_id', 'new_patient', 'new_patient.name', 'new_patient.gender', 'new_patient.phone']);
     }
 
     public function after(): array
     {
-        return [function ($v) {
-            if ($v->errors()->isEmpty() && $this->input('appointment_date') === today()->toDateString() && $this->input('appointment_time') < now()->format('H:i')) {
-                $v->errors()->add('appointment_time', 'That time has already passed today. Choose a later time.');
-            }
-        }];
+        return [fn ($v) => $this->checkSlot($v, (int) $this->input('duration_minutes'))];
     }
 }
