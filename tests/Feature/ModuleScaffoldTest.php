@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\ActivityLog;
 use App\Models\Branch;
+use App\Models\Patient;
 use App\Models\User;
+use App\Reports\ReportRegistry;
+use App\Services\PatientTimeline;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -90,5 +93,21 @@ class ModuleScaffoldTest extends TestCase
 
         $this->actingAs(User::factory()->create()->assignRole('admin'))->get('/dashboard')
             ->assertSee('css/modules/zz_test.css', false)->assertSee('js/modules/zz_test.js', false);
+    }
+
+    public function test_a_module_can_add_reports_and_timeline_events(): void
+    {
+        $this->make(app_path('Reports/ZzTestReport.php'), "<?php namespace App\\Reports; final class ZzTestReport extends DailyCollectionReport { public function key(): string { return 'zz-test'; } public function title(): string { return 'Zz Test Report'; } }");
+        $this->make(config_path('report_modules/zz_test.php'), '<?php return [\\App\\Reports\\ZzTestReport::class];');
+        $this->make(app_path('Services/ZzTimelineSource.php'), "<?php namespace App\\Services; use App\\Models\\Patient; use Illuminate\\Support\\Collection; final class ZzTimelineSource implements \\App\\Contracts\\PatientTimelineSource { public function events(Patient \$patient, int \$limit): Collection { return collect([PatientTimeline::makeEvent('zz', now(), now(), 'Zz timeline event', null, null, 'info', 'bi-star', null)]); } }");
+        $this->make(config_path('timeline_modules/zz_test.php'), '<?php return [\\App\\Services\\ZzTimelineSource::class];');
+        $this->refreshApplication();
+        $this->artisan('migrate');
+        $this->seed(RolesAndPermissionsSeeder::class);
+
+        $this->assertArrayHasKey('zz-test', ReportRegistry::all());
+        $this->assertArrayHasKey('daily-collection', ReportRegistry::all());   // the core reports are still listed
+        $events = app(PatientTimeline::class)->for(Patient::factory()->create());
+        $this->assertSame(['Zz timeline event'], $events->pluck('title')->all());
     }
 }

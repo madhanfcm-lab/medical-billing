@@ -57,9 +57,21 @@ class PatientTimeline
                 route('emi-plans.show', $e), ['label' => $e->status->label(), 'class' => $e->status->badge()]));
         }
 
+        foreach (glob(config_path('timeline_modules/*.php')) ?: [] as $file) {
+            foreach ((array) require $file as $source) {
+                $events = $events->concat(app($source)->events($patient, $perSource));
+            }
+        }
+
         return $events
             ->sortByDesc(fn ($e) => $e['date']->format('Y-m-d').'|'.$e['entered']->format('Y-m-d H:i:s.u'))
             ->take($perSource * 2)->values();
+    }
+
+    /** The shape of one timeline entry, for modules that add their own (see PatientTimelineSource). */
+    public static function makeEvent(string $type, mixed $date, mixed $entered, string $title, ?string $detail, mixed $amount, string $tone, string $icon, ?string $url, ?array $badge = null): array
+    {
+        return (new self)->event($type, $date, $entered, $title, $detail, $amount, $tone, $icon, $url, $badge);
     }
 
     private function event(string $type, mixed $date, mixed $entered, string $title, ?string $detail, mixed $amount, string $tone, string $icon, ?string $url, ?array $badge = null): array
