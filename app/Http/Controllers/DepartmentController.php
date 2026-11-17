@@ -37,7 +37,7 @@ class DepartmentController extends Controller
     {
         Department::create($request->validated());
 
-        return redirect()->route('departments.index')->with('success', 'Department added.');
+        return redirect()->route('departments.index')->with('success', __('Department added.'));
     }
 
     public function edit(Department $department): View
@@ -49,13 +49,13 @@ class DepartmentController extends Controller
     {
         $department->update($request->validated());
 
-        return redirect()->route('departments.index')->with('success', 'Department updated.');
+        return redirect()->route('departments.index')->with('success', __('Department updated.'));
     }
 
     public function destroy(Department $department): RedirectResponse
     {
         $department->delete();
 
-        return redirect()->route('departments.index')->with('success', 'Department deleted.');
+        return redirect()->route('departments.index')->with('success', __('Department deleted.'));
     }
 }

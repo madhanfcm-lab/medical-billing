@@ -24,6 +24,6 @@ class ConditionRequest extends RecordsRequest
 
     public function messages(): array
     {
-        return ['name.required' => 'Please enter the condition.', 'diagnosed_on.before_or_equal' => 'The diagnosis date cannot be in the future.'];
+        return ['name.required' => __('Please enter the condition.'), 'diagnosed_on.before_or_equal' => 'The diagnosis date cannot be in the future.'];
     }
 }

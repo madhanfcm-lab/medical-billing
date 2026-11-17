@@ -42,16 +42,16 @@ class UpdateSettingsRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'hospital_name.required' => 'Please enter the hospital / clinic name.',
-            'hospital_gstin.regex' => 'Enter a valid 15-character GSTIN (e.g. 29ABCDE1234F1Z5).',
-            'invoice_prefix.required' => 'Invoice prefix is required.',
-            'receipt_prefix.required' => 'Receipt prefix is required.',
-            'receipt_prefix.different' => 'Receipt prefix must differ from the invoice prefix.',
-            'patient_prefix.required' => 'Patient ID prefix is required.',
-            'hospital_logo.image' => 'The logo must be an image file.',
-            'hospital_logo.max' => 'The logo may not be larger than 1 MB.',
-            'login_image.image' => 'The login picture must be an image file.',
-            'login_image.max' => 'The login picture may not be larger than 3 MB.',
+            'hospital_name.required' => __('Please enter the hospital / clinic name.'),
+            'hospital_gstin.regex' => __('Enter a valid 15-character GSTIN (e.g. 29ABCDE1234F1Z5).'),
+            'invoice_prefix.required' => __('Invoice prefix is required.'),
+            'receipt_prefix.required' => __('Receipt prefix is required.'),
+            'receipt_prefix.different' => __('Receipt prefix must differ from the invoice prefix.'),
+            'patient_prefix.required' => __('Patient ID prefix is required.'),
+            'hospital_logo.image' => __('The logo must be an image file.'),
+            'hospital_logo.max' => __('The logo may not be larger than 1 MB.'),
+            'login_image.image' => __('The login picture must be an image file.'),
+            'login_image.max' => __('The login picture may not be larger than 3 MB.'),
         ];
     }
 }

@@ -76,7 +76,7 @@ class DentalPlanController extends Controller
     {
         $plan = $this->plans->create($patient, $request->validated());
 
-        return redirect()->route('dental.plans.show', [$patient, $plan])->with('success', 'Treatment plan created.');
+        return redirect()->route('dental.plans.show', [$patient, $plan])->with('success', __('Treatment plan created.'));
     }
 
     public function show(Patient $patient, DentalPlan $plan): View
@@ -104,7 +104,7 @@ class DentalPlanController extends Controller
         $this->belongs($patient, $plan);
         $this->plans->update($plan, $request->validated());
 
-        return back()->with('success', 'Plan updated.');
+        return back()->with('success', __('Plan updated.'));
     }
 
     public function cancelRemaining(Request $request, Patient $patient, DentalPlan $plan): RedirectResponse
@@ -121,7 +121,7 @@ class DentalPlanController extends Controller
         $this->belongs($patient, $plan);
         $this->plans->addItem($plan, $request->validated());
 
-        return back()->with('success', 'Procedure added to the plan.');
+        return back()->with('success', __('Procedure added to the plan.'));
     }
 
     public function updateItem(ItemRequest $request, Patient $patient, DentalPlanItem $item): RedirectResponse
@@ -129,7 +129,7 @@ class DentalPlanController extends Controller
         abort_unless($item->patient_id === $patient->id, 404);
         $this->plans->updateItem($item, $request->validated());
 
-        return back()->with('success', 'Procedure updated.');
+        return back()->with('success', __('Procedure updated.'));
     }
 
     public function changeStatus(ChangeStatusRequest $request, Patient $patient, DentalPlanItem $item): RedirectResponse
@@ -137,7 +137,7 @@ class DentalPlanController extends Controller
         abort_unless($item->patient_id === $patient->id, 404);
         $this->plans->changeStatus($item, DentalStatus::from($request->validated('status')), $request->validated('completed_on'), $request->validated('visit_id'));
 
-        return back()->with('success', 'Status updated.');
+        return back()->with('success', __('Status updated.'));
     }
 
     public function bill(BillItemsRequest $request, Patient $patient): RedirectResponse

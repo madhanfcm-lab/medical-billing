@@ -28,7 +28,7 @@ class ExpenseCategoryController extends Controller
     {
         $this->categories->create($request->validated());
 
-        return redirect()->route('expenses.categories.index')->with('success', 'Category added.');
+        return redirect()->route('expenses.categories.index')->with('success', __('Category added.'));
     }
 
     public function edit(ExpenseCategory $category): View
@@ -43,7 +43,7 @@ class ExpenseCategoryController extends Controller
     {
         $this->categories->update($category, $request->validated());
 
-        return redirect()->route('expenses.categories.index')->with('success', 'Category updated.');
+        return redirect()->route('expenses.categories.index')->with('success', __('Category updated.'));
     }
 
     public function toggle(ExpenseCategory $category): RedirectResponse

@@ -13,7 +13,7 @@ enum ExpenseFrequency: string
 
     public function label(): string
     {
-        return ucfirst($this->value);
+        return __(ucfirst($this->value));
     }
 
     /** The date of occurrence number $n (0 = the start date). Counted from the start date so a 31st never drifts to the 28th. */

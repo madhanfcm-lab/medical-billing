@@ -39,7 +39,7 @@ class InventoryCategoryController extends Controller
     {
         InventoryCategory::create($request->validated());
 
-        return redirect()->route('inventory.categories.index')->with('success', 'Category added.');
+        return redirect()->route('inventory.categories.index')->with('success', __('Category added.'));
     }
 
     public function edit(InventoryCategory $category): View
@@ -51,16 +51,16 @@ class InventoryCategoryController extends Controller
     {
         $category->update($request->validated());
 
-        return redirect()->route('inventory.categories.index')->with('success', 'Category updated.');
+        return redirect()->route('inventory.categories.index')->with('success', __('Category updated.'));
     }
 
     public function destroy(InventoryCategory $category): RedirectResponse
     {
         if ($category->items()->exists()) {
-            return back()->with('error', 'This category still has items. Mark it inactive instead, or move the items first.');
+            return back()->with('error', __('This category still has items. Mark it inactive instead, or move the items first.'));
         }
         $category->delete();
 
-        return redirect()->route('inventory.categories.index')->with('success', 'Category deleted.');
+        return redirect()->route('inventory.categories.index')->with('success', __('Category deleted.'));
     }
 }

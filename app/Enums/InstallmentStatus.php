@@ -14,8 +14,8 @@ enum InstallmentStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::PartiallyPaid => 'Partially Paid',
-            default => ucfirst($this->value),
+            self::PartiallyPaid => __('Partially Paid'),
+            default => __(ucfirst($this->value)),
         };
     }
 

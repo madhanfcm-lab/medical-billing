@@ -1,8 +1,8 @@
 @extends('layouts.app')
-@section('title', 'Attendance')
-@section('breadcrumbs')<li class="breadcrumb-item active">Attendance</li>@endsection
+@section('title', __('Attendance'))
+@section('breadcrumbs')<li class="breadcrumb-item active">{{ __('Attendance') }}</li>@endsection
 @section('actions')
-    <a href="{{ route('attendance.monthly', ['month' => $date->format('Y-m')]) }}" class="btn btn-outline-secondary"><i class="bi bi-grid-3x3-gap me-1"></i>Monthly report</a>
+    <a href="{{ route('attendance.monthly', ['month' => $date->format('Y-m')]) }}" class="btn btn-outline-secondary"><i class="bi bi-grid-3x3-gap me-1"></i>{{ __('Monthly report') }}</a>
 @endsection
 
 @section('content')
@@ -15,23 +15,23 @@
     <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3 py-2 px-3">
         <div class="d-flex align-items-center flex-wrap gap-2">
             <div class="btn-group" role="group">
-                <a class="btn btn-light btn-sm" href="{{ route('attendance.index', ['date' => $date->copy()->subDay()->toDateString()]) }}" title="Previous day"><i class="bi bi-chevron-left"></i></a>
-                <a class="btn btn-light btn-sm @if ($date->isToday()) disabled @endif" href="{{ route('attendance.index', ['date' => $date->copy()->addDay()->toDateString()]) }}" title="Next day"><i class="bi bi-chevron-right"></i></a>
+                <a class="btn btn-light btn-sm" href="{{ route('attendance.index', ['date' => $date->copy()->subDay()->toDateString()]) }}" title="{{ __('Previous day') }}"><i class="bi bi-chevron-left"></i></a>
+                <a class="btn btn-light btn-sm @if ($date->isToday()) disabled @endif" href="{{ route('attendance.index', ['date' => $date->copy()->addDay()->toDateString()]) }}" title="{{ __('Next day') }}"><i class="bi bi-chevron-right"></i></a>
             </div>
 
             <div class="position-relative" style="min-width:160px; max-width:180px;">
-                <input type="date" id="dateSel" value="{{ $date->toDateString() }}" max="{{ today()->toDateString() }}" class="form-control form-control-sm" title="Pick date">
+                <input type="date" id="dateSel" value="{{ $date->toDateString() }}" max="{{ today()->toDateString() }}" class="form-control form-control-sm" title="{{ __('Pick date') }}">
             </div>
 
             @unless ($date->isToday())
-                <a class="btn btn-sm btn-outline-primary" href="{{ route('attendance.index') }}"><i class="bi bi-calendar2-event me-1"></i>Today</a>
+                <a class="btn btn-sm btn-outline-primary" href="{{ route('attendance.index') }}"><i class="bi bi-calendar2-event me-1"></i>{{ __('Today') }}</a>
             @endunless
 
             <div class="d-flex align-items-center gap-2 ms-sm-2">
-                <span class="fw-bold fs-6">{{ $date->format('l, d-m-Y') }}</span>
+                <span class="fw-bold fs-6">{{ $date->translatedFormat('l, d-m-Y') }}</span>
                 @if ($date->isToday())
                     <span class="badge bg-success-subtle text-success border border-success-subtle d-inline-flex align-items-center gap-1 py-1 px-2">
-                        <span class="live-dot"></span>Today
+                        <span class="live-dot"></span>{{ __('Today') }}
                     </span>
                 @endif
             </div>
@@ -42,15 +42,15 @@
             @foreach ($statuses as $s)
                 <span class="badge bg-{{ $s->tone() }}-subtle text-{{ $s->tone() }}-emphasis fs-6" data-count="{{ $s->value }}">{{ $s->code() }}: {{ $counts[$s->value] ?? 0 }}</span>
             @endforeach
-            <span class="badge bg-secondary-subtle text-secondary-emphasis fs-6" data-count="unmarked">Not marked: {{ $counts['unmarked'] ?? 0 }}</span>
+            <span class="badge bg-secondary-subtle text-secondary-emphasis fs-6" data-count="unmarked">{{ __('Not marked: :v1', ['v1' => $counts['unmarked'] ?? 0]) }}</span>
         </div>
     </div>
 </div>
 
 @unless ($editable)
-    <div class="alert alert-warning shadow-sm d-flex align-items-center gap-2"><i class="bi bi-lock-fill fs-5"></i><div>This date is read-only for you. Only an admin can change attendance older than {{ \App\Services\AttendanceService::STAFF_EDIT_WINDOW_DAYS }} days.</div></div>
+    <div class="alert alert-warning shadow-sm d-flex align-items-center gap-2"><i class="bi bi-lock-fill fs-5"></i><div>{{ __('This date is read-only for you. Only an admin can change attendance older than :v1 days.', ['v1' => \App\Services\AttendanceService::STAFF_EDIT_WINDOW_DAYS]) }}</div></div>
 @elseif ($oldest)
-    <div class="alert alert-light border shadow-sm small mb-3 d-flex align-items-center gap-2"><i class="bi bi-info-circle text-primary fs-6"></i><div>You can mark or correct attendance from {{ format_date($oldest) }} to today.</div></div>
+    <div class="alert alert-light border shadow-sm small mb-3 d-flex align-items-center gap-2"><i class="bi bi-info-circle text-primary fs-6"></i><div>{{ __('You can mark or correct attendance from :v1 to today.', ['v1' => format_date($oldest)]) }}</div></div>
 @endunless
 
 {{-- Material KPI Summary Cards --}}
@@ -60,7 +60,7 @@
             <div class="d-flex align-items-center gap-2">
                 <div class="attendance-kpi-icon bg-primary-subtle text-primary"><i class="bi bi-people-fill"></i></div>
                 <div>
-                    <div class="attendance-kpi-label">Total Staff</div>
+                    <div class="attendance-kpi-label">{{ __('Total Staff') }}</div>
                     <div class="attendance-kpi-num" id="kpi-total">{{ $employees->count() }}</div>
                 </div>
             </div>
@@ -71,7 +71,7 @@
             <div class="d-flex align-items-center gap-2">
                 <div class="attendance-kpi-icon bg-success-subtle text-success"><i class="bi bi-check2-circle"></i></div>
                 <div>
-                    <div class="attendance-kpi-label text-success">Present</div>
+                    <div class="attendance-kpi-label text-success">{{ __('Present') }}</div>
                     <div class="attendance-kpi-num text-success" id="kpi-present">{{ $counts['present'] ?? 0 }}</div>
                 </div>
             </div>
@@ -82,7 +82,7 @@
             <div class="d-flex align-items-center gap-2">
                 <div class="attendance-kpi-icon bg-danger-subtle text-danger"><i class="bi bi-x-circle"></i></div>
                 <div>
-                    <div class="attendance-kpi-label text-danger">Absent</div>
+                    <div class="attendance-kpi-label text-danger">{{ __('Absent') }}</div>
                     <div class="attendance-kpi-num text-danger" id="kpi-absent">{{ $counts['absent'] ?? 0 }}</div>
                 </div>
             </div>
@@ -93,7 +93,7 @@
             <div class="d-flex align-items-center gap-2">
                 <div class="attendance-kpi-icon bg-warning-subtle text-warning"><i class="bi bi-clock-history"></i></div>
                 <div>
-                    <div class="attendance-kpi-label text-warning">Half Day</div>
+                    <div class="attendance-kpi-label text-warning">{{ __('Half Day') }}</div>
                     <div class="attendance-kpi-num text-warning" id="kpi-half_day">{{ $counts['half_day'] ?? 0 }}</div>
                 </div>
             </div>
@@ -104,7 +104,7 @@
             <div class="d-flex align-items-center gap-2">
                 <div class="attendance-kpi-icon bg-purple-subtle text-purple" style="background:rgba(139,92,246,.12); color:#8b5cf6;"><i class="bi bi-calendar2-x"></i></div>
                 <div>
-                    <div class="attendance-kpi-label" style="color:#8b5cf6;">Leave</div>
+                    <div class="attendance-kpi-label" style="color:#8b5cf6;">{{ __('Leave') }}</div>
                     <div class="attendance-kpi-num" style="color:#8b5cf6;" id="kpi-leave">{{ $counts['leave'] ?? 0 }}</div>
                 </div>
             </div>
@@ -115,7 +115,7 @@
             <div class="d-flex align-items-center gap-2">
                 <div class="attendance-kpi-icon bg-secondary-subtle text-secondary"><i class="bi bi-dash-circle"></i></div>
                 <div>
-                    <div class="attendance-kpi-label">Unmarked</div>
+                    <div class="attendance-kpi-label">{{ __('Unmarked') }}</div>
                     <div class="attendance-kpi-num text-muted" id="kpi-unmarked">{{ $counts['unmarked'] ?? 0 }}</div>
                 </div>
             </div>
@@ -134,38 +134,38 @@
                 <span class="fw-bold fs-6">{{ $employees->count() }} {{ \Illuminate\Support\Str::plural('employee', $employees->count()) }}</span>
                 <div class="input-group input-group-sm ms-2" style="max-width:210px">
                     <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-search text-muted"></i></span>
-                    <input type="text" id="employeeFilter" class="form-control form-control-sm border-start-0" placeholder="Filter staff...">
+                    <input type="text" id="employeeFilter" class="form-control form-control-sm border-start-0" placeholder="{{ __('Filter staff...') }}">
                 </div>
             </div>
 
             @if ($editable && $employees->isNotEmpty())
             <div class="d-flex align-items-center flex-wrap gap-2">
                 <button type="button" class="btn btn-sm btn-outline-success" id="markAll">
-                    <i class="bi bi-check2-all me-1"></i>Mark all present
+                    <i class="bi bi-check2-all me-1"></i>{{ __('Mark all present') }}
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-primary" id="fillShiftTimes" title="Set standard 09:00 AM - 05:00 PM shift">
-                    <i class="bi bi-clock me-1"></i>Fill shift (09:00 - 17:00)
+                <button type="button" class="btn btn-sm btn-outline-primary" id="fillShiftTimes" title="{{ __('Set standard 09:00 AM - 05:00 PM shift') }}">
+                    <i class="bi bi-clock me-1"></i>{{ __('Fill shift (09:00 - 17:00)') }}
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="fillCurrentTime" title="Set login time to current time">
-                    <i class="bi bi-stopwatch me-1"></i>Set In time to Now
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="fillCurrentTime" title="{{ __('Set login time to current time') }}">
+                    <i class="bi bi-stopwatch me-1"></i>{{ __('Set In time to Now') }}
                 </button>
             </div>
             @endif
         </div>
 
         @if ($employees->isEmpty())
-            <div class="card-body">@include('partials.empty', ['icon' => 'bi-people', 'text' => 'No active employees for this date. Add employees under Employees.'])</div>
+            <div class="card-body">@include('partials.empty', ['icon' => 'bi-people', 'text' => __('No active employees for this date. Add employees under Employees.')])</div>
         @else
         <div class="table-responsive">
             <table class="table align-middle mb-0" id="attendanceTable">
                 <thead>
                     <tr class="table-light text-uppercase small text-muted" style="letter-spacing:.03em;">
                         <th style="width:36px" class="text-center">#</th>
-                        <th style="min-width:220px">Employee</th>
-                        <th style="min-width:280px">Attendance Status</th>
-                        <th style="min-width:140px">Login Time (In)</th>
-                        <th style="min-width:140px">Logout Time (Out)</th>
-                        <th style="min-width:180px">Shift Remark</th>
+                        <th style="min-width:220px">{{ __('Employee') }}</th>
+                        <th style="min-width:280px">{{ __('Attendance Status') }}</th>
+                        <th style="min-width:140px">{{ __('Login Time (In)') }}</th>
+                        <th style="min-width:140px">{{ __('Logout Time (Out)') }}</th>
+                        <th style="min-width:180px">{{ __('Shift Remark') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -190,11 +190,11 @@
                                     <div class="small text-muted d-flex align-items-center gap-1">
                                         <span class="badge bg-light text-secondary border px-1">{{ $e->employee_code }}</span>
                                         @if ($e->designation)<span>· {{ $e->designation }}</span>@endif
-                                        @if (! $e->is_active)<span class="badge bg-danger-subtle text-danger">inactive</span>@endif
+                                        @if (! $e->is_active)<span class="badge bg-danger-subtle text-danger">{{ __('inactive') }}</span>@endif
                                     </div>
                                     @if ($rec?->updater)
                                         <div class="small text-muted" style="font-size:.74rem;">
-                                            <i class="bi bi-clock-history me-1"></i>saved by {{ $rec->updater->name }}
+                                            <i class="bi bi-clock-history me-1"></i>{{ __('saved by :v1', ['v1' => $rec->updater->name]) }}
                                         </div>
                                     @endif
                                 </div>
@@ -229,10 +229,10 @@
                                        id="in_{{ $e->id }}"
                                        value="{{ $curCheckIn }}"
                                        class="form-control form-control-sm time-pill-input js-time-in"
-                                       placeholder="HH:MM"
+                                       placeholder="{{ __('HH:MM') }}"
                                        @disabled(! $editable)>
                                 @if ($editable)
-                                    <button type="button" class="btn btn-light border js-quick-now" data-target="in_{{ $e->id }}" title="Set to current time">
+                                    <button type="button" class="btn btn-light border js-quick-now" data-target="in_{{ $e->id }}" title="{{ __('Set to current time') }}">
                                         <i class="bi bi-stopwatch"></i>
                                     </button>
                                 @endif
@@ -245,10 +245,10 @@
                                        id="out_{{ $e->id }}"
                                        value="{{ $curCheckOut }}"
                                        class="form-control form-control-sm time-pill-input js-time-out"
-                                       placeholder="HH:MM"
+                                       placeholder="{{ __('HH:MM') }}"
                                        @disabled(! $editable)>
                                 @if ($editable)
-                                    <button type="button" class="btn btn-light border js-quick-now" data-target="out_{{ $e->id }}" title="Set to current time">
+                                    <button type="button" class="btn btn-light border js-quick-now" data-target="out_{{ $e->id }}" title="{{ __('Set to current time') }}">
                                         <i class="bi bi-stopwatch"></i>
                                     </button>
                                 @endif
@@ -260,7 +260,7 @@
                                    maxlength="255"
                                    value="{{ $curRemark }}"
                                    class="form-control form-control-sm"
-                                   placeholder="Optional note / reason"
+                                   placeholder="{{ __('Optional note / reason') }}"
                                    @disabled(! $editable)>
                         </td>
                     </tr>
@@ -272,11 +272,11 @@
         @if ($editable)
         <div class="card-footer bg-transparent py-3 d-flex flex-wrap justify-content-between align-items-center gap-2 border-top">
             <div class="d-flex align-items-center gap-2">
-                <span class="text-muted small"><i class="bi bi-info-circle me-1"></i>Employees left unmarked are skipped.</span>
-                <span class="badge bg-light text-muted border small d-none d-md-inline-block">Shortcuts: Ctrl+S to save</span>
+                <span class="text-muted small"><i class="bi bi-info-circle me-1"></i>{{ __('Employees left unmarked are skipped.') }}</span>
+                <span class="badge bg-light text-muted border small d-none d-md-inline-block">{{ __('Shortcuts: Ctrl+S to save') }}</span>
             </div>
             <button class="btn btn-primary px-4 py-2 fw-semibold shadow-sm" type="submit" id="btnSaveAttendance">
-                <i class="bi bi-cloud-arrow-up-fill me-1"></i>Save attendance
+                <i class="bi bi-cloud-arrow-up-fill me-1"></i>{{ __('Save attendance') }}
             </button>
         </div>
         @endif

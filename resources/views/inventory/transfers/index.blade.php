@@ -1,12 +1,12 @@
 @extends('layouts.app')
-@section('title', 'Stock transfers')
-@section('breadcrumbs')<li class="breadcrumb-item">Inventory</li><li class="breadcrumb-item active">Transfers</li>@endsection
-@section('actions')@can('inventory.manage')<a href="{{ route('inventory.transfers.create') }}" class="btn btn-primary"><i class="bi bi-arrow-left-right me-1"></i>New transfer</a>@endcan @endsection
+@section('title', __('Stock transfers'))
+@section('breadcrumbs')<li class="breadcrumb-item">{{ __('Inventory') }}</li><li class="breadcrumb-item active">{{ __('Transfers') }}</li>@endsection
+@section('actions')@can('inventory.manage')<a href="{{ route('inventory.transfers.create') }}" class="btn btn-primary"><i class="bi bi-arrow-left-right me-1"></i>{{ __('New transfer') }}</a>@endcan @endsection
 
 @section('content')
 <div class="card"><div class="card-body">
     <table id="dt" class="table table-hover align-middle w-100">
-        <thead><tr><th>Number</th><th>Date</th><th>From</th><th>To</th><th>Items</th></tr></thead>
+        <thead><tr><th>{{ __('Number') }}</th><th>{{ __('Date') }}</th><th>{{ __('From') }}</th><th>{{ __('To') }}</th><th>{{ __('Items') }}</th></tr></thead>
     </table>
 </div></div>
 @endsection

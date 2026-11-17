@@ -12,10 +12,10 @@ enum ClinicalNoteType: string
     public function label(): string
     {
         return match ($this) {
-            self::Observation => 'Doctor observation',
-            self::VisitNote => 'Visit note',
-            self::ClinicalNote => 'Clinical note',
-            self::Diagnosis => 'Diagnosis',
+            self::Observation => __('Doctor observation'),
+            self::VisitNote => __('Visit note'),
+            self::ClinicalNote => __('Clinical note'),
+            self::Diagnosis => __('Diagnosis'),
         };
     }
 

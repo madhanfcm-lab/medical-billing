@@ -17,11 +17,11 @@ enum DentalStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'Pending approval',
-            self::Planned => 'Planned',
-            self::InProgress => 'In progress',
-            self::Completed => 'Completed',
-            self::Cancelled => 'Cancelled',
+            self::Pending => __('Pending approval'),
+            self::Planned => __('Planned'),
+            self::InProgress => __('In progress'),
+            self::Completed => __('Completed'),
+            self::Cancelled => __('Cancelled'),
         };
     }
 

@@ -25,10 +25,10 @@ class AdjustmentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Say what the adjustment is for.',
-            'amount.required' => 'Enter the amount.',
-            'amount.min' => 'Amount must be at least ₹0.01.',
-            'amount.decimal' => 'Amount can have at most 2 decimal places.',
+            'name.required' => __('Say what the adjustment is for.'),
+            'amount.required' => __('Enter the amount.'),
+            'amount.min' => __('Amount must be at least ₹0.01.'),
+            'amount.decimal' => __('Amount can have at most 2 decimal places.'),
         ];
     }
 }

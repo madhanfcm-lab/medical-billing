@@ -20,7 +20,7 @@ class EmailVerificationController extends Controller
     {
         $request->fulfill();
 
-        return redirect()->route('dashboard')->with('success', 'Your e-mail is confirmed. Welcome!');
+        return redirect()->route('dashboard')->with('success', __('Your e-mail is confirmed. Welcome!'));
     }
 
     public function send(Request $request): RedirectResponse

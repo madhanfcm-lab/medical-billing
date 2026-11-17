@@ -48,7 +48,7 @@ class ArticleController extends Controller
         SiteImages::delete($article->image_path);
         $article->delete();
 
-        return redirect()->route('website.articles.index')->with('success', 'Article removed.');
+        return redirect()->route('website.articles.index')->with('success', __('Article removed.'));
     }
 
     /** @return array<string, mixed> */

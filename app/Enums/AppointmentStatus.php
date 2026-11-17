@@ -14,12 +14,12 @@ enum AppointmentStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Scheduled => 'Awaiting confirmation',
-            self::Confirmed => 'Confirmed',
-            self::CheckedIn => 'Arrived',
-            self::Completed => 'Completed',
-            self::Cancelled => 'Cancelled',
-            self::NoShow => 'No-show',
+            self::Scheduled => __('Awaiting confirmation'),
+            self::Confirmed => __('Confirmed'),
+            self::CheckedIn => __('Arrived'),
+            self::Completed => __('Completed'),
+            self::Cancelled => __('Cancelled'),
+            self::NoShow => __('No-show'),
         };
     }
 

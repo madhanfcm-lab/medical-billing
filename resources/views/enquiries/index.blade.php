@@ -1,9 +1,9 @@
 @extends('layouts.app')
-@section('title', 'Enquiries')
-@section('subtitle', 'People asking about treatment: from the website, the phone, WhatsApp or the front desk.')
-@section('breadcrumbs')<li class="breadcrumb-item active">Enquiries</li>@endsection
+@section('title', __('Enquiries'))
+@section('subtitle', __('People asking about treatment: from the website, the phone, WhatsApp or the front desk.'))
+@section('breadcrumbs')<li class="breadcrumb-item active">{{ __('Enquiries') }}</li>@endsection
 @section('actions')
-    @can('enquiries.manage')<a href="{{ route('enquiries.create') }}" data-modal-form class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Log an enquiry</a>@endcan
+    @can('enquiries.manage')<a href="{{ route('enquiries.create') }}" data-modal-form class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>{{ __('Log an enquiry') }}</a>@endcan
 @endsection
 
 @section('content')
@@ -14,18 +14,18 @@
 </ul>
 
 <div class="card mb-3"><div class="card-body row g-2 align-items-end">
-    <div class="col-md-3"><label class="form-label small mb-1">Came in by</label>
-        <select id="fSource" class="form-select form-select-sm"><option value="">Anywhere</option>@foreach ($sources as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach</select></div>
-    <div class="col-md-3"><label class="form-label small mb-1">For branch</label>
-        <select id="fBranch" class="form-select form-select-sm"><option value="">All branches</option>@foreach ($branches as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach</select></div>
-    <div class="col-6 col-md-2"><label class="form-label small mb-1">From</label><input type="date" id="fFrom" class="form-control form-control-sm"></div>
-    <div class="col-6 col-md-2"><label class="form-label small mb-1">To</label><input type="date" id="fTo" class="form-control form-control-sm"></div>
-    <div class="col-auto"><button class="btn btn-sm btn-light" id="fReset">Reset</button></div>
+    <div class="col-md-3"><label class="form-label small mb-1">{{ __('Came in by') }}</label>
+        <select id="fSource" class="form-select form-select-sm"><option value="">{{ __('Anywhere') }}</option>@foreach ($sources as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach</select></div>
+    <div class="col-md-3"><label class="form-label small mb-1">{{ __('For branch') }}</label>
+        <select id="fBranch" class="form-select form-select-sm"><option value="">{{ __('All branches') }}</option>@foreach ($branches as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach</select></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1">{{ __('From') }}</label><input type="date" id="fFrom" class="form-control form-control-sm"></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1">{{ __('To') }}</label><input type="date" id="fTo" class="form-control form-control-sm"></div>
+    <div class="col-auto"><button class="btn btn-sm btn-light" id="fReset">{{ __('Reset') }}</button></div>
 </div></div>
 
 <div class="card"><div class="card-body">
     <table id="dt" class="table table-hover align-middle w-100">
-        <thead><tr><th>Received</th><th>Who</th><th>Interested in</th><th>Branch</th><th>Via</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <thead><tr><th>{{ __('Received') }}</th><th>{{ __('Who') }}</th><th>{{ __('Interested in') }}</th><th>{{ __('Branch') }}</th><th>{{ __('Via') }}</th><th>{{ __('Status') }}</th><th class="text-end">{{ __('Actions') }}</th></tr></thead>
     </table>
 </div></div>
 @endsection

@@ -113,7 +113,7 @@ class EmiService
             $locked = EmiPlan::query()->whereKey($plan->getKey())->lockForUpdate()->firstOrFail();
 
             if (! $locked->status->isOpen() || to_paise($locked->balance_amount) <= 0) {
-                throw ValidationException::withMessages(['months' => 'Only a plan with a balance can be rescheduled.']);
+                throw ValidationException::withMessages(['months' => __('Only a plan with a balance can be rescheduled.')]);
             }
 
             $installments = EmiInstallment::query()->where('emi_plan_id', $locked->id)->orderBy('due_date')->orderBy('installment_no')->lockForUpdate()->get();

@@ -52,14 +52,14 @@ class TreatmentController extends Controller
         SiteImages::delete($treatment->image_path);
         $treatment->delete();
 
-        return redirect()->route('website.treatments.index')->with('success', 'Treatment removed from the website.');
+        return redirect()->route('website.treatments.index')->with('success', __('Treatment removed from the website.'));
     }
 
     /** Copy the starter treatments in so they can be edited (only when there are none yet). */
     public function loadStarters(): RedirectResponse
     {
         if (WebsiteTreatment::query()->exists()) {
-            return back()->with('error', 'You already have treatment pages.');
+            return back()->with('error', __('You already have treatment pages.'));
         }
 
         foreach (config('website.treatments') as $i => $t) {
@@ -69,7 +69,7 @@ class TreatmentController extends Controller
             ]);
         }
 
-        return redirect()->route('website.treatments.index')->with('success', 'Starter treatments added. Edit them to match your clinic, and add a photo to each.');
+        return redirect()->route('website.treatments.index')->with('success', __('Starter treatments added. Edit them to match your clinic, and add a photo to each.'));
     }
 
     /** @return array<string, mixed> */

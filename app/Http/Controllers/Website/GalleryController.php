@@ -45,7 +45,7 @@ class GalleryController extends Controller
         ]);
         $photo->update($data + ['is_active' => $request->boolean('is_active')]);
 
-        return back()->with('success', 'Photo updated.');
+        return back()->with('success', __('Photo updated.'));
     }
 
     public function destroy(WebsitePhoto $photo): RedirectResponse
@@ -53,6 +53,6 @@ class GalleryController extends Controller
         SiteImages::delete($photo->path);
         $photo->delete();
 
-        return back()->with('success', 'Photo removed.');
+        return back()->with('success', __('Photo removed.'));
     }
 }

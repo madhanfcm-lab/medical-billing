@@ -31,7 +31,7 @@ class EnsurePortalAccount
         }
 
         if (! $viewer && $account->must_change_password && ! $request->routeIs('portal.password*', 'portal.logout')) {
-            return redirect()->route('portal.password')->with('info', 'Please choose your own password to continue.');
+            return redirect()->route('portal.password')->with('info', __('Please choose your own password to continue.'));
         }
 
         return $next($request);

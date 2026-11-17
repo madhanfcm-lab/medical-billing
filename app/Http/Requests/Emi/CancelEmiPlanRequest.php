@@ -18,6 +18,6 @@ class CancelEmiPlanRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['reason.required' => 'A reason is required to cancel an EMI plan.', 'reason.min' => 'Please give a more descriptive reason (at least 5 characters).'];
+        return ['reason.required' => __('A reason is required to cancel an EMI plan.'), 'reason.min' => 'Please give a more descriptive reason (at least 5 characters).'];
     }
 }

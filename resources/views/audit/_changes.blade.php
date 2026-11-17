@@ -9,7 +9,7 @@
     <details>
         <summary class="small text-primary" style="cursor:pointer">{{ count($fields) }} {{ \Illuminate\Support\Str::plural('field', count($fields)) }}{{ $log->event === 'created' ? '' : ' changed' }}</summary>
         <table class="table table-sm table-borderless mb-0 mt-1 small audit-changes">
-            <thead><tr class="text-muted"><th>Field</th>@if ($log->event !== 'created')<th>Before</th>@endif<th>{{ $log->event === 'created' ? 'Value' : 'After' }}</th></tr></thead>
+            <thead><tr class="text-muted"><th>{{ __('Field') }}</th>@if ($log->event !== 'created')<th>{{ __('Before') }}</th>@endif<th>{{ $log->event === 'created' ? __('Value') : __('After') }}</th></tr></thead>
             <tbody>
             @foreach ($fields as $f)
                 <tr>

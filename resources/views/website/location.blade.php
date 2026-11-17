@@ -14,12 +14,12 @@
             <div class="head" style="margin-bottom:24px"><h2>{{ $clinic }}, {{ $c['name'] }}</h2></div>
             <div class="prose">
                 @foreach (preg_split('/\R{2,}/', trim((string) $c['about'])) as $p)@if ($p !== '')<p>{{ $p }}</p>@endif @endforeach
-                @if (! $c['about'])<p>{{ $clinic }} at {{ $c['address'] ?: $c['name'] }} offers dental care for the whole family. Call us or send an enquiry and we will arrange a time that suits you.</p>@endif
-                @if ($c['areas'])<p><strong>Patients visit us from:</strong> {{ $c['areas'] }}.</p>@endif
+                @if (! $c['about'])<p>{{ __(':v1 at :v2 offers dental care for the whole family. Call us or send an enquiry and we will arrange a time that suits you.', ['v1' => $clinic, 'v2' => $c['address'] ?: $c['name']]) }}</p>@endif
+                @if ($c['areas'])<p><strong>{{ __('Patients visit us from:') }}</strong> {{ $c['areas'] }}.</p>@endif
             </div>
             <div class="actions">
                 @if ($c['phone'])<a class="btn btn-gold" href="tel:+{{ $c['digits'] }}"><i class="bi bi-telephone-fill"></i>{{ $c['phone'] }}</a>@endif
-                <a class="btn btn-line" target="_blank" rel="noopener" href="{{ $c['directions'] }}"><i class="bi bi-sign-turn-right"></i>Get directions</a>
+                <a class="btn btn-line" target="_blank" rel="noopener" href="{{ $c['directions'] }}"><i class="bi bi-sign-turn-right"></i>{{ __('Get directions') }}</a>
             </div>
         </div>
         <div style="display:grid;gap:20px">
@@ -30,7 +30,7 @@
 </section>
 <section class="section ivory">
     <div class="wrap">
-        <div class="head center"><span class="eyebrow">Treatments</span><h2>What we offer in {{ $c['name'] }}</h2></div>
+        <div class="head center"><span class="eyebrow">{{ __('Treatments') }}</span><h2>{{ __('What we offer in :v1', ['v1' => $c['name']]) }}</h2></div>
         <div class="cards">@foreach ($treatments as $i => $t)@include('website.partials.treatment-card', ['t' => $t, 'i' => $i])@endforeach</div>
     </div>
 </section>

@@ -168,14 +168,14 @@ class AppointmentController extends Controller
     {
         $this->appointments->confirm($appointment, ConfirmationMode::from($request->validated('via')), $request->validated('note'));
 
-        return back()->with('success', 'Appointment confirmed.');
+        return back()->with('success', __('Appointment confirmed.'));
     }
 
     public function cancel(CancelAppointmentRequest $request, Appointment $appointment): RedirectResponse
     {
         $this->appointments->cancel($appointment, $request->validated('reason'));
 
-        return back()->with('success', 'Appointment cancelled.');
+        return back()->with('success', __('Appointment cancelled.'));
     }
 
     public function noShow(Appointment $appointment): RedirectResponse
@@ -183,7 +183,7 @@ class AppointmentController extends Controller
         $this->authorize('manage', $appointment);
         $this->appointments->markNoShow($appointment);
 
-        return back()->with('success', 'Marked as no-show.');
+        return back()->with('success', __('Marked as no-show.'));
     }
 
     /** The patient has been seen: close the appointment. */
@@ -192,7 +192,7 @@ class AppointmentController extends Controller
         $this->authorize('complete', $appointment);
         $this->appointments->complete($appointment);
 
-        return back()->with('success', 'Appointment completed.');
+        return back()->with('success', __('Appointment completed.'));
     }
 
     /** The patient has arrived: open the visit and land on the patient's page, where the bill is made. */

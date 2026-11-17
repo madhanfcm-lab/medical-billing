@@ -9,10 +9,10 @@
         @endif
     </div>
     <div class="body">
-        <span class="when"><i class="bi bi-calendar3"></i> {{ $a->published_at->format('d M Y') }} · {{ $a->reading_minutes }} min read</span>
+        <span class="when"><i class="bi bi-calendar3"></i> {{ __(':v1 · :v2 min read', ['v1' => $a->published_at->translatedFormat('d M Y'), 'v2' => $a->reading_minutes]) }}</span>
         <h3><a href="{{ route('site.article', $a->slug) }}">{{ $a->title }}</a></h3>
         <p>{{ $a->excerpt }}</p>
-        <a class="more" href="{{ route('site.article', $a->slug) }}">Read article <i class="bi bi-arrow-right"></i></a>
+        <a class="more" href="{{ route('site.article', $a->slug) }}">{{ __('Read article') }} <i class="bi bi-arrow-right"></i></a>
     </div>
 </article>
 

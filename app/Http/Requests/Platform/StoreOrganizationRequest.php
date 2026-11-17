@@ -31,10 +31,10 @@ class StoreOrganizationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'clinic_name.required' => 'Please enter the clinic or hospital name.',
-            'admin_name.required' => 'Please enter the name of the person who will manage the clinic.',
-            'email.unique' => 'This e-mail already has a login. Use another one.',
-            'phone.regex' => 'Enter a valid 10-digit mobile number.',
+            'clinic_name.required' => __('Please enter the clinic or hospital name.'),
+            'admin_name.required' => __('Please enter the name of the person who will manage the clinic.'),
+            'email.unique' => __('This e-mail already has a login. Use another one.'),
+            'phone.regex' => __('Enter a valid 10-digit mobile number.'),
         ];
     }
 }

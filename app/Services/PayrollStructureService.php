@@ -31,7 +31,7 @@ class PayrollStructureService
                 ->whereDate('effective_from', $data['effective_from'])->lockForUpdate()->first();
 
             if ($structure && $structure->entries()->exists()) {
-                throw ValidationException::withMessages(['effective_from' => 'Payroll has already been generated with the structure that starts on this date, so it is kept as it is. Choose a later start date for the new pay.']);
+                throw ValidationException::withMessages(['effective_from' => __('Payroll has already been generated with the structure that starts on this date, so it is kept as it is. Choose a later start date for the new pay.')]);
             }
 
             $before = $structure ? $this->snapshot($structure) : null;

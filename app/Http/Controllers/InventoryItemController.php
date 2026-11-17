@@ -94,7 +94,7 @@ class InventoryItemController extends Controller
     {
         $item->update($request->validated());
 
-        return redirect()->route('inventory.items.show', $item)->with('success', 'Item updated.');
+        return redirect()->route('inventory.items.show', $item)->with('success', __('Item updated.'));
     }
 
     public function destroy(InventoryItem $item): RedirectResponse
@@ -104,7 +104,7 @@ class InventoryItemController extends Controller
         }
         $item->delete();
 
-        return redirect()->route('inventory.items.index')->with('success', 'Item deleted.');
+        return redirect()->route('inventory.items.index')->with('success', __('Item deleted.'));
     }
 
     /** @return array<string, mixed> */

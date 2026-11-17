@@ -27,7 +27,7 @@ class DentalBillingService
     {
         $itemIds = array_values(array_unique(array_map('intval', $itemIds)));
         if ($itemIds === []) {
-            throw ValidationException::withMessages(['items' => 'Choose at least one procedure to bill.']);
+            throw ValidationException::withMessages(['items' => __('Choose at least one procedure to bill.')]);
         }
 
         return DB::transaction(function () use ($patient, $itemIds, $invoiceDate, $notes) {
@@ -36,7 +36,7 @@ class DentalBillingService
                 ->with(['service', 'invoice', 'plan'])->orderBy('id')->lockForUpdate()->get();
 
             if ($items->count() !== count($itemIds)) {
-                throw ValidationException::withMessages(['items' => 'One of the selected procedures was not found for this patient.']);
+                throw ValidationException::withMessages(['items' => __('One of the selected procedures was not found for this patient.')]);
             }
 
             foreach ($items as $item) {

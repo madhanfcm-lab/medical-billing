@@ -10,8 +10,8 @@ enum PayrollCalcType: string
     public function label(): string
     {
         return match ($this) {
-            self::Fixed => 'Fixed amount',
-            self::PercentOfBasic => '% of basic',
+            self::Fixed => __('Fixed amount'),
+            self::PercentOfBasic => __('% of basic'),
         };
     }
 }

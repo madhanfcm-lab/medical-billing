@@ -29,6 +29,6 @@ class MedicationRequest extends RecordsRequest
 
     public function messages(): array
     {
-        return ['name.required' => 'Please enter the medicine.', 'stopped_on.after_or_equal' => 'The stop date cannot be before the start date.'];
+        return ['name.required' => __('Please enter the medicine.'), 'stopped_on.after_or_equal' => 'The stop date cannot be before the start date.'];
     }
 }

@@ -38,8 +38,8 @@ class AnalyticsFilterRequest extends ReportRequest
     public function messages(): array
     {
         return parent::messages() + [
-            'from.required' => 'Choose a "from" date for a custom range.',
-            'to.required' => 'Choose a "to" date for a custom range.',
+            'from.required' => __('Choose a "from" date for a custom range.'),
+            'to.required' => __('Choose a "to" date for a custom range.'),
             'to.before_or_equal' => 'A custom range can cover at most '.AnalyticsPeriod::MAX_DAYS.' days.',
         ];
     }

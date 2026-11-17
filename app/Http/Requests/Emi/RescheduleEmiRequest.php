@@ -21,6 +21,6 @@ class RescheduleEmiRequest extends FormRequest
 
     public function messages(): array
     {
-        return $this->scheduleMessages() + ['reason.required' => 'Give a reason for rescheduling.', 'reason.min' => 'Please give a more descriptive reason (at least 5 characters).'];
+        return $this->scheduleMessages() + ['reason.required' => __('Give a reason for rescheduling.'), 'reason.min' => 'Please give a more descriptive reason (at least 5 characters).'];
     }
 }

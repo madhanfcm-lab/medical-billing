@@ -1,12 +1,12 @@
 @extends('layouts.app')
-@section('title', 'Appointment calendar')
+@section('title', __('Appointment calendar'))
 @section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('appointments.index') }}">Appointments</a></li>
-    <li class="breadcrumb-item active">Calendar</li>
+    <li class="breadcrumb-item"><a href="{{ route('appointments.index') }}">{{ __('Appointments') }}</a></li>
+    <li class="breadcrumb-item active">{{ __('Calendar') }}</li>
 @endsection
 @section('actions')
-    <a href="{{ route('appointments.index') }}" class="btn btn-outline-secondary"><i class="bi bi-list-ul me-1"></i>List view</a>
-    @if ($canManage)<a href="{{ route('appointments.create') }}" class="btn btn-primary" data-book-appt><i class="bi bi-plus-lg me-1"></i>Book appointment</a>@endif
+    <a href="{{ route('appointments.index') }}" class="btn btn-outline-secondary"><i class="bi bi-list-ul me-1"></i>{{ __('List view') }}</a>
+    @if ($canManage)<a href="{{ route('appointments.create') }}" class="btn btn-primary" data-book-appt><i class="bi bi-plus-lg me-1"></i>{{ __('Book appointment') }}</a>@endif
 @endsection
 
 @section('content')
@@ -14,55 +14,55 @@
     <div class="col-xl-9">
         <div class="card mb-3"><div class="card-body row g-2 align-items-end">
             @if ($doctors->isNotEmpty())
-            <div class="col-6 col-md-3"><label class="form-label small mb-1" for="f_doctor">Doctor</label>
-                <select id="f_doctor" class="form-select form-select-sm"><option value="">All doctors</option>@foreach ($doctors as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select></div>
+            <div class="col-6 col-md-3"><label class="form-label small mb-1" for="f_doctor">{{ __('Doctor') }}</label>
+                <select id="f_doctor" class="form-select form-select-sm"><option value="">{{ __('All doctors') }}</option>@foreach ($doctors as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select></div>
             @endif
             @if ($branches->count() > 1)
-            <div class="col-6 col-md-2"><label class="form-label small mb-1" for="f_branch">Branch</label>
-                <select id="f_branch" class="form-select form-select-sm"><option value="">All branches</option>@foreach ($branches as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach</select></div>
+            <div class="col-6 col-md-2"><label class="form-label small mb-1" for="f_branch">{{ __('Branch') }}</label>
+                <select id="f_branch" class="form-select form-select-sm"><option value="">{{ __('All branches') }}</option>@foreach ($branches as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach</select></div>
             @endif
-            <div class="col-6 col-md-2"><label class="form-label small mb-1" for="f_status">Status</label>
-                <select id="f_status" class="form-select form-select-sm"><option value="">Any status</option>@foreach ($statuses as $s)<option value="{{ $s->value }}">{{ $s->label() }}</option>@endforeach</select></div>
-            <div class="col-6 col-md-2"><label class="form-label small mb-1" for="f_type">Type</label>
-                <select id="f_type" class="form-select form-select-sm"><option value="">Any type</option>@foreach ($types as $t)<option value="{{ $t->value }}">{{ $t->label() }}</option>@endforeach</select></div>
-            <div class="col-6 col-md-2"><label class="form-label small mb-1" for="f_date">Go to date</label><input type="date" id="f_date" class="form-control form-control-sm"></div>
-            <div class="col-auto"><button type="button" class="btn btn-sm btn-light" id="f_reset">Reset</button></div>
-            @if ($branchName)<div class="col-12 small text-muted"><i class="bi bi-building me-1"></i>Showing <strong>{{ $branchName }}</strong>. Use the branch switcher in the top bar to look at another branch.</div>@endif
+            <div class="col-6 col-md-2"><label class="form-label small mb-1" for="f_status">{{ __('Status') }}</label>
+                <select id="f_status" class="form-select form-select-sm"><option value="">{{ __('Any status') }}</option>@foreach ($statuses as $s)<option value="{{ $s->value }}">{{ $s->label() }}</option>@endforeach</select></div>
+            <div class="col-6 col-md-2"><label class="form-label small mb-1" for="f_type">{{ __('Type') }}</label>
+                <select id="f_type" class="form-select form-select-sm"><option value="">{{ __('Any type') }}</option>@foreach ($types as $t)<option value="{{ $t->value }}">{{ $t->label() }}</option>@endforeach</select></div>
+            <div class="col-6 col-md-2"><label class="form-label small mb-1" for="f_date">{{ __('Go to date') }}</label><input type="date" id="f_date" class="form-control form-control-sm"></div>
+            <div class="col-auto"><button type="button" class="btn btn-sm btn-light" id="f_reset">{{ __('Reset') }}</button></div>
+            @if ($branchName)<div class="col-12 small text-muted"><i class="bi bi-building me-1"></i>{{ __('Showing') }} <strong>{{ $branchName }}</strong>{{ __('. Use the branch switcher in the top bar to look at another branch.') }}</div>@endif
             <div class="col-12 small text-muted d-none" id="shadingNote"><i class="bi bi-info-circle me-1"></i><span></span></div>
         </div></div>
 
         <div class="card"><div class="card-body p-2 p-md-3 position-relative">
-            <div id="calLoading" class="cal-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>
+            <div id="calLoading" class="cal-loading d-none"><span class="spinner-border spinner-border-sm me-2"></span>{{ __('Loading…') }}</div>
             <div id="calendar"></div>
         </div></div>
     </div>
 
     <div class="col-xl-3">
-        <div class="card mb-3"><div class="card-header">Colours</div><div class="card-body small">
+        <div class="card mb-3"><div class="card-header">{{ __('Colours') }}</div><div class="card-body small">
             <div class="d-flex flex-wrap gap-2 mb-2">@foreach ($statuses as $s)<span class="d-inline-flex align-items-center gap-1"><i class="legend-dot" style="background:{{ $s->color() }}"></i>{{ $s->label() }}</span>@endforeach</div>
-            <div class="text-muted">Shaded areas (pick a doctor): <span class="legend-shade off"></span> off hours · <span class="legend-shade brk"></span> break · <span class="legend-shade lv"></span> leave</div>
-            @if ($canManage)<div class="text-muted mt-2">Click an empty time to book. Drag an appointment to move it.</div>@endif
+            <div class="text-muted">{{ __('Shaded areas (pick a doctor):') }} <span class="legend-shade off"></span> {{ __('off hours ·') }} <span class="legend-shade brk"></span> {{ __('break ·') }} <span class="legend-shade lv"></span> {{ __('leave') }}</div>
+            @if ($canManage)<div class="text-muted mt-2">{{ __('Click an empty time to book. Drag an appointment to move it.') }}</div>@endif
         </div></div>
 
         @can('enquiries.view')
-        <div class="card"><div class="card-header d-flex justify-content-between align-items-center"><span>Booking requests</span><span class="badge {{ $requestCount > 0 ? 'bg-warning text-dark' : 'bg-secondary' }}">{{ $requestCount }}</span></div>
+        <div class="card"><div class="card-header d-flex justify-content-between align-items-center"><span>{{ __('Booking requests') }}</span><span class="badge {{ $requestCount > 0 ? 'bg-warning text-dark' : 'bg-secondary' }}">{{ $requestCount }}</span></div>
             <div class="list-group list-group-flush">
                 @forelse ($requests as $e)
                     <div class="list-group-item">
                         <div class="d-flex justify-content-between gap-2">
                             <div class="min-w-0"><a href="{{ route('enquiries.show', $e) }}" class="fw-semibold">{{ $e->name }}</a>
                                 <div class="small text-muted">{{ $e->treatment ?: 'General enquiry' }}</div>
-                                <div class="small text-muted"><i class="bi bi-telephone"></i> {{ $e->phone }}@if ($e->preferred_date) · wants {{ format_date($e->preferred_date) }}@endif @if ($e->time_slot) · {{ \Illuminate\Support\Str::before($e->time_slot, ' (') }}@endif</div>
+                                <div class="small text-muted"><i class="bi bi-telephone"></i> {{ $e->phone }}@if ($e->preferred_date) {{ __('· wants :v1', ['v1' => format_date($e->preferred_date)]) }}@endif @if ($e->time_slot) · {{ \Illuminate\Support\Str::before($e->time_slot, ' (') }}@endif</div>
                                 <div class="small text-muted">{{ $e->source_label }}@if ($e->branch) · {{ $e->branch->name }}@endif · {{ $e->created_at->diffForHumans() }}</div></div>
                             @can('enquiries.manage')
-                                <form method="POST" action="{{ route('enquiries.book', $e) }}" class="flex-shrink-0" data-book-enquiry>@csrf<button class="btn btn-sm btn-primary" title="Book an appointment for this request"><i class="bi bi-calendar-plus me-1"></i>Book</button></form>
+                                <form method="POST" action="{{ route('enquiries.book', $e) }}" class="flex-shrink-0" data-book-enquiry>@csrf<button class="btn btn-sm btn-primary" title="{{ __('Book an appointment for this request') }}"><i class="bi bi-calendar-plus me-1"></i>{{ __('Book') }}</button></form>
                             @endcan
                         </div>
                     </div>
                 @empty
-                    <div class="list-group-item text-muted small">No requests waiting. New website enquiries and walk-ins appear here.</div>
+                    <div class="list-group-item text-muted small">{{ __('No requests waiting. New website enquiries and walk-ins appear here.') }}</div>
                 @endforelse
-                @if ($requestCount > $requests->count())<a href="{{ route('enquiries.index') }}" class="list-group-item list-group-item-action small text-center">See all {{ $requestCount }} requests</a>@endif
+                @if ($requestCount > $requests->count())<a href="{{ route('enquiries.index') }}" class="list-group-item list-group-item-action small text-center">{{ __('See all :v1 requests', ['v1' => $requestCount]) }}</a>@endif
             </div>
         </div>
         @endcan
@@ -70,7 +70,7 @@
 </div>
 
 <div class="modal fade" id="apptDetail" tabindex="-1" aria-labelledby="dtTitle" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
-    <div class="modal-header"><div><h5 class="modal-title" id="dtTitle">Appointment</h5><div class="small text-muted" id="dtNumber"></div></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-header"><div><h5 class="modal-title" id="dtTitle">{{ __('Appointment') }}</h5><div class="small text-muted" id="dtNumber"></div></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button></div>
     <div class="modal-body"><span class="badge mb-2" id="dtBadge"></span><div id="dtBody"></div></div>
     <div class="modal-footer flex-wrap justify-content-start gap-1" id="dtActions"></div>
 </div></div></div>
@@ -121,17 +121,18 @@
     const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), Object.assign({
         timeZone: 'UTC', now: serverNow, nowIndicator: true,
         initialView: saved.view || (narrow() ? 'timeGridDay' : 'timeGridWeek'), initialDate: saved.date || undefined,
-        buttonText: { today: 'Today', month: 'Month', week: 'Week', day: 'Day', list: 'Agenda' },
+        locale: (window.I18N && I18N.fullcalendar) || 'en',
+        buttonText: { today: window.t('Today'), month: window.t('Month'), week: window.t('Week'), day: window.t('Day'), list: window.t('Agenda') },
         firstDay: 1, height: 'auto', allDaySlot: false, expandRows: true, dayMaxEvents: 4, navLinks: true, weekNumbers: false,
         slotMinTime: '07:00:00', slotMaxTime: '22:00:00', slotDuration: '00:15:00', snapDuration: '00:05:00', slotLabelInterval: '01:00',
         scrollTime: p2(Math.max(7, new Date(serverNow + 'Z').getUTCHours() - 1)) + ':00:00',
         slotLabelFormat: { hour: 'numeric', minute: '2-digit', hour12: true }, eventTimeFormat: { hour: 'numeric', minute: '2-digit', hour12: true },
-        noEventsContent: 'No appointments in this period.',
+        noEventsContent: window.t('No appointments in this period.'),
         selectable: CAN_MANAGE, selectMirror: true, unselectAuto: true,
         editable: CAN_MANAGE, eventDurationEditable: false, eventStartEditable: CAN_MANAGE,
 
         // appointments
-        events: (info, ok, fail) => { busy(1); getJson(URLS.events, Object.assign({ start: info.startStr, end: info.endStr }, filters())).then(ok).catch(() => { fail(); toastr.error('Could not load appointments.'); }).finally(() => busy(-1)); },
+        events: (info, ok, fail) => { busy(1); getJson(URLS.events, Object.assign({ start: info.startStr, end: info.endStr }, filters())).then(ok).catch(() => { fail(); toastr.error(window.t('Could not load appointments.')); }).finally(() => busy(-1)); },
         // working hours, breaks and leave of the chosen doctor
         eventSources: [{
             id: 'shade', events: (info, ok, fail) => {
@@ -139,7 +140,7 @@
                 if (!doctor) { $('#shadingNote').addClass('d-none'); ok([]); return; }
                 getJson(URLS.availability, Object.assign({ start: info.startStr, end: info.endStr }, filters())).then(d => {
                     slotMinutes = DURATIONS.includes(d.slotMinutes) ? d.slotMinutes : 15;
-                    $('#shadingNote').toggleClass('d-none', false).find('span').text(d.restricted ? 'Shaded times are outside this doctor’s working hours, in a break or on leave; they can not be booked.' : 'This doctor has no working hours set up yet, so any time can be booked.');
+                    $('#shadingNote').toggleClass('d-none', false).find('span').text(d.restricted ? window.t('Shaded times are outside this doctor’s working hours, in a break or on leave; they can not be booked.') : window.t('This doctor has no working hours set up yet, so any time can be booked.'));
                     ok(d.events);
                 }).catch(() => fail());
             }
@@ -176,15 +177,15 @@
             }).then(async r => ({ status: r.status, data: await r.json().catch(() => ({})) }));
             const done = ({ status, data }, retry) => {
                 if (status === 200 && data.success) { toastr.success(data.message); calendar.refetchEvents(); return; }
-                const msg = (data.errors && Object.values(data.errors)[0] && Object.values(data.errors)[0][0]) || data.message || 'Could not move the appointment.';
+                const msg = (data.errors && Object.values(data.errors)[0] && Object.values(data.errors)[0][0]) || data.message || window.t('Could not move the appointment.');
                 if (!retry && /already has/i.test(msg)) {
-                    confirmAction({ title: 'The doctor is busy then', text: msg.replace(/\s*Pick another time.*$/, '') + ' Move it anyway?', confirmText: 'Yes, move it' })
+                    confirmAction({ title: window.t('The doctor is busy then'), text: msg.replace(/\s*Pick another time.*$/, '') + ' ' + window.t('Move it anyway?'), confirmText: window.t('Yes, move it') })
                         .then(ok => { if (!ok) { info.revert(); return; } send({ allow_overlap: 1 }).then(r => done(r, true)); });
                     return;
                 }
                 info.revert(); toastr.error(msg);
             };
-            send().then(r => done(r)).catch(() => { info.revert(); toastr.error('Could not reach the server. Nothing was changed.'); });
+            send().then(r => done(r)).catch(() => { info.revert(); toastr.error(window.t('Could not reach the server. Nothing was changed.')); });
         },
 
         datesSet: () => save(),

@@ -86,7 +86,7 @@ class ContentController extends Controller
 
         Setting::setMany($values);
 
-        return back()->with('success', 'Website content saved.');
+        return back()->with('success', __('Website content saved.'));
     }
 
     /** Read the clinic's rating and reviews from Google now (it also happens each night). */

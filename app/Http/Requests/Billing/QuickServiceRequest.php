@@ -33,11 +33,11 @@ class QuickServiceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Enter the service name.',
-            'name.unique' => 'This service already exists in that category. Choose it from the list.',
-            'category.required' => 'Choose a category.',
-            'default_price.required' => 'Enter the usual price (you can change it on each bill).',
-            'default_price.decimal' => 'Price can have at most 2 decimal places.',
+            'name.required' => __('Enter the service name.'),
+            'name.unique' => __('This service already exists in that category. Choose it from the list.'),
+            'category.required' => __('Choose a category.'),
+            'default_price.required' => __('Enter the usual price (you can change it on each bill).'),
+            'default_price.decimal' => __('Price can have at most 2 decimal places.'),
         ];
     }
 }

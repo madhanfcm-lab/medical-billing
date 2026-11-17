@@ -30,9 +30,9 @@ class GenerateRunRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'month.required' => 'Choose the salary month.',
-            'month.date_format' => 'Choose a valid month.',
-            'month.before_or_equal' => 'Payroll cannot be generated for a future month.',
+            'month.required' => __('Choose the salary month.'),
+            'month.date_format' => __('Choose a valid month.'),
+            'month.before_or_equal' => __('Payroll cannot be generated for a future month.'),
         ];
     }
 }

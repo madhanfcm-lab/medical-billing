@@ -1,28 +1,28 @@
 @extends('layouts.app')
 @section('title', $result->title)
 @section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('reports.index') }}">Reports</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('reports.index') }}">{{ __('Reports') }}</a></li>
     <li class="breadcrumb-item active">{{ $result->title }}</li>
 @endsection
 @section('actions')
-    <a href="{{ route('reports.excel', ['report' => $def->key()] + $query) }}" class="btn btn-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
-    <a href="{{ route('reports.pdf', ['report' => $def->key()] + $query) }}" class="btn btn-danger"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+    <a href="{{ route('reports.excel', ['report' => $def->key()] + $query) }}" class="btn btn-success"><i class="bi bi-file-earmark-excel me-1"></i>{{ __('Excel') }}</a>
+    <a href="{{ route('reports.pdf', ['report' => $def->key()] + $query) }}" class="btn btn-danger"><i class="bi bi-file-earmark-pdf me-1"></i>{{ __('PDF') }}</a>
 @endsection
 
 @section('content')
 @php $uses = $def->filters(); @endphp
 <form method="GET" class="card mb-3" id="filterForm"><div class="card-body row g-2 align-items-end">
     @if (($branchSwitcher['branches'] ?? collect())->count() > 1)
-        <div class="col-md-3"><label class="form-label small mb-1">Branch</label>
+        <div class="col-md-3"><label class="form-label small mb-1">{{ __('Branch') }}</label>
             <select name="branch" class="form-select form-select-sm">
-                <option value="all" @selected($branchChoice === 'all')>All branches</option>
+                <option value="all" @selected($branchChoice === 'all')>{{ __('All branches') }}</option>
                 @foreach ($branchSwitcher['branches'] as $b)<option value="{{ $b->id }}" @selected($branchChoice === (string) $b->id)>{{ $b->name }}</option>@endforeach
             </select></div>
     @endif
     @if (in_array('period', $uses))
-        <div class="col-6 col-md-2"><label class="form-label small mb-1">From</label>
+        <div class="col-6 col-md-2"><label class="form-label small mb-1">{{ __('From') }}</label>
             <input type="date" name="from" value="{{ $filters->from?->toDateString() }}" class="form-control form-control-sm @error('from') is-invalid @enderror"><div class="invalid-feedback">{{ $errors->first('from') }}</div></div>
-        <div class="col-6 col-md-2"><label class="form-label small mb-1">To</label>
+        <div class="col-6 col-md-2"><label class="form-label small mb-1">{{ __('To') }}</label>
             <input type="date" name="to" value="{{ $filters->to?->toDateString() }}" class="form-control form-control-sm @error('to') is-invalid @enderror"><div class="invalid-feedback">{{ $errors->first('to') }}</div></div>
         <div class="col-auto d-flex gap-1 align-items-end">
             @foreach ([['Today', today(), today()], ['This month', today()->startOfMonth(), today()], ['Last month', today()->subMonthNoOverflow()->startOfMonth(), today()->subMonthNoOverflow()->endOfMonth()]] as [$label, $a, $b])
@@ -31,26 +31,26 @@
         </div>
     @endif
     @if (in_array('doctor', $uses))
-        <div class="col-md-3"><label class="form-label small mb-1">Doctor</label>
-            <select name="doctor_id" class="form-select form-select-sm"><option value="">All doctors</option>
+        <div class="col-md-3"><label class="form-label small mb-1">{{ __('Doctor') }}</label>
+            <select name="doctor_id" class="form-select form-select-sm"><option value="">{{ __('All doctors') }}</option>
                 @foreach ($doctors as $d)<option value="{{ $d->id }}" @selected($filters->doctorId === $d->id)>{{ $d->name }}</option>@endforeach</select></div>
     @endif
     @if (in_array('employee', $uses))
-        <div class="col-md-3"><label class="form-label small mb-1">Employee</label>
-            <select name="employee_id" class="form-select form-select-sm"><option value="">All employees</option>
+        <div class="col-md-3"><label class="form-label small mb-1">{{ __('Employee') }}</label>
+            <select name="employee_id" class="form-select form-select-sm"><option value="">{{ __('All employees') }}</option>
                 @foreach ($employees as $e)<option value="{{ $e->id }}" @selected($filters->employeeId === $e->id)>{{ $e->name }} ({{ $e->employee_code }})</option>@endforeach</select></div>
     @endif
     @if (in_array('status', $uses))
-        <div class="col-md-3"><label class="form-label small mb-1">Status</label>
-            <select name="status" class="form-select form-select-sm"><option value="">Any status</option>
+        <div class="col-md-3"><label class="form-label small mb-1">{{ __('Status') }}</label>
+            <select name="status" class="form-select form-select-sm"><option value="">{{ __('Any status') }}</option>
                 @foreach ($def->statusOptions() as $v => $l)<option value="{{ $v }}" @selected($filters->status === $v)>{{ $l }}</option>@endforeach</select></div>
     @endif
     @if (in_array('mode', $uses))
-        <div class="col-md-2"><label class="form-label small mb-1">Payment mode</label>
-            <select name="mode" class="form-select form-select-sm"><option value="">All modes</option>
+        <div class="col-md-2"><label class="form-label small mb-1">{{ __('Payment mode') }}</label>
+            <select name="mode" class="form-select form-select-sm"><option value="">{{ __('All modes') }}</option>
                 @foreach ($modes as $v => $l)<option value="{{ $v }}" @selected($filters->mode === $v)>{{ $l }}</option>@endforeach</select></div>
     @endif
-    <div class="col-auto"><button class="btn btn-sm btn-primary px-3">Apply</button> <a href="{{ route('reports.show', $def->key()) }}" class="btn btn-sm btn-light">Reset</a></div>
+    <div class="col-auto"><button class="btn btn-sm btn-primary px-3">{{ __('Apply') }}</button> <a href="{{ route('reports.show', $def->key()) }}" class="btn btn-sm btn-light">{{ __('Reset') }}</a></div>
 </div></form>
 
 <div class="mb-3 text-muted">{{ $result->subtitle }}</div>
@@ -96,7 +96,7 @@
         </div>
         @endif
         @if ($section->isTruncated())
-            <div class="card-footer small text-muted"><i class="bi bi-info-circle me-1"></i>Showing the first {{ number_format($limit) }} of {{ number_format($section->totalRows) }} rows. Totals cover all rows. Export to Excel or PDF for the full list.</div>
+            <div class="card-footer small text-muted"><i class="bi bi-info-circle me-1"></i>{{ __('Showing the first :v1 of :v2 rows. Totals cover all rows. Export to Excel or PDF for the full list.', ['v1' => number_format($limit), 'v2' => number_format($section->totalRows)]) }}</div>
         @endif
     </div>
 @endforeach

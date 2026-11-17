@@ -38,14 +38,14 @@ class EmployeeRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'employee_code.required' => 'Enter an employee code.',
-            'employee_code.unique' => 'This employee code is already in use.',
-            'employee_code.regex' => 'Use letters, numbers, - _ or / only (e.g. EMP-007).',
-            'name.required' => 'Enter the employee\'s name.',
-            'user_id.unique' => 'That login is already linked to another employee.',
-            'phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
-            'joining_date.required' => 'Enter the joining date.',
-            'joining_date.before_or_equal' => 'Joining date cannot be in the future.',
+            'employee_code.required' => __('Enter an employee code.'),
+            'employee_code.unique' => __('This employee code is already in use.'),
+            'employee_code.regex' => __('Use letters, numbers, - _ or / only (e.g. EMP-007).'),
+            'name.required' => __('Enter the employee\'s name.'),
+            'user_id.unique' => __('That login is already linked to another employee.'),
+            'phone.regex' => __('Enter a valid 10-digit Indian mobile number.'),
+            'joining_date.required' => __('Enter the joining date.'),
+            'joining_date.before_or_equal' => __('Joining date cannot be in the future.'),
         ];
     }
 }

@@ -19,8 +19,8 @@ class CancelInvoiceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'reason.required' => 'A reason is required to cancel an invoice.',
-            'reason.min' => 'Please give a more descriptive reason (at least 5 characters).',
+            'reason.required' => __('A reason is required to cancel an invoice.'),
+            'reason.min' => __('Please give a more descriptive reason (at least 5 characters).'),
         ];
     }
 }

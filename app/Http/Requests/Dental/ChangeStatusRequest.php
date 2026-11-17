@@ -23,6 +23,6 @@ class ChangeStatusRequest extends DentalRequest
 
     public function messages(): array
     {
-        return ['completed_on.before_or_equal' => 'The completion date cannot be in the future.', 'status.required' => 'Choose a status.'];
+        return ['completed_on.before_or_equal' => __('The completion date cannot be in the future.'), 'status.required' => 'Choose a status.'];
     }
 }

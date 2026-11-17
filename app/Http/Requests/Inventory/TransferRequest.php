@@ -36,9 +36,9 @@ class TransferRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'from_branch_id.in' => 'You cannot send stock from that branch.', 'to_branch_id.in' => 'You cannot send stock to that branch.',
-            'to_branch_id.different' => 'Choose a different branch to send the stock to.',
-            'transfer_date.before_or_equal' => 'The date cannot be in the future.',
+            'from_branch_id.in' => __('You cannot send stock from that branch.'), 'to_branch_id.in' => __('You cannot send stock to that branch.'),
+            'to_branch_id.different' => __('Choose a different branch to send the stock to.'),
+            'transfer_date.before_or_equal' => __('The date cannot be in the future.'),
         ] + $this->lineMessages();
     }
 }

@@ -85,7 +85,7 @@ class DentalChartService
     public function record(Patient $patient, array $data): DentalFinding
     {
         if (! DentalNotation::isValid((string) ($data['tooth'] ?? ''))) {
-            throw ValidationException::withMessages(['tooth' => 'Choose a valid tooth (FDI number).']);
+            throw ValidationException::withMessages(['tooth' => __('Choose a valid tooth (FDI number).')]);
         }
 
         return DB::transaction(function () use ($patient, $data) {
@@ -113,7 +113,7 @@ class DentalChartService
         return DB::transaction(function () use ($finding, $reason) {
             $locked = DentalFinding::query()->whereKey($finding->getKey())->lockForUpdate()->firstOrFail();
             if ($locked->isVoided()) {
-                throw ValidationException::withMessages(['reason' => 'This entry is already voided.']);
+                throw ValidationException::withMessages(['reason' => __('This entry is already voided.')]);
             }
             $locked->forceFill(['voided_at' => now(), 'voided_by' => Auth::id(), 'void_reason' => $reason])->save();
 

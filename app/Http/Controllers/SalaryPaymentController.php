@@ -77,7 +77,7 @@ class SalaryPaymentController extends Controller
         }
         $salaryPayment->update($request->validated());
 
-        return redirect()->route('salary-payments.index')->with('success', 'Salary payment updated.');
+        return redirect()->route('salary-payments.index')->with('success', __('Salary payment updated.'));
     }
 
     public function destroy(SalaryPayment $salaryPayment): RedirectResponse
@@ -87,14 +87,14 @@ class SalaryPaymentController extends Controller
         }
         $salaryPayment->delete();
 
-        return redirect()->route('salary-payments.index')->with('success', 'Salary payment deleted.');
+        return redirect()->route('salary-payments.index')->with('success', __('Salary payment deleted.'));
     }
 
     /** A payment recorded from approved payroll is part of that payroll's record: it is not edited or deleted here. */
     private function payrollLinked(SalaryPayment $payment): ?RedirectResponse
     {
         return $payment->payrollEntry()->exists()
-            ? redirect()->route('salary-payments.index')->with('error', 'This payment was recorded from payroll and cannot be changed here.')
+            ? redirect()->route('salary-payments.index')->with('error', __('This payment was recorded from payroll and cannot be changed here.'))
             : null;
     }
 

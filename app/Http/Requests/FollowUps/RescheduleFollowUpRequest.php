@@ -29,9 +29,9 @@ class RescheduleFollowUpRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'follow_up_date.required' => 'Please choose the new date.',
-            'follow_up_date.after_or_equal' => 'The new date must be today or later.',
-            'follow_up_time.date_format' => 'Enter the time as HH:MM.',
+            'follow_up_date.required' => __('Please choose the new date.'),
+            'follow_up_date.after_or_equal' => __('The new date must be today or later.'),
+            'follow_up_time.date_format' => __('Enter the time as HH:MM.'),
         ];
     }
 }

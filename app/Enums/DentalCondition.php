@@ -21,18 +21,18 @@ enum DentalCondition: string
     public function label(): string
     {
         return match ($this) {
-            self::Healthy => 'Healthy',
-            self::Caries => 'Caries (decay)',
-            self::Filling => 'Existing filling',
-            self::Crown => 'Existing crown',
-            self::RootCanal => 'Root canal treated',
-            self::Implant => 'Implant',
-            self::Bridge => 'Bridge',
-            self::Sealant => 'Sealant',
-            self::Fractured => 'Fractured',
-            self::Impacted => 'Impacted',
-            self::Missing => 'Missing / extracted',
-            self::Other => 'Other finding',
+            self::Healthy => __('Healthy'),
+            self::Caries => __('Caries (decay)'),
+            self::Filling => __('Existing filling'),
+            self::Crown => __('Existing crown'),
+            self::RootCanal => __('Root canal treated'),
+            self::Implant => __('Implant'),
+            self::Bridge => __('Bridge'),
+            self::Sealant => __('Sealant'),
+            self::Fractured => __('Fractured'),
+            self::Impacted => __('Impacted'),
+            self::Missing => __('Missing / extracted'),
+            self::Other => __('Other finding'),
         };
     }
 

@@ -35,14 +35,14 @@ class EmiPlanActionController extends Controller
     {
         $this->emi->reschedule($emiPlan, $request->validated(), $request->user());
 
-        return redirect()->route('emi-plans.show', $emiPlan)->with('success', 'Remaining balance rescheduled. The previous schedule is kept in the history.');
+        return redirect()->route('emi-plans.show', $emiPlan)->with('success', __('Remaining balance rescheduled. The previous schedule is kept in the history.'));
     }
 
     public function cancel(CancelEmiPlanRequest $request, EmiPlan $emiPlan): RedirectResponse
     {
         $this->emi->cancel($emiPlan, $request->validated('reason'), $request->user());
 
-        return redirect()->route('emi-plans.show', $emiPlan)->with('success', 'EMI plan cancelled.');
+        return redirect()->route('emi-plans.show', $emiPlan)->with('success', __('EMI plan cancelled.'));
     }
 
     public function markDefaulted(EmiPlan $emiPlan): RedirectResponse
@@ -50,7 +50,7 @@ class EmiPlanActionController extends Controller
         $this->authorize('markDefaulted', $emiPlan);
         $this->emi->markDefaulted($emiPlan);
 
-        return redirect()->route('emi-plans.show', $emiPlan)->with('success', 'Plan marked as defaulted.');
+        return redirect()->route('emi-plans.show', $emiPlan)->with('success', __('Plan marked as defaulted.'));
     }
 
     public function reactivate(EmiPlan $emiPlan): RedirectResponse
@@ -58,6 +58,6 @@ class EmiPlanActionController extends Controller
         $this->authorize('reactivate', $emiPlan);
         $this->emi->reactivate($emiPlan);
 
-        return redirect()->route('emi-plans.show', $emiPlan)->with('success', 'Plan reactivated.');
+        return redirect()->route('emi-plans.show', $emiPlan)->with('success', __('Plan reactivated.'));
     }
 }

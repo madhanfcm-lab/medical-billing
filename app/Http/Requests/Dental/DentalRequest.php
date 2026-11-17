@@ -82,15 +82,15 @@ abstract class DentalRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'tooth.in' => 'Choose a valid tooth (FDI two-digit number).',
-            'teeth.*.in' => 'One of the teeth is not a valid FDI number.',
-            'items.*.service_id.required' => 'Choose a service for every procedure.',
-            'items.*.estimated_price.required' => 'Enter a price for every procedure.',
-            'items.*.estimated_price.decimal' => 'A price can have at most 2 decimal places.',
-            'items.*.discount_amount.decimal' => 'A discount can have at most 2 decimal places.',
-            'recorded_on.before_or_equal' => 'The date cannot be in the future.',
-            'file.mimes' => 'Upload a JPG, PNG, WebP or PDF.',
-            'file.max' => 'The file is too large (10 MB at most).',
+            'tooth.in' => __('Choose a valid tooth (FDI two-digit number).'),
+            'teeth.*.in' => __('One of the teeth is not a valid FDI number.'),
+            'items.*.service_id.required' => __('Choose a service for every procedure.'),
+            'items.*.estimated_price.required' => __('Enter a price for every procedure.'),
+            'items.*.estimated_price.decimal' => __('A price can have at most 2 decimal places.'),
+            'items.*.discount_amount.decimal' => __('A discount can have at most 2 decimal places.'),
+            'recorded_on.before_or_equal' => __('The date cannot be in the future.'),
+            'file.mimes' => __('Upload a JPG, PNG, WebP or PDF.'),
+            'file.max' => __('The file is too large (10 MB at most).'),
         ];
     }
 }

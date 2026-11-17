@@ -39,7 +39,7 @@ class InventorySupplierController extends Controller
     {
         InventorySupplier::create($request->validated());
 
-        return redirect()->route('inventory.suppliers.index')->with('success', 'Supplier added.');
+        return redirect()->route('inventory.suppliers.index')->with('success', __('Supplier added.'));
     }
 
     public function edit(InventorySupplier $supplier): View
@@ -51,7 +51,7 @@ class InventorySupplierController extends Controller
     {
         $supplier->update($request->validated());
 
-        return redirect()->route('inventory.suppliers.index')->with('success', 'Supplier updated.');
+        return redirect()->route('inventory.suppliers.index')->with('success', __('Supplier updated.'));
     }
 
     /** A supplier with purchases keeps its history (it is only hidden from the pick-lists); an unused one can go. */
@@ -59,6 +59,6 @@ class InventorySupplierController extends Controller
     {
         $supplier->delete();
 
-        return redirect()->route('inventory.suppliers.index')->with('success', 'Supplier deleted. Past purchases keep its name.');
+        return redirect()->route('inventory.suppliers.index')->with('success', __('Supplier deleted. Past purchases keep its name.'));
     }
 }

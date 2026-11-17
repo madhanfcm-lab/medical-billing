@@ -128,7 +128,7 @@ class FollowUpController extends Controller
     {
         $this->followUps->update($followUp, $request->validated());
 
-        return redirect()->route('follow-ups.show', $followUp)->with('success', 'Follow-up updated.');
+        return redirect()->route('follow-ups.show', $followUp)->with('success', __('Follow-up updated.'));
     }
 
     public function contact(ContactFollowUpRequest $request, FollowUp $followUp): RedirectResponse
@@ -143,7 +143,7 @@ class FollowUpController extends Controller
         $this->authorize('manage', $followUp);
         $this->followUps->complete($followUp);
 
-        return back()->with('success', 'Follow-up marked as completed.');
+        return back()->with('success', __('Follow-up marked as completed.'));
     }
 
     public function reschedule(RescheduleFollowUpRequest $request, FollowUp $followUp): RedirectResponse
@@ -157,6 +157,6 @@ class FollowUpController extends Controller
     {
         $this->followUps->cancel($followUp, $request->validated('reason'));
 
-        return back()->with('success', 'Follow-up cancelled.');
+        return back()->with('success', __('Follow-up cancelled.'));
     }
 }

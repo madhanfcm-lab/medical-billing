@@ -14,12 +14,12 @@ enum DentalAttachmentKind: string
     public function label(): string
     {
         return match ($this) {
-            self::Xray => 'X-ray',
-            self::Before => 'Before photo',
-            self::After => 'After photo',
-            self::Photo => 'Clinical photo',
-            self::Consent => 'Consent',
-            self::Other => 'Other document',
+            self::Xray => __('X-ray'),
+            self::Before => __('Before photo'),
+            self::After => __('After photo'),
+            self::Photo => __('Clinical photo'),
+            self::Consent => __('Consent'),
+            self::Other => __('Other document'),
         };
     }
 

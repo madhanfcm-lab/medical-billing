@@ -29,7 +29,7 @@ class DentalAttachmentService
             $mime = (string) $file->getMimeType();   // sniffed from the content, not the client's claim
             $ext = self::TYPES[$mime] ?? null;
             if ($ext === null || $file->getSize() > self::MAX_KB * 1024) {
-                throw ValidationException::withMessages(['file' => 'Upload a JPG, PNG, WebP or PDF of up to 10 MB.']);
+                throw ValidationException::withMessages(['file' => __('Upload a JPG, PNG, WebP or PDF of up to 10 MB.')]);
             }
             $path = $file->storeAs("dental/{$patient->organization_id}/{$patient->id}", Str::uuid().'.'.$ext, self::DISK);
             $name = Str::limit(preg_replace('/[^\w.\- ]+/u', '_', $file->getClientOriginalName()) ?: 'file.'.$ext, 200, '');

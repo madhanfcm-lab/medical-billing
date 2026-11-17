@@ -109,7 +109,7 @@ class AppointmentService
     public function markNoShow(Appointment $appointment): Appointment
     {
         if ($appointment->appointment_date->isFuture()) {
-            throw ValidationException::withMessages(['status' => 'This appointment is still in the future.']);
+            throw ValidationException::withMessages(['status' => __('This appointment is still in the future.')]);
         }
 
         return $this->transition($appointment, AppointmentAction::NoShow, fn (Appointment $a) => $a->forceFill(['status' => AppointmentStatus::NoShow]));
@@ -147,7 +147,7 @@ class AppointmentService
         $locked = DB::transaction(function () use ($appointment) {
             $locked = Appointment::query()->whereKey($appointment->getKey())->lockForUpdate()->firstOrFail();
             if ($locked->status !== AppointmentStatus::CheckedIn) {
-                throw ValidationException::withMessages(['status' => 'Only an appointment where the patient has arrived can be completed.']);
+                throw ValidationException::withMessages(['status' => __('Only an appointment where the patient has arrived can be completed.')]);
             }
             $locked->forceFill(['status' => AppointmentStatus::Completed])->save();
 

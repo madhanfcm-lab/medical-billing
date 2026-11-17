@@ -28,7 +28,7 @@ class CaseController extends Controller
         $case = new WebsiteCase($data + ['before_path' => SiteImages::store($request->file('before'), 1400), 'after_path' => SiteImages::store($request->file('after'), 1400)]);
         $case->save();
 
-        return redirect()->route('website.cases.index')->with('success', 'Smile added to the website.');
+        return redirect()->route('website.cases.index')->with('success', __('Smile added to the website.'));
     }
 
     public function edit(WebsiteCase $case): View
@@ -47,7 +47,7 @@ class CaseController extends Controller
         }
         $case->update($data);
 
-        return redirect()->route('website.cases.index')->with('success', 'Smile updated.');
+        return redirect()->route('website.cases.index')->with('success', __('Smile updated.'));
     }
 
     public function destroy(WebsiteCase $case): RedirectResponse
@@ -56,7 +56,7 @@ class CaseController extends Controller
         SiteImages::delete($case->after_path);
         $case->delete();
 
-        return redirect()->route('website.cases.index')->with('success', 'Smile removed.');
+        return redirect()->route('website.cases.index')->with('success', __('Smile removed.'));
     }
 
     /** @return array<string, mixed> */

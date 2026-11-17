@@ -50,7 +50,7 @@ class ItemRequest extends FormRequest
             $item = $this->route('item');
             if ($item instanceof InventoryItem && $item->hasMovements()
                 && ($this->boolean('track_batches') !== $item->track_batches || $this->boolean('track_expiry') !== $item->track_expiry)) {
-                $v->errors()->add('track_batches', 'This item already has stock history, so batch and expiry tracking can no longer be changed.');
+                $v->errors()->add('track_batches', __('This item already has stock history, so batch and expiry tracking can no longer be changed.'));
             }
         }];
     }
@@ -58,11 +58,11 @@ class ItemRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'sku.required' => 'Please enter an item code (SKU).', 'sku.unique' => 'This item code is already used.',
-            'sku.regex' => 'The item code may use letters, numbers and . _ - / only.',
-            'name.required' => 'Please enter the item name.', 'unit.required' => 'Please enter the unit (e.g. pcs, box, ml).',
-            'min_stock.decimal' => 'The minimum level can have at most 3 decimal places.',
-            'cost_price.decimal' => 'The cost can have at most 2 decimal places.',
+            'sku.required' => __('Please enter an item code (SKU).'), 'sku.unique' => __('This item code is already used.'),
+            'sku.regex' => __('The item code may use letters, numbers and . _ - / only.'),
+            'name.required' => __('Please enter the item name.'), 'unit.required' => __('Please enter the unit (e.g. pcs, box, ml).'),
+            'min_stock.decimal' => __('The minimum level can have at most 3 decimal places.'),
+            'cost_price.decimal' => __('The cost can have at most 2 decimal places.'),
         ];
     }
 }

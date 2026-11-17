@@ -34,6 +34,6 @@ class PrescriptionRequest extends RecordsRequest
 
     public function messages(): array
     {
-        return ['items.required' => 'Add at least one medicine.', 'items.min' => 'Add at least one medicine.', 'prescribed_on.before_or_equal' => 'The date cannot be in the future.'];
+        return ['items.required' => __('Add at least one medicine.'), 'items.min' => __('Add at least one medicine.'), 'prescribed_on.before_or_equal' => 'The date cannot be in the future.'];
     }
 }

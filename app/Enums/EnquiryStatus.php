@@ -12,10 +12,10 @@ enum EnquiryStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::New => 'New',
-            self::Contacted => 'Contacted',
-            self::Booked => 'Appointment booked',
-            self::Closed => 'Closed',
+            self::New => __('New'),
+            self::Contacted => __('Contacted'),
+            self::Booked => __('Appointment booked'),
+            self::Closed => __('Closed'),
         };
     }
 

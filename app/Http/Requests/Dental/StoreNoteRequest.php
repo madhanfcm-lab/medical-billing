@@ -27,6 +27,6 @@ class StoreNoteRequest extends DentalRequest
 
     public function messages(): array
     {
-        return ['body.required' => 'Write the note.', 'type.required' => 'Choose the kind of note.', 'noted_on.before_or_equal' => 'The date cannot be in the future.'];
+        return ['body.required' => __('Write the note.'), 'type.required' => __('Choose the kind of note.'), 'noted_on.before_or_equal' => 'The date cannot be in the future.'];
     }
 }

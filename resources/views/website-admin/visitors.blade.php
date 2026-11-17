@@ -1,19 +1,19 @@
 @extends('layouts.app')
-@section('title', 'Website visitors')
-@section('subtitle', 'Who looked at your public website, and when. No cookies, and full IP addresses are never kept.')
-@section('breadcrumbs')<li class="breadcrumb-item"><a href="{{ route('website.content') }}">Website</a></li><li class="breadcrumb-item active">Visitors</li>@endsection
+@section('title', __('Website visitors'))
+@section('subtitle', __('Who looked at your public website, and when. No cookies, and full IP addresses are never kept.'))
+@section('breadcrumbs')<li class="breadcrumb-item"><a href="{{ route('website.content') }}">{{ __('Website') }}</a></li><li class="breadcrumb-item active">{{ __('Visitors') }}</li>@endsection
 
 @section('content')
 @include('website-admin._tabs')
 <form method="GET" class="card mb-3"><div class="card-body row g-2 align-items-end">
-    <div class="col-md-3"><label class="form-label small mb-1">Period</label>
+    <div class="col-md-3"><label class="form-label small mb-1">{{ __('Period') }}</label>
         <select name="range" id="range" class="form-select form-select-sm" onchange="this.form.submit()">
             @foreach (['today' => 'Today', '7' => 'Last 7 days', '30' => 'Last 30 days', '90' => 'Last 90 days', 'custom' => 'Choose dates'] as $v => $l)<option value="{{ $v }}" @selected($range === (string) $v)>{{ $l }}</option>@endforeach
         </select></div>
     @if ($range === 'custom')
-        <div class="col-6 col-md-2"><label class="form-label small mb-1">From</label><input type="date" name="from" value="{{ $from }}" class="form-control form-control-sm"></div>
-        <div class="col-6 col-md-2"><label class="form-label small mb-1">To</label><input type="date" name="to" value="{{ $to }}" class="form-control form-control-sm"></div>
-        <div class="col-auto"><button class="btn btn-sm btn-primary">Show</button></div>
+        <div class="col-6 col-md-2"><label class="form-label small mb-1">{{ __('From') }}</label><input type="date" name="from" value="{{ $from }}" class="form-control form-control-sm"></div>
+        <div class="col-6 col-md-2"><label class="form-label small mb-1">{{ __('To') }}</label><input type="date" name="to" value="{{ $to }}" class="form-control form-control-sm"></div>
+        <div class="col-auto"><button class="btn btn-sm btn-primary">{{ __('Show') }}</button></div>
     @endif
     <div class="col text-md-end small text-muted">{{ format_date($from) }} to {{ format_date($to) }}</div>
 </div></form>
@@ -25,28 +25,28 @@
 </div>
 
 <div class="row g-3 mb-3">
-    <div class="col-lg-8"><div class="card h-100"><div class="card-header">Visits per day</div><div class="card-body"><div style="position:relative;height:260px"><canvas id="visitsChart"></canvas></div></div></div></div>
-    <div class="col-lg-4"><div class="card h-100"><div class="card-header">Where they came from</div><ul class="list-group list-group-flush">
-        @forelse ($sources as $s)<li class="list-group-item d-flex justify-content-between"><span>{{ ucfirst($s->label) }}</span><b>{{ $s->n }}</b></li>@empty<li class="list-group-item text-muted">No visits in this period.</li>@endforelse
+    <div class="col-lg-8"><div class="card h-100"><div class="card-header">{{ __('Visits per day') }}</div><div class="card-body"><div style="position:relative;height:260px"><canvas id="visitsChart"></canvas></div></div></div></div>
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header">{{ __('Where they came from') }}</div><ul class="list-group list-group-flush">
+        @forelse ($sources as $s)<li class="list-group-item d-flex justify-content-between"><span>{{ ucfirst($s->label) }}</span><b>{{ $s->n }}</b></li>@empty<li class="list-group-item text-muted">{{ __('No visits in this period.') }}</li>@endforelse
     </ul></div></div>
 </div>
 <div class="row g-3 mb-3">
-    <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-header">Most viewed pages</div><ul class="list-group list-group-flush">@forelse ($pages as $p)<li class="list-group-item d-flex justify-content-between gap-2"><span class="text-truncate">{{ $p->label }}</span><b>{{ $p->n }}</b></li>@empty<li class="list-group-item text-muted">Nothing yet.</li>@endforelse</ul></div></div>
-    <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-header">Devices</div><ul class="list-group list-group-flush">@forelse ($devices as $d)<li class="list-group-item d-flex justify-content-between"><span>{{ ucfirst($d->label) }}</span><b>{{ $d->n }}</b></li>@empty<li class="list-group-item text-muted">Nothing yet.</li>@endforelse</ul></div></div>
-    <div class="col-xl-4"><div class="card h-100"><div class="card-header">Search engine crawlers ({{ $summary['crawler_hits'] }} visits)</div><ul class="list-group list-group-flush">@forelse ($crawlers as $c)<li class="list-group-item d-flex justify-content-between"><span>{{ $c->label }}</span><b>{{ $c->n }}</b></li>@empty<li class="list-group-item text-muted">None yet. Google usually visits within a few days of the site going live.</li>@endforelse</ul></div></div>
+    <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-header">{{ __('Most viewed pages') }}</div><ul class="list-group list-group-flush">@forelse ($pages as $p)<li class="list-group-item d-flex justify-content-between gap-2"><span class="text-truncate">{{ $p->label }}</span><b>{{ $p->n }}</b></li>@empty<li class="list-group-item text-muted">{{ __('Nothing yet.') }}</li>@endforelse</ul></div></div>
+    <div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-header">{{ __('Devices') }}</div><ul class="list-group list-group-flush">@forelse ($devices as $d)<li class="list-group-item d-flex justify-content-between"><span>{{ ucfirst($d->label) }}</span><b>{{ $d->n }}</b></li>@empty<li class="list-group-item text-muted">{{ __('Nothing yet.') }}</li>@endforelse</ul></div></div>
+    <div class="col-xl-4"><div class="card h-100"><div class="card-header">{{ __('Search engine crawlers (:v1 visits)', ['v1' => $summary['crawler_hits']]) }}</div><ul class="list-group list-group-flush">@forelse ($crawlers as $c)<li class="list-group-item d-flex justify-content-between"><span>{{ $c->label }}</span><b>{{ $c->n }}</b></li>@empty<li class="list-group-item text-muted">{{ __('None yet. Google usually visits within a few days of the site going live.') }}</li>@endforelse</ul></div></div>
 </div>
 
 <div class="card"><div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-    <span>Visit log (newest first)</span>
+    <span>{{ __('Visit log (newest first)') }}</span>
     <div class="d-flex flex-wrap gap-2">
-        <select id="fSource" class="form-select form-select-sm w-auto"><option value="">Any source</option>@foreach (['direct', 'google', 'maps', 'social', 'whatsapp', 'other'] as $s)<option value="{{ $s }}">{{ ucfirst($s) }}</option>@endforeach</select>
-        <select id="fDevice" class="form-select form-select-sm w-auto"><option value="">Any device</option>@foreach (['mobile', 'desktop', 'tablet'] as $d)<option value="{{ $d }}">{{ ucfirst($d) }}</option>@endforeach</select>
-        <div class="form-check form-switch mb-0 align-self-center"><input class="form-check-input" type="checkbox" id="fBots"><label class="form-check-label small" for="fBots">Show crawlers</label></div>
-        <div class="form-check form-switch mb-0 align-self-center"><input class="form-check-input" type="checkbox" id="fStaff"><label class="form-check-label small" for="fStaff">Include staff visits</label></div>
-        <button type="button" class="btn btn-sm btn-outline-secondary" id="fRefresh"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+        <select id="fSource" class="form-select form-select-sm w-auto"><option value="">{{ __('Any source') }}</option>@foreach (['direct', 'google', 'maps', 'social', 'whatsapp', 'other'] as $s)<option value="{{ $s }}">{{ ucfirst($s) }}</option>@endforeach</select>
+        <select id="fDevice" class="form-select form-select-sm w-auto"><option value="">{{ __('Any device') }}</option>@foreach (['mobile', 'desktop', 'tablet'] as $d)<option value="{{ $d }}">{{ ucfirst($d) }}</option>@endforeach</select>
+        <div class="form-check form-switch mb-0 align-self-center"><input class="form-check-input" type="checkbox" id="fBots"><label class="form-check-label small" for="fBots">{{ __('Show crawlers') }}</label></div>
+        <div class="form-check form-switch mb-0 align-self-center"><input class="form-check-input" type="checkbox" id="fStaff"><label class="form-check-label small" for="fStaff">{{ __('Include staff visits') }}</label></div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="fRefresh"><i class="bi bi-arrow-clockwise me-1"></i>{{ __('Refresh') }}</button>
     </div>
 </div><div class="card-body">
-    <table id="dt" class="table table-hover align-middle w-100"><thead><tr><th>Time</th><th>Page</th><th>From</th><th>Using</th><th>Visitor</th></tr></thead></table>
+    <table id="dt" class="table table-hover align-middle w-100"><thead><tr><th>{{ __('Time') }}</th><th>{{ __('Page') }}</th><th>{{ __('From') }}</th><th>{{ __('Using') }}</th><th>{{ __('Visitor') }}</th></tr></thead></table>
 </div></div>
 @endsection
 

@@ -65,17 +65,17 @@ class SalaryPaymentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'employee_id.required' => 'Select an employee.',
-            'payment_date.required' => 'Enter the payment date.',
-            'payment_date.before_or_equal' => 'Payment date cannot be in the future.',
-            'for_month.required' => 'Choose the month this salary is for.',
-            'for_month.date_format' => 'Choose a valid month.',
-            'for_month.before_or_equal' => 'The salary month cannot be after the current month.',
-            'amount.required' => 'Enter the amount.',
-            'amount.min' => 'Amount must be at least ₹0.01.',
-            'amount.decimal' => 'Amount can have at most 2 decimal places.',
-            'mode.required' => 'Select a payment mode.',
-            'reference_no.required' => 'Reference number is required for non-cash payments.',
+            'employee_id.required' => __('Select an employee.'),
+            'payment_date.required' => __('Enter the payment date.'),
+            'payment_date.before_or_equal' => __('Payment date cannot be in the future.'),
+            'for_month.required' => __('Choose the month this salary is for.'),
+            'for_month.date_format' => __('Choose a valid month.'),
+            'for_month.before_or_equal' => __('The salary month cannot be after the current month.'),
+            'amount.required' => __('Enter the amount.'),
+            'amount.min' => __('Amount must be at least ₹0.01.'),
+            'amount.decimal' => __('Amount can have at most 2 decimal places.'),
+            'mode.required' => __('Select a payment mode.'),
+            'reference_no.required' => __('Reference number is required for non-cash payments.'),
         ];
     }
 }

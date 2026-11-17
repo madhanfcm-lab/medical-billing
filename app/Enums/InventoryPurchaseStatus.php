@@ -11,9 +11,9 @@ enum InventoryPurchaseStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Ordered => 'Awaiting delivery',
-            self::Received => 'Received',
-            self::Cancelled => 'Cancelled',
+            self::Ordered => __('Awaiting delivery'),
+            self::Received => __('Received'),
+            self::Cancelled => __('Cancelled'),
         };
     }
 

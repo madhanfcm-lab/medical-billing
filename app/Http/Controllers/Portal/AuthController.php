@@ -72,7 +72,7 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('portal.login')->with('info', 'You have been signed out.');
+        return redirect()->route('portal.login')->with('info', __('You have been signed out.'));
     }
 
     /** Staff finishing "view as patient": back to the patient's page in the staff system. */
@@ -103,6 +103,6 @@ class AuthController extends Controller
 
         $account->forceFill(['password' => $request->input('password'), 'must_change_password' => false])->save();
 
-        return redirect()->route('portal.home')->with('success', 'Your password has been changed.');
+        return redirect()->route('portal.home')->with('success', __('Your password has been changed.'));
     }
 }

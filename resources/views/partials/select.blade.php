@@ -1,4 +1,4 @@
-{{-- Usage: @include('partials.select', ['name'=>'x','label'=>'X','options'=>[value=>label],'value'=>$v,'required'=>true,'placeholder'=>'Select…']) --}}
+{{-- Usage: @include('partials.select', ['name'=>'x','label'=>'X','options'=>[value=>label],'value'=>$v,'required'=>true,'placeholder'=>__('Select…')]) --}}
 @php
     $id = $id ?? $name;
     $err = $errors->first($name);

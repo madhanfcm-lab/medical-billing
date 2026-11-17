@@ -38,10 +38,10 @@ class StoreEnquiryRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Please enter the person\'s name.',
-            'phone.regex' => 'Enter a valid 10-digit mobile number.',
-            'preferred_date.after_or_equal' => 'The preferred date cannot be in the past.',
-            'source.in' => 'Choose how the enquiry came in.',
+            'name.required' => __('Please enter the person\'s name.'),
+            'phone.regex' => __('Enter a valid 10-digit mobile number.'),
+            'preferred_date.after_or_equal' => __('The preferred date cannot be in the past.'),
+            'source.in' => __('Choose how the enquiry came in.'),
         ];
     }
 }

@@ -19,10 +19,10 @@ class BillItemsRequest extends DentalRequest
     public function messages(): array
     {
         return [
-            'items.required' => 'Tick at least one procedure to bill.',
-            'items.min' => 'Tick at least one procedure to bill.',
-            'items.*.exists' => 'One of the procedures was not found for this patient.',
-            'invoice_date.before_or_equal' => 'The bill date cannot be in the future.',
+            'items.required' => __('Tick at least one procedure to bill.'),
+            'items.min' => __('Tick at least one procedure to bill.'),
+            'items.*.exists' => __('One of the procedures was not found for this patient.'),
+            'invoice_date.before_or_equal' => __('The bill date cannot be in the future.'),
         ];
     }
 }

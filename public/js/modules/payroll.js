@@ -7,7 +7,7 @@
         const $b = $(this), modalEl = document.getElementById('payrollReverseModal');
         if (!modalEl) return;
         $('#payrollReverseForm').attr('action', $b.data('url')).find('textarea').val('').removeClass('is-invalid');
-        $('#payrollReverseTitle').text($b.data('title') || 'Reverse payroll');
+        $('#payrollReverseTitle').text($b.data('title') || window.t('Reverse payroll'));
         $('#payrollReverseText').text($b.data('text') || '');
         bootstrap.Modal.getOrCreateInstance(modalEl).show();
     });

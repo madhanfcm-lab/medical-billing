@@ -30,7 +30,7 @@ class ExpenseCategoryRequest extends FormRequest
             $own = $this->route('category')?->id;
             $slug = Str::slug((string) $this->input('name'));
             if ($slug === '' || ExpenseCategory::query()->where('slug', $slug)->when($own, fn ($q) => $q->whereKeyNot($own))->exists()) {
-                $v->errors()->add('name', 'A category with this name already exists.');
+                $v->errors()->add('name', __('A category with this name already exists.'));
             }
         }];
     }

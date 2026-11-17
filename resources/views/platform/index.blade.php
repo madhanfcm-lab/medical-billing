@@ -1,7 +1,7 @@
 @extends('layouts.app')
-@section('title', 'Customers')
-@section('breadcrumbs')<li class="breadcrumb-item active">Customers</li>@endsection
-@section('actions')<a href="{{ route('platform.organizations.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New customer</a>@endsection
+@section('title', __('Customers'))
+@section('breadcrumbs')<li class="breadcrumb-item active">{{ __('Customers') }}</li>@endsection
+@section('actions')<a href="{{ route('platform.organizations.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>{{ __('New customer') }}</a>@endsection
 
 @section('content')
 <div class="row g-3 mb-3">
@@ -23,7 +23,7 @@
 </ul>
 <div class="card"><div class="card-body">
     <table id="dt" class="table table-hover align-middle w-100">
-        <thead><tr><th>Clinic</th><th>Branches</th><th>Subscription</th><th>Usage</th><th>Last sign-in</th><th class="text-end">Open</th></tr></thead>
+        <thead><tr><th>{{ __('Clinic') }}</th><th>{{ __('Branches') }}</th><th>{{ __('Subscription') }}</th><th>{{ __('Usage') }}</th><th>{{ __('Last sign-in') }}</th><th class="text-end">{{ __('Open') }}</th></tr></thead>
     </table>
 </div></div>
 @endsection

@@ -50,9 +50,9 @@ class ReportRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'from.date_format' => 'Enter the "from" date as a valid date.',
-            'to.date_format' => 'Enter the "to" date as a valid date.',
-            'to.after_or_equal' => 'The "to" date cannot be before the "from" date.',
+            'from.date_format' => __('Enter the "from" date as a valid date.'),
+            'to.date_format' => __('Enter the "to" date as a valid date.'),
+            'to.after_or_equal' => __('The "to" date cannot be before the "from" date.'),
         ];
     }
 }

@@ -12,8 +12,8 @@ enum AttendanceStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::HalfDay => 'Half Day',
-            default => ucfirst($this->value),
+            self::HalfDay => __('Half Day'),
+            default => __(ucfirst($this->value)),
         };
     }
 

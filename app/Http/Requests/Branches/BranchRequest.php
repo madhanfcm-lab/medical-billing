@@ -60,7 +60,7 @@ class BranchRequest extends FormRequest
                 $v->errors()->add('name', "Your plan includes {$org->max_branches} active ".Str::plural('branch', $org->max_branches).' and all are in use. Contact us to add another branch.');
             }
             if ($branch && ! $this->boolean('is_active') && $branch->is_active && Branch::active()->whereKeyNot($branch->id)->doesntExist()) {
-                $v->errors()->add('is_active', 'This is the only active branch, so it cannot be switched off.');
+                $v->errors()->add('is_active', __('This is the only active branch, so it cannot be switched off.'));
             }
         }];
     }
@@ -68,11 +68,11 @@ class BranchRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Please enter the branch name.',
-            'code.required' => 'Please enter a short code, e.g. VEL.',
-            'maps_url.url' => 'Paste the full Google Maps link (it starts with https://).',
-            'whatsapp.regex' => 'Enter the WhatsApp number with digits only, e.g. 919597815229.',
-            'code.unique' => 'Another branch already uses this code.',
+            'name.required' => __('Please enter the branch name.'),
+            'code.required' => __('Please enter a short code, e.g. VEL.'),
+            'maps_url.url' => __('Paste the full Google Maps link (it starts with https://).'),
+            'whatsapp.regex' => __('Enter the WhatsApp number with digits only, e.g. 919597815229.'),
+            'code.unique' => __('Another branch already uses this code.'),
         ];
     }
 }

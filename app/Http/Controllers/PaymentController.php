@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\PaymentMode;
 use App\Models\Payment;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\Locales;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,7 +50,7 @@ class PaymentController extends Controller
 
     public function pdf(Payment $payment): Response
     {
-        return Pdf::loadView('payments.receipt', ['payment' => $this->loadForDocument($payment), 'pdf' => true])
+        return Locales::pdfView('payments.receipt', ['payment' => $this->loadForDocument($payment), 'pdf' => true])
             ->setPaper('a5', 'landscape')
             ->download($payment->receipt_number.'.pdf');
     }
@@ -69,7 +69,7 @@ class PaymentController extends Controller
     {
         $payments = $this->loadBatch($ref);
 
-        return Pdf::loadView('payments.batch', ['payments' => $payments, 'pdf' => true, 'ref' => $ref])
+        return Locales::pdfView('payments.batch', ['payments' => $payments, 'pdf' => true, 'ref' => $ref])
             ->setPaper('a5', 'landscape')
             ->download('receipt-'.$payments->first()->receipt_number.'.pdf');
     }

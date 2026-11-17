@@ -3,7 +3,7 @@
         <div class="card-header">{{ $chart['title'] }}</div>
         <div class="card-body">
             @if ($chart['empty'])
-                @include('partials.empty', ['icon' => 'bi-bar-chart', 'text' => 'Nothing to chart for these filters.'])
+                @include('partials.empty', ['icon' => 'bi-bar-chart', 'text' => __('Nothing to chart for these filters.')])
             @else
                 <div class="analytics-canvas" role="img" aria-label="{{ $chart['title'] }}"><canvas data-analytics-chart="{{ $chart['key'] }}"></canvas></div>
             @endif

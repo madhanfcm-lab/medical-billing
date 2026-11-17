@@ -35,10 +35,10 @@ class PaymentService
             $locked = Invoice::query()->whereKey($invoice->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->isCancelled()) {
-                throw ValidationException::withMessages(['amount' => 'This invoice is cancelled and cannot accept payments.']);
+                throw ValidationException::withMessages(['amount' => __('This invoice is cancelled and cannot accept payments.')]);
             }
             if ($locked->hasOpenEmiPlan()) {
-                throw ValidationException::withMessages(['amount' => 'This invoice is on an EMI plan. Collect the payment through the plan.']);
+                throw ValidationException::withMessages(['amount' => __('This invoice is on an EMI plan. Collect the payment through the plan.')]);
             }
 
             $amount = to_paise($data['amount']);
@@ -46,7 +46,7 @@ class PaymentService
             $mode = $this->validateModeAndReference($data['mode'], $data['reference_no'] ?? null);
 
             if ($amount <= 0) {
-                throw ValidationException::withMessages(['amount' => 'Enter an amount greater than zero.']);
+                throw ValidationException::withMessages(['amount' => __('Enter an amount greater than zero.')]);
             }
             if ($amount > $balance) {
                 throw ValidationException::withMessages(['amount' => 'Amount cannot exceed the balance of '.money($locked->balance_amount).'.']);

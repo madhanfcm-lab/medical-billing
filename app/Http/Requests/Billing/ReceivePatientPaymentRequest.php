@@ -31,12 +31,12 @@ class ReceivePatientPaymentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'amount.required' => 'Enter the amount received.',
-            'amount.min' => 'Amount must be at least ₹0.01.',
-            'amount.decimal' => 'Amount can have at most 2 decimal places.',
-            'mode.required' => 'Select a payment mode.',
-            'reference_no.required' => 'Reference number is required for non-cash payments.',
-            'payment_date.before_or_equal' => 'Payment date cannot be in the future.',
+            'amount.required' => __('Enter the amount received.'),
+            'amount.min' => __('Amount must be at least ₹0.01.'),
+            'amount.decimal' => __('Amount can have at most 2 decimal places.'),
+            'mode.required' => __('Select a payment mode.'),
+            'reference_no.required' => __('Reference number is required for non-cash payments.'),
+            'payment_date.before_or_equal' => __('Payment date cannot be in the future.'),
         ];
     }
 }

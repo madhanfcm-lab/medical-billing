@@ -55,7 +55,7 @@ class PatientPaymentService
         $mode = $this->payments->validateModeAndReference($data['mode'], $data['reference_no'] ?? null);
         $amount = to_paise($data['amount']);
         if ($amount <= 0) {
-            throw ValidationException::withMessages(['amount' => 'Enter an amount greater than zero.']);
+            throw ValidationException::withMessages(['amount' => __('Enter an amount greater than zero.')]);
         }
 
         return DB::transaction(function () use ($patient, $data, $mode, $amount) {

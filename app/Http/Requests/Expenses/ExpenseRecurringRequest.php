@@ -34,9 +34,9 @@ class ExpenseRecurringRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'title.required' => 'Give the schedule a name, e.g. "Clinic rent".',
-            'expense_category_id.exists' => 'Select an active category of this clinic.',
-            'end_date.after_or_equal' => 'The end date cannot be before the start date.',
+            'title.required' => __('Give the schedule a name, e.g. "Clinic rent".'),
+            'expense_category_id.exists' => __('Select an active category of this clinic.'),
+            'end_date.after_or_equal' => __('The end date cannot be before the start date.'),
         ];
     }
 }

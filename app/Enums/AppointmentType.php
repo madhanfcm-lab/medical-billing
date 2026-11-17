@@ -13,11 +13,11 @@ enum AppointmentType: string
     public function label(): string
     {
         return match ($this) {
-            self::Consultation => 'Consultation',
-            self::FollowUp => 'Follow-up',
-            self::Treatment => 'Treatment',
-            self::Checkup => 'Check-up',
-            self::Emergency => 'Emergency',
+            self::Consultation => __('Consultation'),
+            self::FollowUp => __('Follow-up'),
+            self::Treatment => __('Treatment'),
+            self::Checkup => __('Check-up'),
+            self::Emergency => __('Emergency'),
         };
     }
 

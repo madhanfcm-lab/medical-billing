@@ -70,13 +70,13 @@ class StoreInvoiceRequest extends FormRequest
             }
 
             if (collect($this->input('items'))->contains(fn ($i) => ! empty($i['doctor_fee'])) && blank($this->input('doctor_id'))) {
-                $v->errors()->add('doctor_id', 'Choose the doctor whose consultation fee is on the bill.');
+                $v->errors()->add('doctor_id', __('Choose the doctor whose consultation fee is on the bill.'));
 
                 return;
             }
 
             if ($this->boolean('create_visit') && blank($this->input('visit_id')) && blank($this->input('doctor_id'))) {
-                $v->errors()->add('doctor_id', 'Choose the doctor to record this visit.');
+                $v->errors()->add('doctor_id', __('Choose the doctor to record this visit.'));
 
                 return;
             }
@@ -101,7 +101,7 @@ class StoreInvoiceRequest extends FormRequest
 
             $hasDiscount = to_paise($calc['discount_amount']) > 0;
             if ($hasDiscount && blank($this->input('discount_reason'))) {
-                $v->errors()->add('discount_reason', 'Please give a reason for the discount.');
+                $v->errors()->add('discount_reason', __('Please give a reason for the discount.'));
             }
 
             $pay = to_paise($this->input('pay_amount'));
@@ -111,7 +111,7 @@ class StoreInvoiceRequest extends FormRequest
             if ($pay > 0) {
                 $mode = PaymentMode::tryFrom((string) $this->input('pay_mode'));
                 if (! $mode) {
-                    $v->errors()->add('pay_mode', 'Select a payment mode.');
+                    $v->errors()->add('pay_mode', __('Select a payment mode.'));
                 } elseif ($mode->requiresReference() && blank($this->input('pay_reference'))) {
                     $v->errors()->add('pay_reference', 'Reference number is required for '.$mode->label().' payments.');
                 }
@@ -122,21 +122,21 @@ class StoreInvoiceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'patient_id.required' => 'Please select a patient.',
-            'visit_id.exists' => 'The selected visit does not belong to this patient.',
-            'doctor_id.exists' => 'The selected doctor is not available.',
-            'invoice_date.before_or_equal' => 'Invoice date cannot be in the future.',
-            'items.required' => 'Add at least one service to the bill.',
-            'items.min' => 'Add at least one service to the bill.',
-            'items.*.service_id.required' => 'Select a service on every row.',
-            'items.*.service_id.exists' => 'A selected service is no longer available.',
-            'items.*.quantity.min' => 'Quantity must be at least 1.',
-            'items.*.unit_price.min' => 'Price must be at least ₹0.01.',
-            'items.*.unit_price.decimal' => 'Price can have at most 2 decimal places.',
-            'items.*.discount_amount.decimal' => 'Item discount can have at most 2 decimal places.',
-            'items.*.gst_percent.max' => 'GST cannot exceed 100%.',
-            'discount_value.decimal' => 'Discount can have at most 2 decimal places.',
-            'pay_amount.decimal' => 'Payment can have at most 2 decimal places.',
+            'patient_id.required' => __('Please select a patient.'),
+            'visit_id.exists' => __('The selected visit does not belong to this patient.'),
+            'doctor_id.exists' => __('The selected doctor is not available.'),
+            'invoice_date.before_or_equal' => __('Invoice date cannot be in the future.'),
+            'items.required' => __('Add at least one service to the bill.'),
+            'items.min' => __('Add at least one service to the bill.'),
+            'items.*.service_id.required' => __('Select a service on every row.'),
+            'items.*.service_id.exists' => __('A selected service is no longer available.'),
+            'items.*.quantity.min' => __('Quantity must be at least 1.'),
+            'items.*.unit_price.min' => __('Price must be at least ₹0.01.'),
+            'items.*.unit_price.decimal' => __('Price can have at most 2 decimal places.'),
+            'items.*.discount_amount.decimal' => __('Item discount can have at most 2 decimal places.'),
+            'items.*.gst_percent.max' => __('GST cannot exceed 100%.'),
+            'discount_value.decimal' => __('Discount can have at most 2 decimal places.'),
+            'pay_amount.decimal' => __('Payment can have at most 2 decimal places.'),
         ];
     }
 }

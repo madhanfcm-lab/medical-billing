@@ -29,8 +29,8 @@ class DepartmentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Please enter the department name.',
-            'name.unique' => 'A department with this name already exists.',
+            'name.required' => __('Please enter the department name.'),
+            'name.unique' => __('A department with this name already exists.'),
         ];
     }
 }

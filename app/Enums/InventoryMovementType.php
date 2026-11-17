@@ -19,16 +19,16 @@ enum InventoryMovementType: string
     public function label(): string
     {
         return match ($this) {
-            self::Receipt => 'Received',
-            self::Usage => 'Used',
-            self::AdjustmentIn => 'Stock added',
-            self::AdjustmentOut => 'Stock removed',
-            self::Damaged => 'Damaged',
-            self::Expired => 'Expired',
-            self::CorrectionIn => 'Correction (+)',
-            self::CorrectionOut => 'Correction (-)',
-            self::TransferIn => 'Transfer in',
-            self::TransferOut => 'Transfer out',
+            self::Receipt => __('Received'),
+            self::Usage => __('Used'),
+            self::AdjustmentIn => __('Stock added'),
+            self::AdjustmentOut => __('Stock removed'),
+            self::Damaged => __('Damaged'),
+            self::Expired => __('Expired'),
+            self::CorrectionIn => __('Correction (+)'),
+            self::CorrectionOut => __('Correction (-)'),
+            self::TransferIn => __('Transfer in'),
+            self::TransferOut => __('Transfer out'),
         };
     }
 

@@ -22,6 +22,6 @@ class PreviewEmiRequest extends FormRequest
 
     public function messages(): array
     {
-        return $this->scheduleMessages() + ['amount.required' => 'Enter the amount to be financed.', 'amount.min' => 'Nothing to schedule: amount must be above zero.'];
+        return $this->scheduleMessages() + ['amount.required' => __('Enter the amount to be financed.'), 'amount.min' => 'Nothing to schedule: amount must be above zero.'];
     }
 }

@@ -1,38 +1,38 @@
 @extends('layouts.app')
-@section('title', 'Expenses')
-@section('breadcrumbs')<li class="breadcrumb-item active">Expenses</li>@endsection
+@section('title', __('Expenses'))
+@section('breadcrumbs')<li class="breadcrumb-item active">{{ __('Expenses') }}</li>@endsection
 @section('actions')
     @can('expenses.manage')
-        <a href="{{ route('expenses.recurring.index') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-repeat me-1"></i>Recurring</a>
-        <a href="{{ route('expenses.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New expense</a>
+        <a href="{{ route('expenses.recurring.index') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-repeat me-1"></i>{{ __('Recurring') }}</a>
+        <a href="{{ route('expenses.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>{{ __('New expense') }}</a>
     @endcan
 @endsection
 
 @section('content')
 @if ($pendingApproval > 0)
-    <div class="alert alert-warning py-2 small"><i class="bi bi-hourglass-split me-1"></i>{{ $pendingApproval }} expense(s) are waiting for approval.
-        <a href="#" class="alert-link" id="expShowPending">Show them</a></div>
+    <div class="alert alert-warning py-2 small"><i class="bi bi-hourglass-split me-1"></i>{{ __(':v1 expense(s) are waiting for approval.', ['v1' => $pendingApproval]) }}
+        <a href="#" class="alert-link" id="expShowPending">{{ __('Show them') }}</a></div>
 @endif
-<div class="alert alert-light border small"><i class="bi bi-info-circle me-1"></i>Only <strong>approved</strong> expenses count in reports and the profit &amp; loss. Drafts, submitted and rejected entries are listed here but excluded from those totals.</div>
+<div class="alert alert-light border small"><i class="bi bi-info-circle me-1"></i>{{ __('Only') }} <strong>{{ __('approved') }}</strong> {{ __('expenses count in reports and the profit & loss. Drafts, submitted and rejected entries are listed here but excluded from those totals.') }}</div>
 
 <div class="card mb-3"><div class="card-body row g-2 align-items-end">
-    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="fStatus">Status</label>
-        <select id="fStatus" class="form-select form-select-sm"><option value="">All statuses</option>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="fStatus">{{ __('Status') }}</label>
+        <select id="fStatus" class="form-select form-select-sm"><option value="">{{ __('All statuses') }}</option>
             @foreach ($statuses as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach</select></div>
-    <div class="col-6 col-md-3"><label class="form-label small mb-1" for="fCategory">Category</label>
-        <select id="fCategory" class="form-select form-select-sm"><option value="">All categories</option>
+    <div class="col-6 col-md-3"><label class="form-label small mb-1" for="fCategory">{{ __('Category') }}</label>
+        <select id="fCategory" class="form-select form-select-sm"><option value="">{{ __('All categories') }}</option>
             @foreach ($categories as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach</select></div>
-    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="fFrom">From</label><input type="date" id="fFrom" class="form-control form-control-sm"></div>
-    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="fTo">To</label><input type="date" id="fTo" class="form-control form-control-sm"></div>
-    <div class="col-auto"><button class="btn btn-sm btn-light" id="fReset">Reset</button></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="fFrom">{{ __('From') }}</label><input type="date" id="fFrom" class="form-control form-control-sm"></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="fTo">{{ __('To') }}</label><input type="date" id="fTo" class="form-control form-control-sm"></div>
+    <div class="col-auto"><button class="btn btn-sm btn-light" id="fReset">{{ __('Reset') }}</button></div>
     <div class="col text-end small">
-        <div><span class="text-muted">Listed (all statuses)</span> <strong id="expTotal">—</strong></div>
-        <div><span class="text-muted">of which approved</span> <strong id="expApproved" class="text-success">—</strong></div>
+        <div><span class="text-muted">{{ __('Listed (all statuses)') }}</span> <strong id="expTotal">—</strong></div>
+        <div><span class="text-muted">{{ __('of which approved') }}</span> <strong id="expApproved" class="text-success">—</strong></div>
     </div>
 </div></div>
 <div class="card"><div class="card-body">
     <table id="dt" class="table table-hover align-middle w-100">
-        <thead><tr><th>Date</th><th>Category</th><th>Payee / reference</th><th>Branch</th><th class="text-end">Amount</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <thead><tr><th>{{ __('Date') }}</th><th>{{ __('Category') }}</th><th>{{ __('Payee / reference') }}</th><th>{{ __('Branch') }}</th><th class="text-end">{{ __('Amount') }}</th><th>{{ __('Status') }}</th><th class="text-end">{{ __('Actions') }}</th></tr></thead>
     </table>
 </div></div>
 @endsection

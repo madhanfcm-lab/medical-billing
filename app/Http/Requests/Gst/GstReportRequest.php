@@ -25,6 +25,6 @@ class GstReportRequest extends ReportRequest
 
     public function messages(): array
     {
-        return parent::messages() + ['fy.between' => 'Choose a valid financial year.', 'month.between' => 'Choose a valid month.'];
+        return parent::messages() + ['fy.between' => __('Choose a valid financial year.'), 'month.between' => 'Choose a valid month.'];
     }
 }

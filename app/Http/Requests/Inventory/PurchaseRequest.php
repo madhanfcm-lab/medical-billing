@@ -35,6 +35,6 @@ class PurchaseRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['supplier_id.required' => 'Choose the supplier.', 'supplier_id.exists' => 'Choose an active supplier.', 'purchase_date.before_or_equal' => 'The purchase date cannot be in the future.'] + $this->lineMessages();
+        return ['supplier_id.required' => __('Choose the supplier.'), 'supplier_id.exists' => __('Choose an active supplier.'), 'purchase_date.before_or_equal' => 'The purchase date cannot be in the future.'] + $this->lineMessages();
     }
 }

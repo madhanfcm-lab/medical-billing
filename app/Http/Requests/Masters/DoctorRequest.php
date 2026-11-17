@@ -47,13 +47,13 @@ class DoctorRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Please enter the doctor\'s name.',
-            'phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
-            'photo.image' => 'The photo must be an image (PNG, JPG or WebP).',
-            'photo.max' => 'The photo may not be larger than 6 MB.',
-            'consultation_fee.decimal' => 'Fee can have at most 2 decimal places.',
-            'consultation_fee.min' => 'Fee cannot be negative.',
-            'user_id.unique' => 'This login is already linked to another doctor.',
+            'name.required' => __('Please enter the doctor\'s name.'),
+            'phone.regex' => __('Enter a valid 10-digit Indian mobile number.'),
+            'photo.image' => __('The photo must be an image (PNG, JPG or WebP).'),
+            'photo.max' => __('The photo may not be larger than 6 MB.'),
+            'consultation_fee.decimal' => __('Fee can have at most 2 decimal places.'),
+            'consultation_fee.min' => __('Fee cannot be negative.'),
+            'user_id.unique' => __('This login is already linked to another doctor.'),
         ];
     }
 }
