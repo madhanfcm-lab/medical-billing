@@ -20,6 +20,7 @@ class ServiceController extends Controller
                 ->editColumn('category', fn (Service $s) => $s->category->label())
                 ->editColumn('default_price', fn (Service $s) => money($s->default_price))
                 ->editColumn('gst_percent', fn (Service $s) => rtrim(rtrim($s->gst_percent, '0'), '.').'%')
+                ->editColumn('hsn_sac', fn (Service $s) => $s->hsn_sac ?: '—')
                 ->editColumn('is_active', fn (Service $s) => view('partials.active-badge', ['active' => $s->is_active])->render())
                 ->addColumn('actions', fn (Service $s) => view('partials.master-actions', [
                     'edit' => route('services.edit', $s), 'delete' => route('services.destroy', $s), 'label' => $s->name,

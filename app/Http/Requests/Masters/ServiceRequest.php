@@ -19,6 +19,7 @@ class ServiceRequest extends FormRequest
         $gst = $this->input('gst_percent');
         $this->merge([
             'is_active' => $this->boolean('is_active'),
+            'hsn_sac' => filled($this->input('hsn_sac')) ? strtoupper(preg_replace('/\s+/', '', (string) $this->input('hsn_sac'))) : null,
             'gst_percent' => $gst === null || $gst === '' ? 0 : $gst,
         ]);
     }
@@ -33,6 +34,7 @@ class ServiceRequest extends FormRequest
             'category' => ['required', Rule::enum(ServiceCategory::class)],
             'default_price' => ['required', 'numeric', 'min:0', 'max:9999999999.99', 'decimal:0,2'],
             'gst_percent' => ['required', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
+            'hsn_sac' => ['nullable', 'regex:/^\d{4}(\d{2}(\d{2})?)?$/'],
             'is_active' => ['boolean'],
         ];
     }
@@ -45,6 +47,7 @@ class ServiceRequest extends FormRequest
             'category.required' => 'Please choose a category.',
             'default_price.required' => 'Please enter the default price.',
             'default_price.decimal' => 'Price can have at most 2 decimal places.',
+            'hsn_sac.regex' => 'HSN/SAC must be 4, 6 or 8 digits.',
             'gst_percent.max' => 'GST cannot be more than 100%.',
         ];
     }

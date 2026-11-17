@@ -57,7 +57,7 @@
                     <tbody>
                     @foreach ($invoice->items as $item)
                         <tr>
-                            <td>{{ $loop->iteration }}</td><td>{{ $item->description }}</td><td class="text-end">{{ $item->quantity }}</td>
+                            <td>{{ $loop->iteration }}</td><td>{{ $item->description }}@if ($item->hsn_sac)<div class="small text-muted">HSN/SAC {{ $item->hsn_sac }}</div>@endif</td><td class="text-end">{{ $item->quantity }}</td>
                             <td class="text-end">@if ($item->list_price !== null && to_paise($item->unit_price) < to_paise($item->list_price))<del class="text-muted small d-block">{{ money($item->list_price) }}</del>@endif{{ money($item->unit_price) }}</td><td class="text-end">{{ money($item->discount_amount) }}</td>
                             <td class="text-end">{{ rtrim(rtrim($item->gst_percent, '0'), '.') }}%</td><td class="text-end">{{ money($item->line_total) }}</td>
                         </tr>
@@ -66,6 +66,22 @@
                 </table>
             </div>
         </div>
+
+        @php
+            $gst = app(\App\Services\GstBreakdown::class)->forInvoice($invoice);
+            $inter = $gst['supply'] === \App\Services\GstBreakdown::INTER;
+        @endphp
+        @if ($gst['rows'])
+        <div class="card mb-3">
+            <div class="card-header">Tax breakdown <span class="small text-muted fw-normal">· Place of supply: {{ $gst['place'] ? $gst['place'].' '.$gst['place_name'] : 'not recorded' }} · {{ $inter ? 'IGST' : 'CGST + SGST' }}</span></div>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                <thead class="table-light"><tr><th>HSN / SAC</th><th class="text-end">Taxable</th><th class="text-end">Rate</th>@if ($inter)<th class="text-end">IGST</th>@else<th class="text-end">CGST</th><th class="text-end">SGST</th>@endif<th class="text-end">Tax</th></tr></thead>
+                <tbody>@foreach ($gst['rows'] as $r)
+                    <tr><td>{{ $r['hsn'] ?: '—' }}</td><td class="text-end">{{ money(from_paise($r['taxable'])) }}</td><td class="text-end">{{ (float) $r['rate'] }}%</td>@if ($inter)<td class="text-end">{{ money(from_paise($r['igst'])) }}</td>@else<td class="text-end">{{ money(from_paise($r['cgst'])) }}</td><td class="text-end">{{ money(from_paise($r['sgst'])) }}</td>@endif<td class="text-end">{{ money(from_paise($r['tax'])) }}</td></tr>
+                @endforeach</tbody>
+            </table></div>
+        </div>
+        @endif
 
         <div class="card">
             <div class="card-header">Payments</div>

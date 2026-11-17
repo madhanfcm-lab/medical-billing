@@ -34,7 +34,7 @@
         <tbody>
         @foreach ($invoice->items as $item)
             <tr>
-                <td>{{ $loop->iteration }}</td><td>{{ $item->description }}</td><td class="r">{{ $item->quantity }}</td>
+                <td>{{ $loop->iteration }}</td><td>{{ $item->description }}@if ($item->hsn_sac)<div class="muted" style="font-size:10px">HSN/SAC: {{ $item->hsn_sac }}</div>@endif</td><td class="r">{{ $item->quantity }}</td>
                 <td class="r">{{ money($item->unit_price) }}</td><td class="r">{{ money($item->discount_amount) }}</td>
                 <td class="r">{{ rtrim(rtrim($item->gst_percent, '0'), '.') }}%</td><td class="r">{{ money($item->line_total) }}</td>
             </tr>
@@ -64,6 +64,8 @@
             </table>
         </td>
     </tr></table>
+
+    @include('invoices._tax_breakdown')
 
     @if ($invoice->payments->isNotEmpty())
         <div class="muted" style="margin-top:12px">Payments received</div>

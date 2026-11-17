@@ -50,6 +50,7 @@ class PatientRequest extends FormRequest
             'alternate_phone' => ['nullable', 'regex:'.self::MOBILE],
             'email' => ['nullable', 'email:rfc', 'max:150'],
             'address' => ['nullable', 'string', 'max:1000'],
+            'state_code' => ['nullable', Rule::in(array_keys(config('gst_states')))],
             'blood_group' => ['nullable', Rule::enum(BloodGroup::class)],
             'allergies' => ['nullable', 'string', 'max:1000'],
             'emergency_contact_name' => ['nullable', 'string', 'max:150'],

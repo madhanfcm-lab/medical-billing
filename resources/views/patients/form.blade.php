@@ -55,6 +55,7 @@
                     <textarea name="address" id="address" rows="2" maxlength="1000" class="form-control @error('address') is-invalid @enderror">{{ old('address', $patient->address) }}</textarea>
                     <div class="invalid-feedback">{{ $errors->first('address') }}</div>
                 </div>
+                <div class="col-md-6">@include('partials.select', ['name' => 'state_code', 'label' => 'State (for GST place of supply)', 'options' => collect(config('gst_states'))->mapWithKeys(fn ($n, $c) => [$c => $n.' ('.$c.')']), 'value' => $patient->state_code, 'placeholder' => 'Not set (billed as the clinic\'s own state)'])</div>
                 <div class="col-md-7">@include('partials.field', ['name' => 'emergency_contact_name', 'label' => 'Emergency contact: name', 'value' => $patient->emergency_contact_name, 'maxlength' => 150])</div>
                 <div class="col-md-5">@include('partials.field', ['name' => 'emergency_contact_phone', 'label' => 'Emergency contact: phone', 'value' => $patient->emergency_contact_phone, 'maxlength' => 10, 'pattern' => '[6-9][0-9]{9}', 'msg' => 'Enter a valid 10-digit mobile number.'])</div>
             </div>

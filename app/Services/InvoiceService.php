@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\InvoiceStatus;
 use App\Models\Doctor;
 use App\Models\Invoice;
+use App\Models\Patient;
 use App\Models\Service;
 use App\Models\User;
 use App\Models\Visit;
@@ -53,6 +54,7 @@ class InvoiceService
                 'visit_id' => $visitId,
                 'doctor_id' => $data['doctor_id'] ?? null,
                 'invoice_date' => $data['invoice_date'],
+                'supply_state_code' => Patient::withTrashed()->find($data['patient_id'])?->state_code,
                 'subtotal' => $calc['subtotal'],
                 'discount_type' => $hasDiscount ? $data['discount_type'] : null,
                 'discount_value' => $hasDiscount ? $data['discount_value'] : 0,
@@ -80,6 +82,7 @@ class InvoiceService
                     'list_price' => $isDoctorFee ? $doctorFee : $services[$item['service_id']]->default_price,
                     'discount_amount' => $item['discount_amount'] ?? 0,
                     'gst_percent' => $item['gst_percent'] ?? 0,
+                    'hsn_sac' => $services[$item['service_id']]->hsn_sac,
                     'tax_amount' => $calc['lines'][$i]['tax'],
                     'line_total' => $calc['lines'][$i]['total'],
                 ]);
