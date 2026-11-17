@@ -87,6 +87,7 @@
             @if ($canReceive)
                 <button class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#receiveModal"><i class="bi bi-cash-coin me-1"></i>Receive payment</button>
             @endif
+            @can('dental.view')<a href="{{ route('dental.show', $patient) }}" class="btn btn-outline-primary btn-lg"><i class="bi bi-emoji-smile me-1"></i>Dental</a>@endcan
             @if ($canBill)
                 <button class="btn btn-primary btn-lg" data-bs-toggle="offcanvas" data-bs-target="#billDrawer"><i class="bi bi-plus-lg me-1"></i>New bill</button>
             @endif
