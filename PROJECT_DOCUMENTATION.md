@@ -52,8 +52,7 @@ The seeded public website is for a dental practice ("Harya Dental Care, Kundrath
 | Code style / tests | Laravel Pint, PHPUnit 11 |
 | Queue / cache / session | All `database` driver by default |
 
-Key sizes: ~14,300 lines of PHP in `app/`, 157 Blade views, ~3,850 lines of hand-written CSS/JS in `public/`, **238 routes**,
-**35 migrations**, 30 feature test classes (+2 in `Auth/`) and 3 unit test classes.
+Key sizes (after Phases 1-10): ~66 models, 54 services, 89 controllers, 95 Form Requests, 222 Blade views, **383 routes**, **54 migrations**, 50 test files.
 
 ---
 
@@ -501,7 +500,43 @@ Caveat: SQLite hides MySQL-only differences (row locks, collation); run the suit
 
 ---
 
-## 16. Quick glossary
+## 16. Modules added in Phases 2-10
+Each module plugs in through drop-in files (`docs/MODULE_CONTRACT.md`) and has its own document with tables, permissions, routes, commands, decisions and known limits. **Read the module's document before changing it.**
+
+| Phase | Module | Where in the app | New permissions | Document |
+| --- | --- | --- | --- | --- |
+| 1 | Appointment calendar, doctor working hours and leave | Appointments > Calendar; Doctors > clock button | `schedules.manage` | Appointments section above |
+| 2 | Dental: FDI tooth chart, treatment plans, clinical notes and files, billing from plans | Patient page > Dental; Clinical > Dental plans | `dental.view`, `dental.manage`, `dental.files` | `docs/phase-2-dental.md` |
+| 3 | Financial analytics dashboard (9 charts, filters, 3 new reports) | Insights > Financial analytics | `reports.view` (admin) | `docs/phase-3-analytics.md` |
+| 4 | Patient medical records: history, conditions, medications, notes, prescriptions, documents, timeline | Patient page > Medical record | `records.view`, `records.manage`, `prescriptions.manage`, `records.documents` | `docs/phase-4-records.md` |
+| 5 | Inventory and consumables: items, suppliers, purchases, usage, adjustments, branch transfers, alerts, valuation | Inventory menu | `inventory.view`, `inventory.manage`, `inventory.adjust`, `suppliers.manage` | `docs/phase-5-inventory.md` |
+| 6 | Expenses, approval, recurring expenses, profit and loss | Finance menu | `expenses.view`, `expenses.manage`, `expenses.approve`, `finance.pnl` | `docs/phase-6-expenses.md` |
+| 7 | GST reports, CGST/SGST/IGST split, HSN/SAC, accountant exports | Insights > GST reports | `gst.view`, `gst.export` | `docs/phase-7-gst.md` |
+| 8 | Payroll: salary structures, monthly runs, review/approve/pay, payslips | Team > Payroll | `payroll.view`, `payroll.manage`, `payroll.approve`, `payroll.pay`, `payroll.self` | `docs/phase-8-payroll.md` |
+| 9 | Languages: English, Tamil, Hindi (about 79% translated) | Language switcher in the top bar and login | none | `docs/phase-9-i18n.md` |
+| 10 | REST API `/api/v1` (token login, patients, appointments, visits, invoices, payments, treatment plans, dashboard summary) | `routes/api.php` | `api.access` | `docs/phase-10-api.md`, `docs/api-v1.md` |
+| 10 | Mobile layout improvements | all screens | none | `docs/phase-10-mobile.md` |
+
+**Upgrading an existing installation to this version (in this order):**
+1. Back up the database and `storage/app/private`.
+2. `php artisan migrate --force` (19 additive migrations; none change existing data, one seeds default expense categories per clinic).
+3. `php artisan db:seed --class=RolesAndPermissionsSeeder --force` (adds the permissions above; admin gets all, doctors and receptionists get the defaults each document describes. Custom roles need them granted by hand).
+4. Make sure the scheduler cron runs (`* * * * * php artisan schedule:run`): a nightly job now also generates recurring expenses (`expenses:generate-recurring`, 00:20).
+5. Optional `.env` keys: `API_TOKEN_TTL_DAYS`, `API_MAX_TOKENS_PER_USER`, `API_RATE_LIMIT`, `API_RATE_LIMIT_IP`, `API_LOGIN_ATTEMPTS`, `API_LOGIN_ATTEMPTS_IP`, `RECORDS_DISK`, `RECORDS_MAX_UPLOAD_KB`, `PAYROLL_LEAVE_IS_PAID`, `PAYROLL_UNMARKED_DAYS_PAID`. Clinical, expense and dental files live on the private disk: **include `storage/app/private` in backups.**
+6. Open the GST page once the clinic's GSTIN is set (Settings), and fill HSN/SAC on services.
+7. Have a Tamil and a Hindi speaker review the main screens before offering those languages to patients.
+
+**Things the owner must decide (the modules deliberately leave them open):**
+- **Inventory purchases and expenses are not linked.** `expenses.source_type/source_id` exists for it, but nothing creates an expense from a purchase: pick one rule (the purchase is the expense, or stock is expensed when used) so dental materials are never counted twice.
+- Salary payments are *not* expenses (the P&L shows them as a separate line): do not also enter salary as an expense.
+- Accounting basis: the P&L headline is **cash basis** with accrual shown beside it; GST reports are **accrual by invoice date**. Both are stated on screen.
+- PDFs (invoice, receipt, report, payslip, subscription) are always **English**: the PDF library cannot render Tamil or Hindi; the on-screen print views are translated.
+
+**Verification status:** all of the above is tested on **SQLite only** (the test suite). Before go-live run the migrations and the test suite once against **MySQL 8** (point `DB_CONNECTION=mysql` and a throw-away `DB_DATABASE` at it in `phpunit.xml`): several modules rely on row locks (`SELECT ... FOR UPDATE`: appointments, stock, billing from dental plans, payroll, expenses) that SQLite ignores, so their concurrency protection is verified by code review only.
+
+---
+
+## 17. Quick glossary
 
 | Term | Meaning |
 | --- | --- |
@@ -517,4 +552,4 @@ Caveat: SQLite hides MySQL-only differences (row locks, collation); run the suit
 
 ---
 
-**Verified test status:** after Phase 1 (appointment calendar), `php artisan test` gives **687 tests passed, 5,548 assertions, 0 failures** (about 62 seconds, SQLite in-memory). The baseline before Phase 1 was 623 tests / 5,177 assertions. The suite has **not** yet been run against MySQL.
+**Verified test status:** after Phases 1-10, `php artisan test` gives **1,025 tests passed, 13,499 assertions, 0 failures** (SQLite in-memory). Baseline before Phase 1: 623 tests. **Not yet run against MySQL.**
