@@ -94,7 +94,7 @@ class InvoiceController extends Controller
         $this->authorize('view', $invoice);
 
         return view('invoices.show', [
-            'invoice' => $invoice->load(['patient', 'doctor', 'items', 'payments' => fn ($q) => $q->orderBy('id'), 'cancelledBy', 'visit']),
+            'invoice' => $invoice->load(['patient', 'doctor', 'items.service', 'payments' => fn ($q) => $q->orderBy('id'), 'cancelledBy', 'visit']),
             'modes' => PaymentMode::options(),
             'audit' => request()->user()->can('audit.view') ? $invoice->activities()->with('user:id,name')->get() : null,
         ]);
@@ -127,6 +127,6 @@ class InvoiceController extends Controller
 
     private function loadForDocument(Invoice $invoice): Invoice
     {
-        return $invoice->load(['patient', 'doctor', 'items', 'payments' => fn ($q) => $q->orderBy('id')]);
+        return $invoice->load(['patient', 'doctor', 'items.service', 'payments' => fn ($q) => $q->orderBy('id')]);
     }
 }

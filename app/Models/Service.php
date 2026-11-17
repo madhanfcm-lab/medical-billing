@@ -13,7 +13,7 @@ class Service extends Model
 {
     use BelongsToOrganization, HasFactory, SoftDeletes, TracksUser;
 
-    protected $fillable = ['name', 'category', 'default_price', 'gst_percent', 'is_active'];
+    protected $fillable = ['name', 'category', 'default_price', 'gst_percent', 'hsn_sac', 'is_active'];
 
     protected function casts(): array
     {

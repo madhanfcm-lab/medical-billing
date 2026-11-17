@@ -23,6 +23,11 @@ class InvoiceItem extends Model
         return $this->list_price === null ? '0.00' : from_paise(max(to_paise($this->list_price) - to_paise($this->unit_price), 0) * (int) $this->quantity);
     }
 
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Service::class)->withTrashed();
+    }
+
     public function invoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class);

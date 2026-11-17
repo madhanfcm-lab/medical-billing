@@ -19,7 +19,7 @@ class Patient extends Model
 
     protected $fillable = [
         'name', 'gender', 'date_of_birth', 'phone', 'alternate_phone', 'email', 'address',
-        'blood_group', 'allergies', 'emergency_contact_name', 'emergency_contact_phone',
+        'blood_group', 'allergies', 'emergency_contact_name', 'emergency_contact_phone', 'state_code',
     ];
 
     protected function casts(): array
