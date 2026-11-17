@@ -40,12 +40,12 @@ class StoreUserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Please enter the staff member\'s name.',
-            'email.unique' => 'A user with this e-mail already exists.',
-            'phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
-            'role.required' => 'Please choose a role.',
-            'branches.required_unless' => 'Choose at least one branch this person works in.',
-            'password.confirmed' => 'Password confirmation does not match.',
+            'name.required' => __('Please enter the staff member\'s name.'),
+            'email.unique' => __('A user with this e-mail already exists.'),
+            'phone.regex' => __('Enter a valid 10-digit Indian mobile number.'),
+            'role.required' => __('Please choose a role.'),
+            'branches.required_unless' => __('Choose at least one branch this person works in.'),
+            'password.confirmed' => __('Password confirmation does not match.'),
         ];
     }
 }

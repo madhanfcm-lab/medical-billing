@@ -27,6 +27,6 @@ class CategoryRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['name.required' => 'Please enter the category name.', 'name.unique' => 'This category already exists.'];
+        return ['name.required' => __('Please enter the category name.'), 'name.unique' => 'This category already exists.'];
     }
 }

@@ -13,6 +13,6 @@
             {!! $row($i, $line) !!}
         @endforeach
     </div>
-    <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="inventoryAddLine"><i class="bi bi-plus-lg me-1"></i>Add another item</button>
+    <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="inventoryAddLine"><i class="bi bi-plus-lg me-1"></i>{{ __('Add another item') }}</button>
     <template id="inventoryLineTemplate">{!! $row('__i__', []) !!}</template>
 </div>

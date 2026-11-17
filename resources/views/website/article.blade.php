@@ -13,13 +13,13 @@
     <div class="wrap">
         <div class="article">
             <div class="article-pills">
-                <span class="article-pill"><i class="bi bi-journal-medical"></i> Dental Health</span>
-                <span class="article-pill"><i class="bi bi-calendar3"></i> {{ $article->published_at->format('d M Y') }}</span>
-                <span class="article-pill"><i class="bi bi-clock"></i> {{ $article->reading_minutes }} min read</span>
+                <span class="article-pill"><i class="bi bi-journal-medical"></i> {{ __('Dental Health') }}</span>
+                <span class="article-pill"><i class="bi bi-calendar3"></i> {{ $article->published_at->translatedFormat('d M Y') }}</span>
+                <span class="article-pill"><i class="bi bi-clock"></i> {{ __(':v1 min read', ['v1' => $article->reading_minutes]) }}</span>
                 @if ($article->author)
                     <span class="article-pill"><i class="bi bi-person-check"></i> {{ $article->author }}</span>
                 @endif
-                <span class="article-pill"><i class="bi bi-shield-check"></i> Medically Reviewed</span>
+                <span class="article-pill"><i class="bi bi-shield-check"></i> {{ __('Medically Reviewed') }}</span>
             </div>
 
             @if ($article->image_path)
@@ -29,22 +29,22 @@
             @endif
 
             @php $heads = \App\Support\ArticleFormatter::headings($article->body); @endphp
-            @if (count($heads) >= 3)<nav class="toc" aria-label="In this article"><b>In this article</b><ol>@foreach ($heads as $id => $h)<li><a href="#{{ $id }}">{{ $h }}</a></li>@endforeach</ol></nav>@endif
+            @if (count($heads) >= 3)<nav class="toc" aria-label="{{ __('In this article') }}"><b>{{ __('In this article') }}</b><ol>@foreach ($heads as $id => $h)<li><a href="#{{ $id }}">{{ $h }}</a></li>@endforeach</ol></nav>@endif
             <div class="prose">
                 {!! \App\Support\ArticleFormatter::html($article->body) !!}
             </div>
-            <div class="share"><span>Share:</span>
-                <a href="https://wa.me/?text={{ rawurlencode($article->title.' '.url()->current()) }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>WhatsApp</a>
-                <a href="https://www.facebook.com/sharer/sharer.php?u={{ rawurlencode(url()->current()) }}" target="_blank" rel="noopener"><i class="bi bi-facebook"></i>Facebook</a>
-                <a href="mailto:?subject={{ rawurlencode($article->title) }}&body={{ rawurlencode(url()->current()) }}"><i class="bi bi-envelope"></i>E-mail</a>
+            <div class="share"><span>{{ __('Share:') }}</span>
+                <a href="https://wa.me/?text={{ rawurlencode($article->title.' '.url()->current()) }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>{{ __('WhatsApp') }}</a>
+                <a href="https://www.facebook.com/sharer/sharer.php?u={{ rawurlencode(url()->current()) }}" target="_blank" rel="noopener"><i class="bi bi-facebook"></i>{{ __('Facebook') }}</a>
+                <a href="mailto:?subject={{ rawurlencode($article->title) }}&body={{ rawurlencode(url()->current()) }}"><i class="bi bi-envelope"></i>{{ __('E-mail') }}</a>
             </div>
 
             <div class="notice" style="margin-top:40px">
                 <div style="display:flex;gap:14px;align-items:flex-start">
                     <i class="bi bi-info-circle-fill" style="font-size:1.35rem;color:var(--gold-dark);flex-shrink:0;margin-top:2px"></i>
                     <div>
-                        <strong style="color:var(--ink);display:block;margin-bottom:4px;font-size:1.02rem">Clinical Educational Guidance</strong>
-                        This article is written for general patient education. It is not a substitute for an in-person examination, radiographic assessment, or clinical diagnosis. If you are experiencing pain, sensitivity, or dental trauma, please <a href="{{ route('site.contact') }}#enquiry">book a visit</a> with our dental specialists.
+                        <strong style="color:var(--ink);display:block;margin-bottom:4px;font-size:1.02rem">{{ __('Clinical Educational Guidance') }}</strong>
+                        {{ __('This article is written for general patient education. It is not a substitute for an in-person examination, radiographic assessment, or clinical diagnosis. If you are experiencing pain, sensitivity, or dental trauma, please') }} <a href="{{ route('site.contact') }}#enquiry">{{ __('book a visit') }}</a> {{ __('with our dental specialists.') }}
                     </div>
                 </div>
             </div>
@@ -56,18 +56,18 @@
                 </div>
                 <div class="article-author-info">
                     <b>{{ $article->author ?: $clinic.' Clinical Team' }}</b>
-                    <span>Consultation &amp; Specialized Care · Kundrathur, Chennai</span>
+                    <span>{{ __('Consultation & Specialized Care · Kundrathur, Chennai') }}</span>
                 </div>
             </div>
 
             <div style="background:linear-gradient(135deg, var(--teal-900), var(--teal-950)); color:#fff; border-radius:var(--r-lg); padding:32px; margin-top:36px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:20px; box-shadow:var(--shadow-md); border:1px solid rgba(255,255,255,0.08)">
                 <div style="max-width:440px">
-                    <h3 style="color:#fff; font-size:1.35rem; margin-bottom:6px">Have questions about your teeth or gums?</h3>
-                    <p style="color:var(--teal-100); font-size:.92rem; margin:0; line-height:1.5">Schedule a comprehensive check-up with Dr. Surya and Dr. Harini at our Kundrathur clinic.</p>
+                    <h3 style="color:#fff; font-size:1.35rem; margin-bottom:6px">{{ __('Have questions about your teeth or gums?') }}</h3>
+                    <p style="color:var(--teal-100); font-size:.92rem; margin:0; line-height:1.5">{{ __('Schedule a comprehensive check-up with Dr. Surya and Dr. Harini at our Kundrathur clinic.') }}</p>
                 </div>
                 <div style="display:flex; gap:12px; flex-wrap:wrap">
-                    <a href="#enquiry" class="btn btn-gold"><i class="bi bi-calendar2-check-fill"></i> Request Appointment</a>
-                    @if($phone)<a href="tel:+{{ $phoneDigits }}" class="btn btn-teal-outline" style="color:#fff;border-color:rgba(255,255,255,0.3)"><i class="bi bi-telephone-fill"></i> Call Clinic</a>@endif
+                    <a href="#enquiry" class="btn btn-gold"><i class="bi bi-calendar2-check-fill"></i> {{ __('Request Appointment') }}</a>
+                    @if($phone)<a href="tel:+{{ $phoneDigits }}" class="btn btn-teal-outline" style="color:#fff;border-color:rgba(255,255,255,0.3)"><i class="bi bi-telephone-fill"></i> {{ __('Call Clinic') }}</a>@endif
                 </div>
             </div>
         </div>
@@ -78,8 +78,8 @@
 <section class="section ivory">
     <div class="wrap">
         <div class="head">
-            <span class="eyebrow">Continue reading</span>
-            <h2>More to read</h2>
+            <span class="eyebrow">{{ __('Continue reading') }}</span>
+            <h2>{{ __('More to read') }}</h2>
         </div>
         <div class="posts">
             @foreach ($more as $a)

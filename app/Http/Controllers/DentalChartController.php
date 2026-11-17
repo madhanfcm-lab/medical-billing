@@ -73,13 +73,13 @@ class DentalChartController extends Controller
         abort_unless($finding->patient_id === $patient->id, 404);
         $this->chart->void($finding, $request->validated('reason'));
 
-        return redirect()->route('dental.show', [$patient, 'tooth' => $finding->tooth])->with('success', 'The entry was voided. It stays in the history.');
+        return redirect()->route('dental.show', [$patient, 'tooth' => $finding->tooth])->with('success', __('The entry was voided. It stays in the history.'));
     }
 
     public function storeNote(StoreNoteRequest $request, Patient $patient): RedirectResponse
     {
         $this->notes->add($patient, $request->validated());
 
-        return redirect()->to(route('dental.show', $patient).'#notes')->with('success', 'Note saved.');
+        return redirect()->to(route('dental.show', $patient).'#notes')->with('success', __('Note saved.'));
     }
 }

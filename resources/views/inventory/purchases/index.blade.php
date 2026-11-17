@@ -1,21 +1,21 @@
 @extends('layouts.app')
-@section('title', 'Purchases')
-@section('breadcrumbs')<li class="breadcrumb-item">Inventory</li><li class="breadcrumb-item active">Purchases</li>@endsection
-@section('actions')@can('inventory.manage')<a href="{{ route('inventory.purchases.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New purchase</a>@endcan @endsection
+@section('title', __('Purchases'))
+@section('breadcrumbs')<li class="breadcrumb-item">{{ __('Inventory') }}</li><li class="breadcrumb-item active">{{ __('Purchases') }}</li>@endsection
+@section('actions')@can('inventory.manage')<a href="{{ route('inventory.purchases.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>{{ __('New purchase') }}</a>@endcan @endsection
 
 @section('content')
 <div class="card mb-3"><div class="card-body row g-2 align-items-end">
-    <div class="col-md-3"><label class="form-label small mb-1" for="fSupplier">Supplier</label>
-        <select id="fSupplier" class="form-select form-select-sm"><option value="">All suppliers</option>@foreach ($suppliers as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach</select></div>
-    <div class="col-md-2"><label class="form-label small mb-1" for="fStatus">Status</label>
-        <select id="fStatus" class="form-select form-select-sm"><option value="">Any status</option>@foreach (\App\Enums\InventoryPurchaseStatus::options() as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach</select></div>
-    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="fFrom">From</label><input type="date" id="fFrom" class="form-control form-control-sm"></div>
-    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="fTo">To</label><input type="date" id="fTo" class="form-control form-control-sm"></div>
-    <div class="col-auto"><button class="btn btn-sm btn-light" id="fReset" type="button">Reset</button></div>
+    <div class="col-md-3"><label class="form-label small mb-1" for="fSupplier">{{ __('Supplier') }}</label>
+        <select id="fSupplier" class="form-select form-select-sm"><option value="">{{ __('All suppliers') }}</option>@foreach ($suppliers as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach</select></div>
+    <div class="col-md-2"><label class="form-label small mb-1" for="fStatus">{{ __('Status') }}</label>
+        <select id="fStatus" class="form-select form-select-sm"><option value="">{{ __('Any status') }}</option>@foreach (\App\Enums\InventoryPurchaseStatus::options() as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach</select></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="fFrom">{{ __('From') }}</label><input type="date" id="fFrom" class="form-control form-control-sm"></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1" for="fTo">{{ __('To') }}</label><input type="date" id="fTo" class="form-control form-control-sm"></div>
+    <div class="col-auto"><button class="btn btn-sm btn-light" id="fReset" type="button">{{ __('Reset') }}</button></div>
 </div></div>
 <div class="card"><div class="card-body">
     <table id="dt" class="table table-hover align-middle w-100">
-        <thead><tr><th>Number</th><th>Date</th><th>Supplier</th><th>Supplier invoice</th>@if ($multi)<th>Branch</th>@endif<th class="text-end">Total</th><th>Status</th></tr></thead>
+        <thead><tr><th>{{ __('Number') }}</th><th>{{ __('Date') }}</th><th>{{ __('Supplier') }}</th><th>{{ __('Supplier invoice') }}</th>@if ($multi)<th>{{ __('Branch') }}</th>@endif<th class="text-end">{{ __('Total') }}</th><th>{{ __('Status') }}</th></tr></thead>
     </table>
 </div></div>
 @endsection

@@ -169,7 +169,7 @@ class OrganizationController extends Controller
         $organization = $payment->organization;
         $subscriptions->undoPayment($payment);
 
-        return redirect()->route('platform.organizations.edit', $organization)->with('success', 'The payment was undone.');
+        return redirect()->route('platform.organizations.edit', $organization)->with('success', __('The payment was undone.'));
     }
 
     /** Every payment received, newest first. */

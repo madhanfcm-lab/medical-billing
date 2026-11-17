@@ -82,15 +82,15 @@ class PatientRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Please enter the patient\'s name.',
-            'gender.required' => 'Please select a gender.',
-            'date_of_birth.before_or_equal' => 'Date of birth cannot be in the future.',
-            'date_of_birth.after' => 'Please enter a valid date of birth.',
-            'phone.required' => 'Mobile number is required.',
-            'phone.regex' => 'Enter a valid 10-digit Indian mobile number (starts with 6-9).',
-            'alternate_phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
-            'emergency_contact_phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
-            'email.email' => 'Enter a valid e-mail address.',
+            'name.required' => __('Please enter the patient\'s name.'),
+            'gender.required' => __('Please select a gender.'),
+            'date_of_birth.before_or_equal' => __('Date of birth cannot be in the future.'),
+            'date_of_birth.after' => __('Please enter a valid date of birth.'),
+            'phone.required' => __('Mobile number is required.'),
+            'phone.regex' => __('Enter a valid 10-digit Indian mobile number (starts with 6-9).'),
+            'alternate_phone.regex' => __('Enter a valid 10-digit Indian mobile number.'),
+            'emergency_contact_phone.regex' => __('Enter a valid 10-digit Indian mobile number.'),
+            'email.email' => __('Enter a valid e-mail address.'),
         ];
     }
 }

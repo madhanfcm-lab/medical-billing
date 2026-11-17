@@ -8,9 +8,9 @@
 @section('title', $editing ? 'Edit patient' : 'Register patient')
 @section('subtitle', $editing ? $patient->uhid : 'Only name, gender and mobile number are needed to start. You can add the rest later.')
 @section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('patients.index') }}">Patients</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('patients.index') }}">{{ __('Patients') }}</a></li>
     @if ($editing)<li class="breadcrumb-item"><a href="{{ route('patients.show', $patient) }}">{{ $patient->uhid }}</a></li>@endif
-    <li class="breadcrumb-item active">{{ $editing ? 'Edit' : 'Register' }}</li>
+    <li class="breadcrumb-item active">{{ $editing ? __('Edit') : __('Register') }}</li>
 @endsection
 
 @section('content')
@@ -18,24 +18,24 @@
     @csrf @if ($editing) @method('PUT') @endif
 
     <div class="card mb-3">
-        <div class="card-header">The essentials</div>
+        <div class="card-header">{{ __('The essentials') }}</div>
         <div class="card-body row g-3">
-            <div class="col-md-6">@include('partials.field', ['name' => 'name', 'label' => 'Full name', 'value' => $patient->name, 'required' => true, 'maxlength' => 150, 'autocomplete' => 'off'])</div>
-            <div class="col-md-3">@include('partials.select', ['name' => 'gender', 'label' => 'Gender', 'required' => true, 'options' => collect(\App\Enums\Gender::cases())->mapWithKeys(fn ($g) => [$g->value => $g->label()]), 'value' => $patient->gender?->value, 'placeholder' => 'Select…'])</div>
-            <div class="col-md-3">@include('partials.field', ['name' => 'phone', 'label' => 'Mobile', 'value' => $patient->phone, 'required' => true, 'maxlength' => 10, 'pattern' => '[6-9][0-9]{9}', 'msg' => 'Enter a valid 10-digit mobile number (starts with 6-9).', 'autocomplete' => 'off', 'placeholder' => '10 digits'])
+            <div class="col-md-6">@include('partials.field', ['name' => 'name', 'label' => __('Full name'), 'value' => $patient->name, 'required' => true, 'maxlength' => 150, 'autocomplete' => 'off'])</div>
+            <div class="col-md-3">@include('partials.select', ['name' => 'gender', 'label' => __('Gender'), 'required' => true, 'options' => collect(\App\Enums\Gender::cases())->mapWithKeys(fn ($g) => [$g->value => $g->label()]), 'value' => $patient->gender?->value, 'placeholder' => __('Select…')])</div>
+            <div class="col-md-3">@include('partials.field', ['name' => 'phone', 'label' => __('Mobile'), 'value' => $patient->phone, 'required' => true, 'maxlength' => 10, 'pattern' => '[6-9][0-9]{9}', 'msg' => 'Enter a valid 10-digit mobile number (starts with 6-9).', 'autocomplete' => 'off', 'placeholder' => __('10 digits')])
                 <div id="phoneFamily" class="form-text text-warning-emphasis d-none" data-url="{{ route('patients.search') }}" data-self="{{ $patient->id }}"></div></div>
             <div class="col-md-4">
-                @include('partials.field', ['name' => 'date_of_birth', 'label' => 'Date of birth', 'type' => 'date', 'value' => $patient->date_of_birth?->format('Y-m-d'), 'msg' => 'Date of birth cannot be in the future.'])
+                @include('partials.field', ['name' => 'date_of_birth', 'label' => __('Date of birth'), 'type' => 'date', 'value' => $patient->date_of_birth?->format('Y-m-d'), 'msg' => 'Date of birth cannot be in the future.'])
             </div>
             <div class="col-md-3">
-                <label class="form-label" for="age_years">…or age (years)</label>
+                <label class="form-label" for="age_years">{{ __('…or age (years)') }}</label>
                 <input type="number" id="age_years" min="0" max="120" class="form-control" placeholder="e.g. 34">
-                <div class="form-text">Age now: <strong id="ageOut">—</strong></div>
+                <div class="form-text">{{ __('Age now:') }} <strong id="ageOut">—</strong></div>
             </div>
             <div class="col-md-5 d-none d-md-block"></div>
             <div class="col-12">
-                <label for="allergies" class="form-label">Allergies / medical notes <span class="text-muted fw-normal">(shown as a warning on their page)</span></label>
-                <textarea name="allergies" id="allergies" rows="2" maxlength="1000" class="form-control @error('allergies') is-invalid @enderror" placeholder="e.g. Allergic to penicillin, diabetic, on blood thinners">{{ old('allergies', $patient->allergies) }}</textarea>
+                <label for="allergies" class="form-label">{{ __('Allergies / medical notes') }} <span class="text-muted fw-normal">{{ __('(shown as a warning on their page)') }}</span></label>
+                <textarea name="allergies" id="allergies" rows="2" maxlength="1000" class="form-control @error('allergies') is-invalid @enderror" placeholder="{{ __('e.g. Allergic to penicillin, diabetic, on blood thinners') }}">{{ old('allergies', $patient->allergies) }}</textarea>
                 <div class="invalid-feedback">{{ $errors->first('allergies') }}</div>
             </div>
         </div>
@@ -43,33 +43,33 @@
 
     <div class="card mb-4">
         <button type="button" class="card-header w-100 text-start border-0 d-flex justify-content-between align-items-center" data-bs-toggle="collapse" data-bs-target="#moreDetails" aria-expanded="{{ $moreFilled ? 'true' : 'false' }}">
-            <span>More details <span class="text-muted fw-normal">· optional</span></span><i class="bi bi-chevron-down text-muted"></i>
+            <span>{{ __('More details') }} <span class="text-muted fw-normal">{{ __('· optional') }}</span></span><i class="bi bi-chevron-down text-muted"></i>
         </button>
         <div id="moreDetails" class="collapse{{ $moreFilled ? ' show' : '' }}">
             <div class="card-body row g-3 border-top">
-                <div class="col-md-4">@include('partials.field', ['name' => 'alternate_phone', 'label' => 'Alternate phone', 'value' => $patient->alternate_phone, 'maxlength' => 10, 'pattern' => '[6-9][0-9]{9}', 'msg' => 'Enter a valid 10-digit mobile number.'])</div>
-                <div class="col-md-5">@include('partials.field', ['name' => 'email', 'label' => 'Email', 'type' => 'email', 'value' => $patient->email, 'maxlength' => 150, 'msg' => 'Enter a valid email address.'])</div>
-                <div class="col-md-3">@include('partials.select', ['name' => 'blood_group', 'label' => 'Blood group', 'options' => collect(\App\Enums\BloodGroup::cases())->mapWithKeys(fn ($b) => [$b->value => $b->value]), 'value' => $patient->blood_group?->value, 'placeholder' => 'Unknown'])</div>
+                <div class="col-md-4">@include('partials.field', ['name' => 'alternate_phone', 'label' => __('Alternate phone'), 'value' => $patient->alternate_phone, 'maxlength' => 10, 'pattern' => '[6-9][0-9]{9}', 'msg' => 'Enter a valid 10-digit mobile number.'])</div>
+                <div class="col-md-5">@include('partials.field', ['name' => 'email', 'label' => __('Email'), 'type' => 'email', 'value' => $patient->email, 'maxlength' => 150, 'msg' => 'Enter a valid email address.'])</div>
+                <div class="col-md-3">@include('partials.select', ['name' => 'blood_group', 'label' => __('Blood group'), 'options' => collect(\App\Enums\BloodGroup::cases())->mapWithKeys(fn ($b) => [$b->value => $b->value]), 'value' => $patient->blood_group?->value, 'placeholder' => __('Unknown')])</div>
                 <div class="col-12">
-                    <label for="address" class="form-label">Address</label>
+                    <label for="address" class="form-label">{{ __('Address') }}</label>
                     <textarea name="address" id="address" rows="2" maxlength="1000" class="form-control @error('address') is-invalid @enderror">{{ old('address', $patient->address) }}</textarea>
                     <div class="invalid-feedback">{{ $errors->first('address') }}</div>
                 </div>
-                <div class="col-md-6">@include('partials.select', ['name' => 'state_code', 'label' => 'State (for GST place of supply)', 'options' => collect(config('gst_states'))->mapWithKeys(fn ($n, $c) => [$c => $n.' ('.$c.')']), 'value' => $patient->state_code, 'placeholder' => 'Not set (billed as the clinic\'s own state)'])</div>
-                <div class="col-md-7">@include('partials.field', ['name' => 'emergency_contact_name', 'label' => 'Emergency contact: name', 'value' => $patient->emergency_contact_name, 'maxlength' => 150])</div>
-                <div class="col-md-5">@include('partials.field', ['name' => 'emergency_contact_phone', 'label' => 'Emergency contact: phone', 'value' => $patient->emergency_contact_phone, 'maxlength' => 10, 'pattern' => '[6-9][0-9]{9}', 'msg' => 'Enter a valid 10-digit mobile number.'])</div>
+                <div class="col-md-6">@include('partials.select', ['name' => 'state_code', 'label' => __('State (for GST place of supply)'), 'options' => collect(config('gst_states'))->mapWithKeys(fn ($n, $c) => [$c => $n.' ('.$c.')']), 'value' => $patient->state_code, 'placeholder' => __('Not set (billed as the clinic\'s own state)')])</div>
+                <div class="col-md-7">@include('partials.field', ['name' => 'emergency_contact_name', 'label' => __('Emergency contact: name'), 'value' => $patient->emergency_contact_name, 'maxlength' => 150])</div>
+                <div class="col-md-5">@include('partials.field', ['name' => 'emergency_contact_phone', 'label' => __('Emergency contact: phone'), 'value' => $patient->emergency_contact_phone, 'maxlength' => 10, 'pattern' => '[6-9][0-9]{9}', 'msg' => 'Enter a valid 10-digit mobile number.'])</div>
             </div>
         </div>
     </div>
 
     <div class="d-flex justify-content-between">
-        <a href="{{ $editing ? route('patients.show', $patient) : route('patients.index') }}" class="btn btn-light">Cancel</a>
+        <a href="{{ $editing ? route('patients.show', $patient) : route('patients.index') }}" class="btn btn-light">{{ __('Cancel') }}</a>
         <div class="d-flex gap-2">
             @if ($editing)
-                <button class="btn btn-primary px-4">Save changes</button>
+                <button class="btn btn-primary px-4">{{ __('Save changes') }}</button>
             @else
-                <button class="btn btn-outline-primary px-3">Register only</button>
-                @can('invoices.create')<button class="btn btn-primary px-4" name="after" value="bill"><i class="bi bi-receipt me-1"></i>Register &amp; start bill</button>@endcan
+                <button class="btn btn-outline-primary px-3">{{ __('Register only') }}</button>
+                @can('invoices.create')<button class="btn btn-primary px-4" name="after" value="bill"><i class="bi bi-receipt me-1"></i>{{ __('Register & start bill') }}</button>@endcan
             @endif
         </div>
     </div>

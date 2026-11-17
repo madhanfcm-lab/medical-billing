@@ -13,11 +13,11 @@ enum DocumentCategory: string
     public function label(): string
     {
         return match ($this) {
-            self::LabReport => 'Lab report',
-            self::Imaging => 'X-ray / imaging',
-            self::Referral => 'Referral letter',
-            self::Consent => 'Consent form',
-            self::Other => 'Other',
+            self::LabReport => __('Lab report'),
+            self::Imaging => __('X-ray / imaging'),
+            self::Referral => __('Referral letter'),
+            self::Consent => __('Consent form'),
+            self::Other => __('Other'),
         };
     }
 

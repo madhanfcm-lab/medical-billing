@@ -1,24 +1,24 @@
 @extends('layouts.app')
-@section('title', 'Visits')
-@section('breadcrumbs')<li class="breadcrumb-item active">Visits</li>@endsection
+@section('title', __('Visits'))
+@section('breadcrumbs')<li class="breadcrumb-item active">{{ __('Visits') }}</li>@endsection
 @section('actions')
-    @can('visits.manage')<a href="{{ route('visits.create') }}" data-modal-form class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New visit</a>@endcan
+    @can('visits.manage')<a href="{{ route('visits.create') }}" data-modal-form class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>{{ __('New visit') }}</a>@endcan
 @endsection
 
 @section('content')
 <div class="card mb-3"><div class="card-body row g-2 align-items-end">
-    <div class="col-6 col-md-2"><label class="form-label small mb-1">From</label><input type="date" id="fFrom" class="form-control form-control-sm"></div>
-    <div class="col-6 col-md-2"><label class="form-label small mb-1">To</label><input type="date" id="fTo" class="form-control form-control-sm"></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1">{{ __('From') }}</label><input type="date" id="fFrom" class="form-control form-control-sm"></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1">{{ __('To') }}</label><input type="date" id="fTo" class="form-control form-control-sm"></div>
     @unless (auth()->user()->hasRole('doctor'))
-    <div class="col-md-3"><label class="form-label small mb-1">Doctor</label>
-        <select id="fDoctor" class="form-select form-select-sm"><option value="">All doctors</option>
+    <div class="col-md-3"><label class="form-label small mb-1">{{ __('Doctor') }}</label>
+        <select id="fDoctor" class="form-select form-select-sm"><option value="">{{ __('All doctors') }}</option>
             @foreach ($doctors as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select></div>
     @endunless
-    <div class="col-auto"><button class="btn btn-sm btn-light" id="fReset">Reset</button></div>
+    <div class="col-auto"><button class="btn btn-sm btn-light" id="fReset">{{ __('Reset') }}</button></div>
 </div></div>
 <div class="card"><div class="card-body">
     <table id="dt" class="table table-hover align-middle w-100">
-        <thead><tr><th>Date</th><th>Patient</th><th>Doctor</th><th>Chief complaint</th><th class="text-end">Actions</th></tr></thead>
+        <thead><tr><th>{{ __('Date') }}</th><th>{{ __('Patient') }}</th><th>{{ __('Doctor') }}</th><th>{{ __('Chief complaint') }}</th><th class="text-end">{{ __('Actions') }}</th></tr></thead>
     </table>
 </div></div>
 @endsection

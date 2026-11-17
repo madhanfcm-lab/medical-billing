@@ -32,10 +32,10 @@ class StorePlanRequest extends DentalRequest
     public function messages(): array
     {
         return parent::messages() + [
-            'title.required' => 'Give the plan a short title, for example "Upper right restoration".',
-            'items.required' => 'Add at least one procedure to the plan.',
-            'items.min' => 'Add at least one procedure to the plan.',
-            'target_date.after_or_equal' => 'The target date cannot be before the start date.',
+            'title.required' => __('Give the plan a short title, for example "Upper right restoration".'),
+            'items.required' => __('Add at least one procedure to the plan.'),
+            'items.min' => __('Add at least one procedure to the plan.'),
+            'target_date.after_or_equal' => __('The target date cannot be before the start date.'),
         ];
     }
 }

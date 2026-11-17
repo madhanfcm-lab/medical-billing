@@ -27,10 +27,10 @@ class DocumentRequest extends RecordsRequest
     public function messages(): array
     {
         return [
-            'file.required' => 'Please choose a file.',
+            'file.required' => __('Please choose a file.'),
             'file.max' => 'The file is too large (limit '.round(config('records.max_upload_kb') / 1024).' MB).',
-            'file.mimes' => 'Only PDF, JPG, PNG or WebP files can be attached.',
-            'title.required' => 'Please give the document a title.',
+            'file.mimes' => __('Only PDF, JPG, PNG or WebP files can be attached.'),
+            'title.required' => __('Please give the document a title.'),
         ];
     }
 }

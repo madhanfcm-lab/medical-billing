@@ -32,6 +32,6 @@ class ClinicalNoteRequest extends RecordsRequest
 
     public function messages(): array
     {
-        return ['body.required' => 'Please write the note.', 'noted_on.before_or_equal' => 'The date cannot be in the future.'];
+        return ['body.required' => __('Please write the note.'), 'noted_on.before_or_equal' => 'The date cannot be in the future.'];
     }
 }

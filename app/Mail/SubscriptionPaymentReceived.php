@@ -3,7 +3,7 @@
 namespace App\Mail;
 
 use App\Models\OrganizationPayment;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\Locales;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
@@ -27,7 +27,7 @@ class SubscriptionPaymentReceived extends Mailable
     /** @return list<Attachment> */
     public function attachments(): array
     {
-        $pdf = Pdf::loadView('subscription.invoice', ['payment' => $this->payment, 'pdf' => true, 'pdfUrl' => ''])->setPaper('a4')->output();
+        $pdf = Locales::pdfView('subscription.invoice', ['payment' => $this->payment, 'pdf' => true, 'pdfUrl' => ''])->setPaper('a4')->output();
 
         return [Attachment::fromData(fn () => $pdf, "{$this->payment->invoice_number}.pdf")->withMime('application/pdf')];
     }

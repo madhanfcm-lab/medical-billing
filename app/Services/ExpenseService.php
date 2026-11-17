@@ -142,7 +142,7 @@ class ExpenseService
         $org = $expense->organization_id ?? app(CurrentBranch::class)->organizationWriteId();
         $path = Storage::disk(self::DISK)->putFile('expense-receipts/'.$org, $file);
         if ($path === false) {
-            throw ValidationException::withMessages(['receipt' => 'The receipt could not be saved. Please try again.']);
+            throw ValidationException::withMessages(['receipt' => __('The receipt could not be saved. Please try again.')]);
         }
         $expense->forceFill([
             'receipt_path' => $path,

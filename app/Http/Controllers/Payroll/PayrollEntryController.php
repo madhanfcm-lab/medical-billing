@@ -12,7 +12,7 @@ use App\Http\Requests\Payroll\ReverseRequest;
 use App\Models\PayrollEntry;
 use App\Models\PayrollEntryLine;
 use App\Services\PayrollService;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\Locales;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -35,21 +35,21 @@ class PayrollEntryController extends Controller
     {
         $payroll->refresh($entry);
 
-        return back()->with('success', 'Recalculated from the latest attendance and salary structure.');
+        return back()->with('success', __('Recalculated from the latest attendance and salary structure.'));
     }
 
     public function addAdjustment(AdjustmentRequest $request, PayrollEntry $entry, PayrollService $payroll): RedirectResponse
     {
         $payroll->addAdjustment($entry, $request->validated('name'), PayrollComponentKind::from($request->validated('kind')), $request->validated('amount'));
 
-        return back()->with('success', 'Adjustment added.');
+        return back()->with('success', __('Adjustment added.'));
     }
 
     public function removeAdjustment(PayrollEntry $entry, PayrollEntryLine $line, PayrollService $payroll): RedirectResponse
     {
         $payroll->removeAdjustment($entry, $line);
 
-        return back()->with('success', 'Adjustment removed.');
+        return back()->with('success', __('Adjustment removed.'));
     }
 
     public function pay(PayEntryRequest $request, PayrollEntry $entry, PayrollService $payroll): RedirectResponse
@@ -64,7 +64,7 @@ class PayrollEntryController extends Controller
         abort_unless($request->user()->can($entry->status === PayrollStatus::Approved ? 'payroll.approve' : 'payroll.manage'), 403);
         $payroll->reverseEntry($entry, $request->user(), $request->validated('reason'));
 
-        return redirect()->route('payroll.runs.show', $entry->payroll_run_id)->with('success', 'Entry reversed. It is kept for history and can be generated again.');
+        return redirect()->route('payroll.runs.show', $entry->payroll_run_id)->with('success', __('Entry reversed. It is kept for history and can be generated again.'));
     }
 
     public function payslip(PayrollEntry $entry): Response
@@ -80,7 +80,7 @@ class PayrollEntryController extends Controller
         $this->authorize('view', $entry);
         $entry = $this->forDocument($entry);
 
-        return Pdf::loadView('payroll.payslip', ['entry' => $entry, 'pdf' => true])
+        return Locales::pdfView('payroll.payslip', ['entry' => $entry, 'pdf' => true])
             ->setPaper('a4')
             ->download('payslip-'.Str::slug($entry->employee->employee_code).'-'.$entry->period_month->format('Y-m').'.pdf');
     }

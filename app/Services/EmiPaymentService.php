@@ -43,7 +43,7 @@ class EmiPaymentService
             $mode = $this->payments->validateModeAndReference($data['mode'], $data['reference_no'] ?? null);
 
             if ($amount <= 0) {
-                throw ValidationException::withMessages(['amount' => 'Enter an amount greater than zero.']);
+                throw ValidationException::withMessages(['amount' => __('Enter an amount greater than zero.')]);
             }
             if ($amount > $balance) {
                 throw ValidationException::withMessages(['amount' => 'Amount cannot exceed the plan balance of '.money($locked->balance_amount).'.']);
@@ -114,7 +114,7 @@ class EmiPaymentService
 
         // The plan balance equals the sum of instalment balances, so this can only fail on corrupt data.
         if ($remaining !== 0) {
-            throw ValidationException::withMessages(['amount' => 'Payment could not be fully allocated. Please contact the administrator.']);
+            throw ValidationException::withMessages(['amount' => __('Payment could not be fully allocated. Please contact the administrator.')]);
         }
     }
 }

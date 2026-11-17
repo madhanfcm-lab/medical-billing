@@ -46,7 +46,7 @@ class ExpenseRecurringController extends Controller
     {
         $this->recurring->update($recurring, $request->validated());
 
-        return redirect()->route('expenses.recurring.index')->with('success', 'Schedule updated. Expenses already created are not changed.');
+        return redirect()->route('expenses.recurring.index')->with('success', __('Schedule updated. Expenses already created are not changed.'));
     }
 
     public function toggle(ExpenseRecurring $recurring): RedirectResponse

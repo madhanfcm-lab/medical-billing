@@ -106,7 +106,7 @@ class ExpenseController extends Controller
         $this->authorize('delete', $expense);
         $this->guard(fn () => $this->expenses->delete($expense));
 
-        return redirect()->route('expenses.index')->with('success', 'Expense deleted. The audit log keeps its history.');
+        return redirect()->route('expenses.index')->with('success', __('Expense deleted. The audit log keeps its history.'));
     }
 
     public function submit(Request $request, Expense $expense): RedirectResponse
@@ -114,7 +114,7 @@ class ExpenseController extends Controller
         $this->authorize('submit', $expense);
         $this->guard(fn () => $this->expenses->submit($expense, $request->user()));
 
-        return back()->with('success', 'Submitted for approval.');
+        return back()->with('success', __('Submitted for approval.'));
     }
 
     public function approve(Request $request, Expense $expense): RedirectResponse
@@ -122,7 +122,7 @@ class ExpenseController extends Controller
         $this->authorize('approve', $expense);
         $this->guard(fn () => $this->expenses->approve($expense, $request->user()));
 
-        return back()->with('success', 'Expense approved. It now counts in the reports.');
+        return back()->with('success', __('Expense approved. It now counts in the reports.'));
     }
 
     public function reject(ExpenseNoteRequest $request, Expense $expense): RedirectResponse
@@ -130,7 +130,7 @@ class ExpenseController extends Controller
         $this->authorize('reject', $expense);
         $this->guard(fn () => $this->expenses->reject($expense, $request->user(), $request->validated('note')));
 
-        return back()->with('success', 'Expense rejected and returned for correction.');
+        return back()->with('success', __('Expense rejected and returned for correction.'));
     }
 
     public function reverse(ExpenseNoteRequest $request, Expense $expense): RedirectResponse
@@ -138,7 +138,7 @@ class ExpenseController extends Controller
         $this->authorize('reverse', $expense);
         $this->guard(fn () => $this->expenses->reverseApproval($expense, $request->user(), $request->validated('note')));
 
-        return back()->with('success', 'Approval reversed. The expense is a draft again and no longer counts.');
+        return back()->with('success', __('Approval reversed. The expense is a draft again and no longer counts.'));
     }
 
     /** Authorized download of the private receipt (inline for viewing, ?download=1 to save). */

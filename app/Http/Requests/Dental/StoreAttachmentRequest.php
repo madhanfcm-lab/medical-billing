@@ -35,10 +35,10 @@ class StoreAttachmentRequest extends DentalRequest
     public function messages(): array
     {
         return parent::messages() + [
-            'file.required' => 'Choose a file to upload.',
-            'title.required' => 'Give the file a short title.',
-            'signed_by.required' => 'Write who gave the consent (the patient or a guardian).',
-            'taken_on.before_or_equal' => 'The date cannot be in the future.',
+            'file.required' => __('Choose a file to upload.'),
+            'title.required' => __('Give the file a short title.'),
+            'signed_by.required' => __('Write who gave the consent (the patient or a guardian).'),
+            'taken_on.before_or_equal' => __('The date cannot be in the future.'),
         ];
     }
 }

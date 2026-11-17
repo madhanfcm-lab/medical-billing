@@ -7,6 +7,6 @@
         ['bi-heart-pulse', 'Same-day urgent care', 'Call us for a toothache or broken tooth'],
     ]));
 @endphp
-<section class="paystrip" aria-label="Payment and care">
+<section class="paystrip" aria-label="{{ __('Payment and care') }}">
     <div class="wrap"><ul>@foreach ($items as [$icon, $title, $text])<li><span class="pi"><i class="bi {{ $icon }}"></i></span><span><b>{{ $title }}</b>{{ $text }}</span></li>@endforeach</ul></div>
 </section>

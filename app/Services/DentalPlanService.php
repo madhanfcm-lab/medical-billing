@@ -192,7 +192,7 @@ class DentalPlanService
     private function assertDiscount(mixed $price, mixed $discount): void
     {
         if (to_paise($discount) > to_paise($price)) {
-            throw ValidationException::withMessages(['discount_amount' => 'The discount cannot be more than the price.']);
+            throw ValidationException::withMessages(['discount_amount' => __('The discount cannot be more than the price.')]);
         }
     }
 

@@ -1,9 +1,9 @@
 @extends('layouts.app')
-@section('title', 'Appointments')
-@section('breadcrumbs')<li class="breadcrumb-item active">Appointments</li>@endsection
+@section('title', __('Appointments'))
+@section('breadcrumbs')<li class="breadcrumb-item active">{{ __('Appointments') }}</li>@endsection
 @section('actions')
-    <a href="{{ route('appointments.calendar') }}" class="btn btn-outline-secondary"><i class="bi bi-calendar3 me-1"></i>Calendar</a>
-    @can('appointments.manage')<a href="{{ route('appointments.create') }}" class="btn btn-primary" data-book-appt><i class="bi bi-plus-lg me-1"></i>Book appointment</a>@endcan
+    <a href="{{ route('appointments.calendar') }}" class="btn btn-outline-secondary"><i class="bi bi-calendar3 me-1"></i>{{ __('Calendar') }}</a>
+    @can('appointments.manage')<a href="{{ route('appointments.create') }}" class="btn btn-primary" data-book-appt><i class="bi bi-plus-lg me-1"></i>{{ __('Book appointment') }}</a>@endcan
 @endsection
 
 @section('content')
@@ -20,19 +20,19 @@
 
 <div class="card mb-3"><div class="card-body row g-2 align-items-end">
     @if ($doctors->isNotEmpty())
-    <div class="col-md-3"><label class="form-label small mb-1">Doctor</label>
-        <select id="fDoctor" class="form-select form-select-sm"><option value="">All doctors</option>@foreach ($doctors as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select></div>
+    <div class="col-md-3"><label class="form-label small mb-1">{{ __('Doctor') }}</label>
+        <select id="fDoctor" class="form-select form-select-sm"><option value="">{{ __('All doctors') }}</option>@foreach ($doctors as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select></div>
     @endif
-    <div class="col-6 col-md-2"><label class="form-label small mb-1">From</label><input type="date" id="fFrom" class="form-control form-control-sm"></div>
-    <div class="col-6 col-md-2"><label class="form-label small mb-1">To</label><input type="date" id="fTo" class="form-control form-control-sm"></div>
-    <div class="col-md-2 d-none" id="statusWrap"><label class="form-label small mb-1">Status</label>
-        <select id="fStatus" class="form-select form-select-sm"><option value="">Any</option>@foreach ($statuses as $s)<option value="{{ $s->value }}">{{ $s->label() }}</option>@endforeach</select></div>
-    <div class="col-auto"><button class="btn btn-sm btn-light" id="fReset">Reset</button></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1">{{ __('From') }}</label><input type="date" id="fFrom" class="form-control form-control-sm"></div>
+    <div class="col-6 col-md-2"><label class="form-label small mb-1">{{ __('To') }}</label><input type="date" id="fTo" class="form-control form-control-sm"></div>
+    <div class="col-md-2 d-none" id="statusWrap"><label class="form-label small mb-1">{{ __('Status') }}</label>
+        <select id="fStatus" class="form-select form-select-sm"><option value="">{{ __('Any') }}</option>@foreach ($statuses as $s)<option value="{{ $s->value }}">{{ $s->label() }}</option>@endforeach</select></div>
+    <div class="col-auto"><button class="btn btn-sm btn-light" id="fReset">{{ __('Reset') }}</button></div>
 </div></div>
 
 <div class="card"><div class="card-body">
     <table id="dt" class="table table-hover align-middle w-100">
-        <thead><tr><th>When</th><th>Patient</th><th>Doctor</th><th>Reason</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <thead><tr><th>{{ __('When') }}</th><th>{{ __('Patient') }}</th><th>{{ __('Doctor') }}</th><th>{{ __('Reason') }}</th><th>{{ __('Status') }}</th><th class="text-end">{{ __('Actions') }}</th></tr></thead>
     </table>
 </div></div>
 @include('appointments._modals')

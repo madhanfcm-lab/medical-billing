@@ -11,9 +11,9 @@ enum ConditionStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Active => 'Active',
-            self::Chronic => 'Chronic / long-term',
-            self::Resolved => 'Resolved',
+            self::Active => __('Active'),
+            self::Chronic => __('Chronic / long-term'),
+            self::Resolved => __('Resolved'),
         };
     }
 

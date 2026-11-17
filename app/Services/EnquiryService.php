@@ -78,7 +78,7 @@ class EnquiryService
     public function reopen(Enquiry $enquiry): Enquiry
     {
         if ($enquiry->status !== EnquiryStatus::Closed) {
-            throw ValidationException::withMessages(['status' => 'Only a closed enquiry can be re-opened.']);
+            throw ValidationException::withMessages(['status' => __('Only a closed enquiry can be re-opened.')]);
         }
         $enquiry->forceFill(['status' => EnquiryStatus::New, 'closed_reason' => null])->save();
 

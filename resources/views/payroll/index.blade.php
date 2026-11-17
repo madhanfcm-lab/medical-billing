@@ -1,23 +1,23 @@
 @extends('layouts.app')
-@section('title', 'Payroll')
-@section('subtitle', 'Monthly salary runs: generate, review, approve, then record each payment.')
-@section('breadcrumbs')<li class="breadcrumb-item active">Payroll</li>@endsection
+@section('title', __('Payroll'))
+@section('subtitle', __('Monthly salary runs: generate, review, approve, then record each payment.'))
+@section('breadcrumbs')<li class="breadcrumb-item active">{{ __('Payroll') }}</li>@endsection
 @section('actions')
-    <a href="{{ route('payroll.structures.index') }}" class="btn btn-outline-secondary"><i class="bi bi-sliders me-1"></i>Salary structures</a>
-    @can('payroll.manage')<a href="{{ route('payroll.runs.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Generate payroll</a>@endcan
+    <a href="{{ route('payroll.structures.index') }}" class="btn btn-outline-secondary"><i class="bi bi-sliders me-1"></i>{{ __('Salary structures') }}</a>
+    @can('payroll.manage')<a href="{{ route('payroll.runs.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>{{ __('Generate payroll') }}</a>@endcan
 @endsection
 
 @section('content')
 @include('payroll.partials.errors')
 <div class="card mb-3"><div class="card-body row g-2 align-items-end">
-    <div class="col-6 col-md-3"><label class="form-label small mb-1" for="fMonth">Salary month</label><input type="month" id="fMonth" class="form-control form-control-sm"></div>
-    <div class="col-6 col-md-3"><label class="form-label small mb-1" for="fStatus">Status</label>
-        <select id="fStatus" class="form-select form-select-sm"><option value="">All</option>@foreach ($statuses as $s)<option value="{{ $s->value }}">{{ $s->label() }}</option>@endforeach</select></div>
-    <div class="col-auto"><button class="btn btn-sm btn-light" id="fReset">Reset</button></div>
+    <div class="col-6 col-md-3"><label class="form-label small mb-1" for="fMonth">{{ __('Salary month') }}</label><input type="month" id="fMonth" class="form-control form-control-sm"></div>
+    <div class="col-6 col-md-3"><label class="form-label small mb-1" for="fStatus">{{ __('Status') }}</label>
+        <select id="fStatus" class="form-select form-select-sm"><option value="">{{ __('All') }}</option>@foreach ($statuses as $s)<option value="{{ $s->value }}">{{ $s->label() }}</option>@endforeach</select></div>
+    <div class="col-auto"><button class="btn btn-sm btn-light" id="fReset">{{ __('Reset') }}</button></div>
 </div></div>
 <div class="card"><div class="card-body">
     <table id="dt" class="table table-hover align-middle w-100">
-        <thead><tr><th>Month</th><th>Branch</th><th>Employees</th><th class="text-end">Gross</th><th class="text-end">Deductions</th><th class="text-end">Net pay</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <thead><tr><th>{{ __('Month') }}</th><th>{{ __('Branch') }}</th><th>{{ __('Employees') }}</th><th class="text-end">{{ __('Gross') }}</th><th class="text-end">{{ __('Deductions') }}</th><th class="text-end">{{ __('Net pay') }}</th><th>{{ __('Status') }}</th><th class="text-end">{{ __('Actions') }}</th></tr></thead>
     </table>
 </div></div>
 @endsection

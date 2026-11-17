@@ -13,9 +13,9 @@ enum PaymentMode: string
     public function label(): string
     {
         return match ($this) {
-            self::Upi => 'UPI',
-            self::BankTransfer => 'Bank Transfer',
-            default => ucfirst($this->value),
+            self::Upi => __('UPI'),
+            self::BankTransfer => __('Bank Transfer'),
+            default => __(ucfirst($this->value)),
         };
     }
 

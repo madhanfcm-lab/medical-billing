@@ -82,7 +82,7 @@ class StoreAppointmentRequest extends FormRequest
             }
 
             if (! Patient::query()->visibleTo($this->user())->whereKey($this->input('patient_id'))->exists()) {
-                $v->errors()->add('patient_id', 'You cannot book for this patient.');
+                $v->errors()->add('patient_id', __('You cannot book for this patient.'));
             }
         }];
     }
@@ -90,17 +90,17 @@ class StoreAppointmentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'patient_id.required' => 'Please select a patient.',
-            'doctor_id.required' => 'Please select a doctor.',
-            'doctor_id.exists' => 'The selected doctor is not available.',
-            'appointment_date.required' => 'Please choose the appointment date.',
-            'appointment_date.after_or_equal' => 'The appointment must be today or a later date.',
-            'appointment_time.required' => 'Please choose the time.',
-            'appointment_time.date_format' => 'Enter the time as HH:MM.',
-            'new_patient.name.required' => 'Enter the new patient\'s name.',
-            'new_patient.gender.required' => 'Select the new patient\'s gender.',
-            'new_patient.phone.required' => 'Enter the new patient\'s mobile number.',
-            'new_patient.phone.regex' => 'Enter a valid 10-digit mobile number.',
+            'patient_id.required' => __('Please select a patient.'),
+            'doctor_id.required' => __('Please select a doctor.'),
+            'doctor_id.exists' => __('The selected doctor is not available.'),
+            'appointment_date.required' => __('Please choose the appointment date.'),
+            'appointment_date.after_or_equal' => __('The appointment must be today or a later date.'),
+            'appointment_time.required' => __('Please choose the time.'),
+            'appointment_time.date_format' => __('Enter the time as HH:MM.'),
+            'new_patient.name.required' => __('Enter the new patient\'s name.'),
+            'new_patient.gender.required' => __('Select the new patient\'s gender.'),
+            'new_patient.phone.required' => __('Enter the new patient\'s mobile number.'),
+            'new_patient.phone.regex' => __('Enter a valid 10-digit mobile number.'),
         ];
     }
 

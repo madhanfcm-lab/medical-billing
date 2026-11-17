@@ -54,12 +54,12 @@ class SaveStructureRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'effective_from.required' => 'Enter the date this pay starts from.',
-            'basic_salary.required' => 'Enter the monthly basic salary.',
-            'basic_salary.decimal' => 'Amount can have at most 2 decimal places.',
-            'lines.*.name.required' => 'Give every component a name.',
-            'lines.*.value.required' => 'Enter an amount or percentage for every component.',
-            'lines.*.value.decimal' => 'Use at most 2 decimal places.',
+            'effective_from.required' => __('Enter the date this pay starts from.'),
+            'basic_salary.required' => __('Enter the monthly basic salary.'),
+            'basic_salary.decimal' => __('Amount can have at most 2 decimal places.'),
+            'lines.*.name.required' => __('Give every component a name.'),
+            'lines.*.value.required' => __('Enter an amount or percentage for every component.'),
+            'lines.*.value.decimal' => __('Use at most 2 decimal places.'),
         ];
     }
 }

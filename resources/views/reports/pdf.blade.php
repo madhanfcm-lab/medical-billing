@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <title>{{ $result->title }}</title>
@@ -52,6 +52,6 @@
     @endif
 @endforeach
 
-<div class="foot">Generated {{ now()->format('d-m-Y h:i A') }} by {{ $printedBy }}</div>
+<div class="foot">{{ __('Generated :v1 by :v2', ['v1' => now()->format('d-m-Y h:i A'), 'v2' => $printedBy]) }}</div>
 </body>
 </html>

@@ -135,6 +135,6 @@ class PatientController extends Controller
     {
         $this->patients->update($patient, $request->validated());
 
-        return redirect()->route('patients.show', $patient)->with('success', 'Patient details updated.');
+        return redirect()->route('patients.show', $patient)->with('success', __('Patient details updated.'));
     }
 }

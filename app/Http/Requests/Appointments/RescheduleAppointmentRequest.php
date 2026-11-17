@@ -37,8 +37,8 @@ class RescheduleAppointmentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'appointment_date.after_or_equal' => 'An appointment can not be moved to a day that has passed.',
-            'appointment_time.required' => 'Choose the new time.',
+            'appointment_date.after_or_equal' => __('An appointment can not be moved to a day that has passed.'),
+            'appointment_time.required' => __('Choose the new time.'),
         ];
     }
 

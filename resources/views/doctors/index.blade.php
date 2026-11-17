@@ -1,12 +1,12 @@
 @extends('layouts.app')
-@section('title', 'Doctors')
-@section('breadcrumbs')<li class="breadcrumb-item active">Doctors</li>@endsection
-@section('actions')<a href="{{ route('doctors.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New doctor</a>@endsection
+@section('title', __('Doctors'))
+@section('breadcrumbs')<li class="breadcrumb-item active">{{ __('Doctors') }}</li>@endsection
+@section('actions')<a href="{{ route('doctors.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>{{ __('New doctor') }}</a>@endsection
 
 @section('content')
 <div class="card"><div class="card-body">
     <table id="dt" class="table table-hover align-middle w-100">
-        <thead><tr><th>Name</th><th>Specialization</th><th>Department</th><th>Phone</th><th>Fee</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <thead><tr><th>{{ __('Name') }}</th><th>{{ __('Specialization') }}</th><th>{{ __('Department') }}</th><th>{{ __('Phone') }}</th><th>{{ __('Fee') }}</th><th>{{ __('Status') }}</th><th class="text-end">{{ __('Actions') }}</th></tr></thead>
     </table>
 </div></div>
 @endsection

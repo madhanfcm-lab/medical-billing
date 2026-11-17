@@ -19,6 +19,6 @@ class ReverseRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['reason.required' => 'Give a reason: it is kept in the audit trail.', 'reason.min' => 'Give a short reason (at least 5 characters).'];
+        return ['reason.required' => __('Give a reason: it is kept in the audit trail.'), 'reason.min' => 'Give a short reason (at least 5 characters).'];
     }
 }

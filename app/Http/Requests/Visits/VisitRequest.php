@@ -36,13 +36,13 @@ class VisitRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'patient_id.required' => 'Please select a patient.',
-            'patient_id.exists' => 'The selected patient was not found.',
-            'doctor_id.required' => 'Please select a doctor.',
-            'doctor_id.exists' => 'The selected doctor is not available.',
-            'visit_date.required' => 'Please enter the visit date.',
-            'visit_date.before_or_equal' => 'Visit date cannot be in the future.',
-            'chief_complaint.required' => 'Please enter the chief complaint.',
+            'patient_id.required' => __('Please select a patient.'),
+            'patient_id.exists' => __('The selected patient was not found.'),
+            'doctor_id.required' => __('Please select a doctor.'),
+            'doctor_id.exists' => __('The selected doctor is not available.'),
+            'visit_date.required' => __('Please enter the visit date.'),
+            'visit_date.before_or_equal' => __('Visit date cannot be in the future.'),
+            'chief_complaint.required' => __('Please enter the chief complaint.'),
         ];
     }
 }

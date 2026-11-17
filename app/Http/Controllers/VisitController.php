@@ -79,7 +79,7 @@ class VisitController extends Controller
             return response()->json(['success' => true, 'url' => route('visits.show', $visit)]);
         }
 
-        return redirect()->route('visits.show', $visit)->with('success', 'Visit recorded.');
+        return redirect()->route('visits.show', $visit)->with('success', __('Visit recorded.'));
     }
 
     public function show(Visit $visit): View
@@ -101,7 +101,7 @@ class VisitController extends Controller
         $this->authorize('update', $visit);
         $visit->update($request->validated());
 
-        return redirect()->route('visits.show', $visit)->with('success', 'Visit updated.');
+        return redirect()->route('visits.show', $visit)->with('success', __('Visit updated.'));
     }
 
     private function doctors()

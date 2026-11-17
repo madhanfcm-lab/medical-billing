@@ -113,11 +113,11 @@ class InvoiceService
             $locked = Invoice::query()->whereKey($invoice->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->isCancelled()) {
-                throw ValidationException::withMessages(['reason' => 'This invoice is already cancelled.']);
+                throw ValidationException::withMessages(['reason' => __('This invoice is already cancelled.')]);
             }
 
             if ($locked->hasOpenEmiPlan()) {
-                throw ValidationException::withMessages(['reason' => 'This invoice has an open EMI plan. Cancel the EMI plan first.']);
+                throw ValidationException::withMessages(['reason' => __('This invoice has an open EMI plan. Cancel the EMI plan first.')]);
             }
 
             $locked->forceFill([

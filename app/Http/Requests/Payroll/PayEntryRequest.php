@@ -42,10 +42,10 @@ class PayEntryRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'payment_date.required' => 'Enter the payment date.',
-            'payment_date.before_or_equal' => 'Payment date cannot be in the future.',
-            'mode.required' => 'Select a payment mode.',
-            'reference_no.required' => 'Reference number is required for non-cash payments.',
+            'payment_date.required' => __('Enter the payment date.'),
+            'payment_date.before_or_equal' => __('Payment date cannot be in the future.'),
+            'mode.required' => __('Select a payment mode.'),
+            'reference_no.required' => __('Reference number is required for non-cash payments.'),
         ];
     }
 }

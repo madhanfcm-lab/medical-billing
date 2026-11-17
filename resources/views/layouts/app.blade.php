@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,22 +26,22 @@
         <main class="app-content">
             @if (session('impersonator_id'))
                 <div class="alert alert-warning py-2 small d-flex align-items-center justify-content-between gap-2 flex-wrap">
-                    <span><i class="bi bi-person-badge me-1"></i><strong>Support mode.</strong> You are signed in as {{ auth()->user()->name }} ({{ auth()->user()->email }}). Everything you do is recorded as support.</span>
-                    <form method="POST" action="{{ route('impersonation.stop') }}">@csrf<button class="btn btn-sm btn-dark">Return to the platform</button></form>
+                    <span><i class="bi bi-person-badge me-1"></i><strong>{{ __('Support mode.') }}</strong> {{ __('You are signed in as :v1 (:v2). Everything you do is recorded as support.', ['v1' => auth()->user()->name, 'v2' => auth()->user()->email]) }}</span>
+                    <form method="POST" action="{{ route('impersonation.stop') }}">@csrf<button class="btn btn-sm btn-dark">{{ __('Return to the platform') }}</button></form>
                 </div>
             @endif
             @if (isset($branchSwitcher) && $branchSwitcher['all'])
-                <div class="alert alert-warning py-2 small d-flex align-items-center gap-2"><i class="bi bi-buildings"></i><span>You are viewing <strong>all branches</strong> together. Anything you create is saved in <strong>{{ app(\App\Support\CurrentBranch::class)->model()?->name }}</strong>; switch branch from the top bar to work in another one.</span></div>
+                <div class="alert alert-warning py-2 small d-flex align-items-center gap-2"><i class="bi bi-buildings"></i><span>{{ __('You are viewing') }} <strong>{{ __('all branches') }}</strong> {{ __('together. Anything you create is saved in') }} <strong>{{ app(\App\Support\CurrentBranch::class)->model()?->name }}</strong>{{ __('; switch branch from the top bar to work in another one.') }}</span></div>
             @endif
             @if (isset($subscription) && in_array($subscription['state'], ['grace', 'readonly'], true))
                 <div class="alert {{ $subscription['state'] === 'readonly' ? 'alert-danger' : 'alert-warning' }} py-2 small d-flex align-items-start gap-2">
                     <i class="bi bi-exclamation-triangle-fill mt-1"></i>
-                    <span>@if ($subscription['state'] === 'readonly')<strong>Read-only.</strong> Your subscription ended on {{ format_date($subscription['until']) }}. You can still view and print, but nothing new can be saved until it is renewed.
-                        @else<strong>Subscription due.</strong> Your plan ended on {{ format_date($subscription['until']) }}. Please renew to avoid the system becoming read-only.@endif
-                        @if ($subscription['contact']) Contact: {{ $subscription['contact'] }}.@endif</span>
+                    <span>@if ($subscription['state'] === 'readonly')<strong>{{ __('Read-only.') }}</strong> {{ __('Your subscription ended on :v1. You can still view and print, but nothing new can be saved until it is renewed.', ['v1' => format_date($subscription['until'])]) }}
+                        @else<strong>{{ __('Subscription due.') }}</strong> {{ __('Your plan ended on :v1. Please renew to avoid the system becoming read-only.', ['v1' => format_date($subscription['until'])]) }}@endif
+                        @if ($subscription['contact']) {{ __('Contact: :v1.', ['v1' => $subscription['contact']]) }}@endif</span>
                 </div>
             @elseif (isset($subscription) && $subscription['state'] === 'trial' && $subscription['days'] !== null && $subscription['days'] <= 5 && $subscription['isAdmin'])
-                <div class="alert alert-info py-2 small"><i class="bi bi-hourglass-split me-1"></i>Your free trial ends {{ $subscription['days'] <= 0 ? 'today' : 'in '.$subscription['days'].' '.\Illuminate\Support\Str::plural('day', $subscription['days']) }} ({{ format_date($subscription['until']) }}).@if ($subscription['contact']) Contact {{ $subscription['contact'] }} to continue.@endif</div>
+                <div class="alert alert-info py-2 small"><i class="bi bi-hourglass-split me-1"></i>{{ __('Your free trial ends :v1 (:v2).', ['v1' => $subscription['days'] <= 0 ? 'today' : 'in '.$subscription['days'].' '.\Illuminate\Support\Str::plural('day', $subscription['days']), 'v2' => format_date($subscription['until'])]) }}@if ($subscription['contact']) {{ __('Contact :v1 to continue.', ['v1' => $subscription['contact']]) }}@endif</div>
             @endif
 
             @hasSection('hide-header')
@@ -51,8 +51,8 @@
                         <h1 class="page-title">@yield('title', 'Dashboard')</h1>
                         @hasSection('subtitle')<p class="page-sub">@yield('subtitle')</p>@endif
                         @hasSection('breadcrumbs')
-                            <nav aria-label="breadcrumb"><ol class="breadcrumb mb-0">
-                                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
+                            <nav aria-label="{{ __('breadcrumb') }}"><ol class="breadcrumb mb-0">
+                                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">{{ __('Home') }}</a></li>
                                 @yield('breadcrumbs')
                             </ol></nav>
                         @endif

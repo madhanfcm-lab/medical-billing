@@ -18,7 +18,7 @@ class PatientPortalController extends Controller
     public function store(Patient $patient): RedirectResponse
     {
         if ($patient->portalAccount) {
-            return back()->with('error', 'This patient already has portal access.');
+            return back()->with('error', __('This patient already has portal access.'));
         }
 
         $password = $this->password();
@@ -52,7 +52,7 @@ class PatientPortalController extends Controller
     {
         $account = $patient->portalAccount;
         if (! $account) {
-            return back()->with('error', 'Give this patient portal access first, then you can view it as them.');
+            return back()->with('error', __('Give this patient portal access first, then you can view it as them.'));
         }
 
         Auth::guard('patient')->login($account);

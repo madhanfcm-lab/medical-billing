@@ -18,13 +18,13 @@ trait ChecksAppointmentSlot
         $time = (string) $this->input('appointment_time');
 
         if ($date === today()->toDateString() && $time < now()->format('H:i')) {
-            $v->errors()->add('appointment_time', 'That time has already passed today. Choose a later time.');
+            $v->errors()->add('appointment_time', __('That time has already passed today. Choose a later time.'));
 
             return;
         }
 
         if (! Carbon::parse($date.' '.$time)->addMinutes($minutes)->isSameDay(Carbon::parse($date))) {
-            $v->errors()->add('appointment_time', 'The appointment would run past midnight. Choose an earlier time or a shorter slot.');
+            $v->errors()->add('appointment_time', __('The appointment would run past midnight. Choose an earlier time or a shorter slot.'));
         }
     }
 }

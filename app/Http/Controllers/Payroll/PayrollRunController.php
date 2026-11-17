@@ -72,21 +72,21 @@ class PayrollRunController extends Controller
     {
         $payroll->review($run, $request->user());
 
-        return back()->with('success', 'Payroll marked as reviewed. It can still be reopened until it is approved.');
+        return back()->with('success', __('Payroll marked as reviewed. It can still be reopened until it is approved.'));
     }
 
     public function reopen(PayrollRun $run, PayrollService $payroll): RedirectResponse
     {
         $payroll->reopen($run);
 
-        return back()->with('success', 'Payroll reopened as a draft.');
+        return back()->with('success', __('Payroll reopened as a draft.'));
     }
 
     public function approve(PayrollRun $run, PayrollService $payroll, Request $request): RedirectResponse
     {
         $payroll->approve($run, $request->user());
 
-        return back()->with('success', 'Payroll approved and frozen. Pay each salary when it is actually paid.');
+        return back()->with('success', __('Payroll approved and frozen. Pay each salary when it is actually paid.'));
     }
 
     public function reverse(ReverseRequest $request, PayrollRun $run, PayrollService $payroll): RedirectResponse
@@ -95,6 +95,6 @@ class PayrollRunController extends Controller
         abort_unless($request->user()->can($run->status === PayrollStatus::Approved ? 'payroll.approve' : 'payroll.manage'), 403);
         $payroll->reverseRun($run, $request->user(), $request->validated('reason'));
 
-        return redirect()->route('payroll.runs.show', $run)->with('success', 'Payroll reversed. The entries are kept for history and the month can be generated again.');
+        return redirect()->route('payroll.runs.show', $run)->with('success', __('Payroll reversed. The entries are kept for history and the month can be generated again.'));
     }
 }

@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('title', 'Reports')
-@section('breadcrumbs')<li class="breadcrumb-item active">Reports</li>@endsection
+@section('title', __('Reports'))
+@section('breadcrumbs')<li class="breadcrumb-item active">{{ __('Reports') }}</li>@endsection
 
 @section('content')
 <div class="row g-3">

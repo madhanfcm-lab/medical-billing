@@ -43,7 +43,7 @@ class StoreFollowUpRequest extends FormRequest
     {
         return [function (Validator $v) {
             if ($v->errors()->isEmpty() && ! Patient::query()->visibleTo($this->user())->whereKey($this->input('patient_id'))->exists()) {
-                $v->errors()->add('patient_id', 'You can only set follow-ups for your own patients.');
+                $v->errors()->add('patient_id', __('You can only set follow-ups for your own patients.'));
             }
         }];
     }
@@ -51,15 +51,15 @@ class StoreFollowUpRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'patient_id.required' => 'Please select a patient.',
-            'visit_id.exists' => 'The selected visit does not belong to this patient.',
-            'emi_plan_id.exists' => 'The selected EMI plan does not belong to this patient.',
-            'doctor_id.required' => 'Please select a doctor.',
-            'doctor_id.exists' => 'The selected doctor is not available.',
-            'follow_up_date.required' => 'Please choose the follow-up date.',
-            'follow_up_date.after_or_equal' => 'Follow-up date must be today or later.',
-            'follow_up_time.date_format' => 'Enter the time as HH:MM.',
-            'reason.required' => 'Please enter the reason / purpose.',
+            'patient_id.required' => __('Please select a patient.'),
+            'visit_id.exists' => __('The selected visit does not belong to this patient.'),
+            'emi_plan_id.exists' => __('The selected EMI plan does not belong to this patient.'),
+            'doctor_id.required' => __('Please select a doctor.'),
+            'doctor_id.exists' => __('The selected doctor is not available.'),
+            'follow_up_date.required' => __('Please choose the follow-up date.'),
+            'follow_up_date.after_or_equal' => __('Follow-up date must be today or later.'),
+            'follow_up_time.date_format' => __('Enter the time as HH:MM.'),
+            'reason.required' => __('Please enter the reason / purpose.'),
         ];
     }
 }

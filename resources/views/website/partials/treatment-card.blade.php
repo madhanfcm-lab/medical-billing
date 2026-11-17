@@ -6,6 +6,6 @@
     <div class="body">
         <h3>{{ $t->title }}</h3>
         <p>{{ $t->summary }}</p>
-        <a href="{{ route('site.treatment', $t->slug) }}" class="more">Learn more <i class="bi bi-arrow-right"></i></a>
+        <a href="{{ route('site.treatment', $t->slug) }}" class="more">{{ __('Learn more') }} <i class="bi bi-arrow-right"></i></a>
     </div>
 </article>

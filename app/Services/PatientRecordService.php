@@ -133,7 +133,7 @@ class PatientRecordService
     {
         $items = $this->cleanItems($data['items'] ?? []);
         if ($items === []) {
-            throw ValidationException::withMessages(['items' => 'Add at least one medicine.']);
+            throw ValidationException::withMessages(['items' => __('Add at least one medicine.')]);
         }
 
         return DB::transaction(function () use ($patient, $rx, $data, $items) {
@@ -174,7 +174,7 @@ class PatientRecordService
         $mime = (string) $file->getMimeType();   // sniffed from the file's content, not the name or the browser's claim
         $extension = config('records.allowed_mimes')[$mime] ?? null;
         if ($extension === null) {
-            throw ValidationException::withMessages(['file' => 'Only PDF, JPG, PNG or WebP files can be attached.']);
+            throw ValidationException::withMessages(['file' => __('Only PDF, JPG, PNG or WebP files can be attached.')]);
         }
 
         $disk = Storage::disk(config('records.disk'));
@@ -182,7 +182,7 @@ class PatientRecordService
         $name = Str::uuid()->toString().'.'.$extension;
         $path = $disk->putFileAs($directory, $file, $name);
         if ($path === false) {
-            throw ValidationException::withMessages(['file' => 'The file could not be saved. Please try again.']);
+            throw ValidationException::withMessages(['file' => __('The file could not be saved. Please try again.')]);
         }
 
         try {

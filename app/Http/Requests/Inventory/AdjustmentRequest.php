@@ -32,10 +32,10 @@ class AdjustmentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'type.required' => 'Choose what kind of adjustment this is.', 'item_id.required' => 'Choose the item.',
-            'quantity.gt' => 'The quantity must be more than zero.', 'quantity.decimal' => 'A quantity can have at most 3 decimal places.',
-            'reason.required' => 'A reason is required for every adjustment.', 'reason.min' => 'Please give a short reason.',
-            'date.before_or_equal' => 'The date cannot be in the future.',
+            'type.required' => __('Choose what kind of adjustment this is.'), 'item_id.required' => __('Choose the item.'),
+            'quantity.gt' => __('The quantity must be more than zero.'), 'quantity.decimal' => __('A quantity can have at most 3 decimal places.'),
+            'reason.required' => __('A reason is required for every adjustment.'), 'reason.min' => __('Please give a short reason.'),
+            'date.before_or_equal' => __('The date cannot be in the future.'),
         ];
     }
 }

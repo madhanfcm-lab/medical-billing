@@ -24,6 +24,6 @@ class InventorySettingsController extends Controller
             InventoryStockService::SETTING_EXPIRY_DAYS => (string) $request->integer('expiry_days'),
         ]);
 
-        return redirect()->route('inventory.settings.edit')->with('success', 'Stock settings saved.');
+        return redirect()->route('inventory.settings.edit')->with('success', __('Stock settings saved.'));
     }
 }

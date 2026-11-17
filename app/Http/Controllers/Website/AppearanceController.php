@@ -30,7 +30,7 @@ class AppearanceController extends Controller
     {
         $this->theme->save($this->input($request), Auth::id());
 
-        return back()->with('success', 'Appearance saved. Every page of the website now uses it.');
+        return back()->with('success', __('Appearance saved. Every page of the website now uses it.'));
     }
 
     /** The CSS and settings for a not-yet-saved choice, so the live preview and contrast check use the server's own maths. */
@@ -45,7 +45,7 @@ class AppearanceController extends Controller
     {
         $this->theme->save(config('theme.defaults'), Auth::id());
 
-        return back()->with('success', 'Appearance reset to Navy & Gold.');
+        return back()->with('success', __('Appearance reset to Navy & Gold.'));
     }
 
     public function restore(int $index): RedirectResponse
@@ -53,7 +53,7 @@ class AppearanceController extends Controller
         $entry = $this->theme->history()[$index] ?? abort(404);
         $this->theme->save($entry['theme'], Auth::id());
 
-        return back()->with('success', 'Earlier appearance restored.');
+        return back()->with('success', __('Earlier appearance restored.'));
     }
 
     /** @return array<string, mixed> */

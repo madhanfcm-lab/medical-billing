@@ -1,9 +1,9 @@
 @extends('layouts.app')
-@section('title', 'New bill')
-@section('subtitle', 'Choose the patient, add what was done, and take payment in the same step.')
+@section('title', __('New bill'))
+@section('subtitle', __('Choose the patient, add what was done, and take payment in the same step.'))
 @section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('invoices.index') }}">Bills</a></li>
-    <li class="breadcrumb-item active">New</li>
+    <li class="breadcrumb-item"><a href="{{ route('invoices.index') }}">{{ __('Bills') }}</a></li>
+    <li class="breadcrumb-item active">{{ __('New') }}</li>
 @endsection
 
 @section('content')

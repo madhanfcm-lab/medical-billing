@@ -7,6 +7,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js"></script>
+@include('partials.i18n-js')
 <script src="{{ asset('js/theme.js').'?v='.@filemtime(public_path('js/theme.js')) }}"></script>
 <script src="{{ asset('js/app.js').'?v='.@filemtime(public_path('js/app.js')) }}"></script>
 @foreach (glob(public_path('js/modules/*.js')) ?: [] as $moduleJs)

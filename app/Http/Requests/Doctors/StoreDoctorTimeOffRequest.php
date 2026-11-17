@@ -33,7 +33,7 @@ class StoreDoctorTimeOffRequest extends FormRequest
     {
         return [function (Validator $v) {
             if ($v->errors()->isEmpty() && $this->startsAt()->gte($this->endsAt())) {
-                $v->errors()->add('to_date', 'The end must be after the start.');
+                $v->errors()->add('to_date', __('The end must be after the start.'));
             }
         }];
     }

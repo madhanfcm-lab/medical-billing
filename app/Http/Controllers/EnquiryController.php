@@ -73,7 +73,7 @@ class EnquiryController extends Controller
             return response()->json(['success' => true, 'url' => route('enquiries.show', $enquiry)]);
         }
 
-        return redirect()->route('enquiries.show', $enquiry)->with('success', 'Enquiry saved.');
+        return redirect()->route('enquiries.show', $enquiry)->with('success', __('Enquiry saved.'));
     }
 
     public function show(Enquiry $enquiry): View
@@ -90,28 +90,28 @@ class EnquiryController extends Controller
     {
         $this->enquiries->contacted($enquiry, $request->validate(['note' => ['nullable', 'string', 'max:500']])['note'] ?? null);
 
-        return back()->with('success', 'Marked as contacted.');
+        return back()->with('success', __('Marked as contacted.'));
     }
 
     public function note(Request $request, Enquiry $enquiry): RedirectResponse
     {
         $this->enquiries->addNote($enquiry, $request->validate(['note' => ['required', 'string', 'max:500']], ['note.required' => 'Type a note first.'])['note']);
 
-        return back()->with('success', 'Note added.');
+        return back()->with('success', __('Note added.'));
     }
 
     public function close(Request $request, Enquiry $enquiry): RedirectResponse
     {
         $this->enquiries->close($enquiry, $request->validate(['reason' => ['required', 'string', 'max:200']], ['reason.required' => 'Please give a reason for closing.'])['reason']);
 
-        return back()->with('success', 'Enquiry closed.');
+        return back()->with('success', __('Enquiry closed.'));
     }
 
     public function reopen(Enquiry $enquiry): RedirectResponse
     {
         $this->enquiries->reopen($enquiry);
 
-        return back()->with('success', 'Enquiry re-opened.');
+        return back()->with('success', __('Enquiry re-opened.'));
     }
 
     /** Turn the enquiry into a patient (if needed) and open the appointment form with everything filled in. */

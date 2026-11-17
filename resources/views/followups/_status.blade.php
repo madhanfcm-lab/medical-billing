@@ -1,6 +1,6 @@
 @php $s = $followUp->status; @endphp
 @if ($s === \App\Enums\FollowUpStatus::Scheduled && $followUp->isOverdue())
-    <span class="badge {{ \App\Enums\FollowUpStatus::Missed->badge() }}">Missed</span>
+    <span class="badge {{ \App\Enums\FollowUpStatus::Missed->badge() }}">{{ __('Missed') }}</span>
 @else
     <span class="badge {{ $s->badge() }}">{{ $s->label() }}</span>
 @endif
@@ -11,5 +11,5 @@
     <div class="small text-muted"><i class="bi bi-telephone-outbound me-1"></i>{{ $followUp->contact_mode->label() }} · {{ $followUp->contacted_at->format('d-m h:i A') }}</div>
 @endif
 @if ($followUp->status === \App\Enums\FollowUpStatus::Completed && $followUp->relationLoaded('appointment') && $followUp->appointment)
-    <div class="small text-muted"><a href="{{ route('appointments.show', $followUp->appointment) }}"><i class="bi bi-calendar-check me-1"></i>Booked {{ format_date($followUp->appointment->appointment_date) }}</a></div>
+    <div class="small text-muted"><a href="{{ route('appointments.show', $followUp->appointment) }}"><i class="bi bi-calendar-check me-1"></i>{{ __('Booked :v1', ['v1' => format_date($followUp->appointment->appointment_date)]) }}</a></div>
 @endif

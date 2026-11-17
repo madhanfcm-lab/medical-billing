@@ -7,7 +7,7 @@ use App\Models\OrganizationPayment;
 use App\Models\SubscriptionOrder;
 use App\Services\OnlineSubscriptionService;
 use App\Services\RazorpayGateway;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\Locales;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -80,7 +80,7 @@ class SubscriptionController extends Controller
         $data = ['payment' => $payment, 'pdf' => $pdf, 'pdfUrl' => route('subscription.invoice.pdf', $payment)];
 
         return $pdf
-            ? Pdf::loadView('subscription.invoice', $data)->setPaper('a4')->download($payment->invoice_number.'.pdf')
+            ? Locales::pdfView('subscription.invoice', $data)->setPaper('a4')->download($payment->invoice_number.'.pdf')
             : view('subscription.invoice', $data);
     }
 

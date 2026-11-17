@@ -40,7 +40,7 @@
             panelTooth.hidden = false;
             document.getElementById('dentalToothName').textContent = t.name;
             const badge = document.getElementById('dentalToothCondition');
-            badge.textContent = t.condition_label || 'Nothing recorded';
+            badge.textContent = t.condition_label || window.t('Nothing recorded');
             badge.className = 'badge ' + (t.condition_label ? 'bg-primary' : 'bg-secondary');
             const f = document.getElementById('dentalFindingTooth');
             if (f) f.value = tooth;
@@ -49,7 +49,7 @@
 
             const tr = document.getElementById('dentalTreatments');
             tr.replaceChildren();
-            if (!t.treatments.length) tr.append(el('div', 'text-muted', 'No treatment planned or done on this tooth.'));
+            if (!t.treatments.length) tr.append(el('div', 'text-muted', window.t('No treatment planned or done on this tooth.')));
             t.treatments.forEach(x => {
                 const row = el('div', 'dental-treat-item');
                 const a = el('a', 'fw-semibold', x.description);
@@ -62,7 +62,7 @@
 
             const hist = document.getElementById('dentalHistory');
             hist.replaceChildren();
-            if (!t.history.length) hist.append(el('li', 'text-muted', 'No findings recorded yet.'));
+            if (!t.history.length) hist.append(el('li', 'text-muted', window.t('No findings recorded yet.')));
             t.history.forEach(h => {
                 const li = el('li', 'dental-hist-item' + (h.voided ? ' is-voided' : ''));
                 const main = el('div', 'dental-hist-main');
@@ -72,7 +72,7 @@
                 if (h.by) li.append(el('div', 'text-muted', 'by ' + h.by));
                 if (h.voided) li.append(el('div', 'text-danger', 'Voided: ' + (h.void_reason || '')));
                 else if (document.getElementById('dentalVoidModal')) {
-                    const b = el('button', 'btn btn-link btn-sm p-0 text-danger', 'Void this entry');
+                    const b = el('button', 'btn btn-link btn-sm p-0 text-danger', window.t('Void this entry'));
                     b.type = 'button';
                     b.addEventListener('click', () => {
                         document.getElementById('dentalVoidForm').action = root.dataset.voidUrl.replace('__ID__', h.id);
@@ -183,7 +183,7 @@
             const renumber = () => {
                 const all = rows.querySelectorAll('.dental-row');
                 all.forEach((r, i) => {
-                    r.querySelector('.dental-row-no').textContent = 'Procedure ' + (i + 1);
+                    r.querySelector('.dental-row-no').textContent = window.t('Procedure') + ' ' + (i + 1);
                     r.querySelector('.dental-row-remove').hidden = all.length === 1;
                 });
             };

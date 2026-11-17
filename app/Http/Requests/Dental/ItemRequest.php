@@ -22,9 +22,9 @@ class ItemRequest extends DentalRequest
     public function messages(): array
     {
         return parent::messages() + [
-            'service_id.required' => 'Choose a service (it carries the price and tax used for billing).',
-            'estimated_price.required' => 'Enter the price.',
-            'estimated_price.decimal' => 'A price can have at most 2 decimal places.',
+            'service_id.required' => __('Choose a service (it carries the price and tax used for billing).'),
+            'estimated_price.required' => __('Enter the price.'),
+            'estimated_price.decimal' => __('A price can have at most 2 decimal places.'),
         ];
     }
 }

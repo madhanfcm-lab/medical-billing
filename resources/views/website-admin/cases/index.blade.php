@@ -1,18 +1,18 @@
 @extends('layouts.app')
-@section('title', 'Smiles (before and after)')
-@section('subtitle', 'Shown as a slider on the home page, only with the patient\'s written consent.')
-@section('breadcrumbs')<li class="breadcrumb-item"><a href="{{ route('website.content') }}">Website</a></li><li class="breadcrumb-item active">Smiles</li>@endsection
-@section('actions')<a href="{{ route('website.cases.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add a smile</a>@endsection
+@section('title', __('Smiles (before and after)'))
+@section('subtitle', __('Shown as a slider on the home page, only with the patient\'s written consent.'))
+@section('breadcrumbs')<li class="breadcrumb-item"><a href="{{ route('website.content') }}">{{ __('Website') }}</a></li><li class="breadcrumb-item active">{{ __('Smiles') }}</li>@endsection
+@section('actions')<a href="{{ route('website.cases.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>{{ __('Add a smile') }}</a>@endsection
 
 @section('content')
 @include('website-admin._tabs')
 @if ($cases->isEmpty())
-    <div class="card"><div class="card-body text-center py-5"><i class="bi bi-emoji-smile fs-1 text-muted"></i><h5 class="mt-2">No smiles yet</h5>
-        <p class="text-muted mb-3">Add two or three real before-and-after photos (with the patient's written consent). Until you do, the home page shows no before/after section.</p>
-        <a href="{{ route('website.cases.create') }}" class="btn btn-primary">Add the first one</a></div></div>
+    <div class="card"><div class="card-body text-center py-5"><i class="bi bi-emoji-smile fs-1 text-muted"></i><h5 class="mt-2">{{ __('No smiles yet') }}</h5>
+        <p class="text-muted mb-3">{!! __('Add two or three real before-and-after photos (with the patient\'s written consent). Until you do, the home page shows no before/after section.') !!}</p>
+        <a href="{{ route('website.cases.create') }}" class="btn btn-primary">{{ __('Add the first one') }}</a></div></div>
 @else
     <div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
-        <thead><tr><th>Smile</th><th>Photos</th><th>Status</th><th class="text-end">Actions</th></tr></thead><tbody>
+        <thead><tr><th>{{ __('Smile') }}</th><th>{{ __('Photos') }}</th><th>{{ __('Status') }}</th><th class="text-end">{{ __('Actions') }}</th></tr></thead><tbody>
         @foreach ($cases as $c)
             <tr><td><a href="{{ route('website.cases.edit', $c) }}" class="fw-semibold">{{ $c->title }}</a><div class="small text-muted">{{ $c->treatment }}</div></td>
                 <td><img src="{{ \App\Support\SiteImages::url($c->before_path) }}" alt="" style="height:44px;border-radius:6px"> <img src="{{ \App\Support\SiteImages::url($c->after_path) }}" alt="" style="height:44px;border-radius:6px"></td>

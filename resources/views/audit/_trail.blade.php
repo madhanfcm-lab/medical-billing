@@ -1,8 +1,8 @@
 {{-- Audit trail for one record (admin only). Pass $logs: the record's activities with user loaded. --}}
 <div class="card mt-3">
-    <div class="card-header"><i class="bi bi-shield-check me-1"></i>Audit trail</div>
+    <div class="card-header"><i class="bi bi-shield-check me-1"></i>{{ __('Audit trail') }}</div>
     @if ($logs->isEmpty())
-        <div class="card-body small text-muted">No recorded changes.</div>
+        <div class="card-body small text-muted">{{ __('No recorded changes.') }}</div>
     @else
         <div class="list-group list-group-flush">
             @foreach ($logs as $log)

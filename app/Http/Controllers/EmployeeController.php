@@ -53,7 +53,7 @@ class EmployeeController extends Controller
     {
         $employee = Employee::create($request->validated());
 
-        return redirect()->route('employees.show', $employee)->with('success', 'Employee added.');
+        return redirect()->route('employees.show', $employee)->with('success', __('Employee added.'));
     }
 
     public function show(Request $request, Employee $employee, AttendanceService $attendance): View
@@ -81,14 +81,14 @@ class EmployeeController extends Controller
     {
         $employee->update($request->validated());
 
-        return redirect()->route('employees.show', $employee)->with('success', 'Employee updated.');
+        return redirect()->route('employees.show', $employee)->with('success', __('Employee updated.'));
     }
 
     public function destroy(Employee $employee): RedirectResponse
     {
         $employee->delete();   // soft delete: attendance and salary history keep pointing at them
 
-        return redirect()->route('employees.index')->with('success', 'Employee removed. Their history is kept.');
+        return redirect()->route('employees.index')->with('success', __('Employee removed. Their history is kept.'));
     }
 
     /** One click: put every login that is not on the staff list yet on it. */

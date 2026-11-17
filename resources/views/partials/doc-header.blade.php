@@ -16,10 +16,10 @@
         @if ($showBranch)<div class="muted"><strong>{{ $branch->name }}</strong></div>@endif
         @if ($address)<div class="muted">{!! nl2br(e($address)) !!}</div>@endif
         <div class="muted">
-            @if ($phone)Phone: {{ $phone }} @endif
+            @if ($phone){{ __('Phone: :v1', ['v1' => $phone]) }} @endif
             @if ($email) · {{ $email }} @endif
         </div>
-        @if (setting('hospital_gstin'))<div class="muted">GSTIN: {{ setting('hospital_gstin') }}</div>@endif
+        @if (setting('hospital_gstin'))<div class="muted">{{ __('GSTIN: :v1', ['v1' => setting('hospital_gstin')]) }}</div>@endif
     </td>
     <td style="width:40%" class="title">{{ $docTitle }}<div style="font-size:11px; color:#1d2b36; letter-spacing:0; font-weight:normal">{{ $docMeta }}</div></td>
 </tr></table>

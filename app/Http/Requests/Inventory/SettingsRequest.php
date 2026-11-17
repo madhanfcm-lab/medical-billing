@@ -23,6 +23,6 @@ class SettingsRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['expiry_days.required' => 'Enter how many days ahead to warn about expiry.', 'expiry_days.max' => 'Choose between 1 and 365 days.'];
+        return ['expiry_days.required' => __('Enter how many days ahead to warn about expiry.'), 'expiry_days.max' => 'Choose between 1 and 365 days.'];
     }
 }

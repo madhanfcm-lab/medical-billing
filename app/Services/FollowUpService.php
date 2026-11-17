@@ -7,6 +7,7 @@ use App\Enums\FollowUpStatus;
 use App\Models\Appointment;
 use App\Models\FollowUp;
 use App\Models\Visit;
+use App\Support\Locales;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -26,7 +27,7 @@ class FollowUpService
     {
         return $this->transition($followUp, function (FollowUp $f) use ($mode, $note) {
             $f->forceFill(['contact_mode' => $mode, 'contacted_at' => now(), 'contacted_by' => auth()->id(), 'contact_note' => $note]);
-            $line = now()->format('d-m-Y H:i').' · '.$mode->label().' · '.(auth()->user()?->name ?? 'System').(filled($note) ? ': '.trim($note) : '');
+            $line = now()->format('d-m-Y H:i').' · '.Locales::inEnglish(fn () => $mode->label()).' · '.(auth()->user()?->name ?? 'System').(filled($note) ? ': '.trim($note) : '');
             $f->notes = trim(($f->notes ?? '')."\n".$line);
         });
     }

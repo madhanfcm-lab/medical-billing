@@ -20,7 +20,7 @@ class DentalAttachmentController extends Controller
     {
         $this->files->store($patient, $request->safe()->except('file'), $request->file('file'));
 
-        return redirect()->to(route('dental.show', $patient).'#files')->with('success', 'Saved to the patient\'s dental file.');
+        return redirect()->to(route('dental.show', $patient).'#files')->with('success', __('Saved to the patient\'s dental file.'));
     }
 
     public function show(Request $request, Patient $patient, DentalAttachment $attachment): StreamedResponse
@@ -38,6 +38,6 @@ class DentalAttachmentController extends Controller
         abort_unless($attachment->patient_id === $patient->id, 404);
         $this->files->archive($attachment);
 
-        return redirect()->to(route('dental.show', $patient).'#files')->with('success', 'Archived. The file is kept on record.');
+        return redirect()->to(route('dental.show', $patient).'#files')->with('success', __('Archived. The file is kept on record.'));
     }
 }

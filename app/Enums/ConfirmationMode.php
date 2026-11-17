@@ -12,10 +12,10 @@ enum ConfirmationMode: string
     public function label(): string
     {
         return match ($this) {
-            self::Phone => 'Phone call',
-            self::WhatsApp => 'WhatsApp',
-            self::Sms => 'SMS',
-            self::InPerson => 'In person',
+            self::Phone => __('Phone call'),
+            self::WhatsApp => __('WhatsApp'),
+            self::Sms => __('SMS'),
+            self::InPerson => __('In person'),
         };
     }
 }

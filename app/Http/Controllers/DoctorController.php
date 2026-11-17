@@ -43,7 +43,7 @@ class DoctorController extends Controller
     {
         Doctor::create($this->data($request));
 
-        return redirect()->route('doctors.index')->with('success', 'Doctor added.');
+        return redirect()->route('doctors.index')->with('success', __('Doctor added.'));
     }
 
     public function edit(Doctor $doctor): View
@@ -55,14 +55,14 @@ class DoctorController extends Controller
     {
         $doctor->update($this->data($request, $doctor));
 
-        return redirect()->route('doctors.index')->with('success', 'Doctor updated.');
+        return redirect()->route('doctors.index')->with('success', __('Doctor updated.'));
     }
 
     public function destroy(Doctor $doctor): RedirectResponse
     {
         $doctor->delete();
 
-        return redirect()->route('doctors.index')->with('success', 'Doctor deleted.');
+        return redirect()->route('doctors.index')->with('success', __('Doctor deleted.'));
     }
 
     /** The validated fields, with the photo uploaded (and the old one removed) when asked. @return array<string, mixed> */

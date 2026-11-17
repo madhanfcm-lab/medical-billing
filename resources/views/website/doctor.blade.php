@@ -12,12 +12,12 @@
     <div>
         <h2 style="font-size:clamp(1.7rem,3vw,2.3rem)">{{ $d->name }}</h2>
         @if ($d->specialization)<div class="role">{{ $d->specialization }}</div>@endif
-        @if ($d->qualifications)<p style="margin-top:6px;color:var(--muted)"><strong style="color:var(--ink)">Qualifications:</strong> {{ $d->qualifications }}</p>@endif
-        @if ($d->experience_years)<p style="color:var(--muted)"><strong style="color:var(--ink)">Experience:</strong> {{ $d->experience_years }} {{ \Illuminate\Support\Str::plural('year', $d->experience_years) }}</p>@endif
+        @if ($d->qualifications)<p style="margin-top:6px;color:var(--muted)"><strong style="color:var(--ink)">{{ __('Qualifications:') }}</strong> {{ $d->qualifications }}</p>@endif
+        @if ($d->experience_years)<p style="color:var(--muted)"><strong style="color:var(--ink)">{{ __('Experience:') }}</strong> {{ $d->experience_years }} {{ \Illuminate\Support\Str::plural('year', $d->experience_years) }}</p>@endif
         @if ($d->bio)<div class="prose" style="margin-top:20px">@foreach (preg_split('/\R{2,}/', trim($d->bio)) as $p)<p>{{ $p }}</p>@endforeach</div>@endif
-        <div class="actions"><a class="btn btn-gold" href="{{ route('site.contact') }}#enquiry"><i class="bi bi-calendar2-check-fill"></i>Request an appointment</a>@if ($phone)<a class="btn btn-line" href="tel:+{{ $phoneDigits }}"><i class="bi bi-telephone-fill"></i>{{ $phone }}</a>@endif</div>
+        <div class="actions"><a class="btn btn-gold" href="{{ route('site.contact') }}#enquiry"><i class="bi bi-calendar2-check-fill"></i>{{ __('Request an appointment') }}</a>@if ($phone)<a class="btn btn-line" href="tel:+{{ $phoneDigits }}"><i class="bi bi-telephone-fill"></i>{{ $phone }}</a>@endif</div>
     </div>
 </div></section>
-@if ($others->isNotEmpty())<section class="section ivory"><div class="wrap"><div class="head"><h2>Our other dentists</h2></div><div class="team few">@foreach ($others as $i => $o)@include('website.partials.doctor-card', ['d' => $o, 'i' => $i])@endforeach</div></div></section>@endif
+@if ($others->isNotEmpty())<section class="section ivory"><div class="wrap"><div class="head"><h2>{{ __('Our other dentists') }}</h2></div><div class="team few">@foreach ($others as $i => $o)@include('website.partials.doctor-card', ['d' => $o, 'i' => $i])@endforeach</div></div></section>@endif
 @include('website.partials.enquiry-section')
 @endsection

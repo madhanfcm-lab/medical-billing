@@ -28,10 +28,10 @@ class RecordPaymentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'amount.required' => 'Enter the amount received.',
-            'paid_on.before_or_equal' => 'The payment date cannot be in the future.',
-            'months.required' => 'How many months does this payment cover?',
-            'mode.required' => 'Choose how they paid.',
+            'amount.required' => __('Enter the amount received.'),
+            'paid_on.before_or_equal' => __('The payment date cannot be in the future.'),
+            'months.required' => __('How many months does this payment cover?'),
+            'mode.required' => __('Choose how they paid.'),
         ];
     }
 }

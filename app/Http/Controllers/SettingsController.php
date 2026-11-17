@@ -48,6 +48,6 @@ class SettingsController extends Controller
 
         Setting::setMany($data);
 
-        return back()->with('success', 'Settings saved.');
+        return back()->with('success', __('Settings saved.'));
     }
 }

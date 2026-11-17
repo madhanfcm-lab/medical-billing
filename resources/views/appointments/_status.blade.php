@@ -1,6 +1,6 @@
 @php $s = $appointment->status; @endphp
 @if ($appointment->isOverdue())
-    <span class="badge badge-unpaid">Not attended</span>
+    <span class="badge badge-unpaid">{{ __('Not attended') }}</span>
 @else
     <span class="badge {{ $s->badge() }}">{{ $s->label() }}</span>
 @endif

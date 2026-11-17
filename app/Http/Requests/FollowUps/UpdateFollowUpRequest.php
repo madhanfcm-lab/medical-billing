@@ -36,6 +36,6 @@ class UpdateFollowUpRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['doctor_id.required' => 'Please select a doctor.', 'follow_up_date.after_or_equal' => 'Follow-up date must be today or later.', 'reason.required' => 'Please say what the follow-up is for.'];
+        return ['doctor_id.required' => __('Please select a doctor.'), 'follow_up_date.after_or_equal' => __('Follow-up date must be today or later.'), 'reason.required' => 'Please say what the follow-up is for.'];
     }
 }

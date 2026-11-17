@@ -33,8 +33,8 @@ class SupplierRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Please enter the supplier name.', 'name.unique' => 'A supplier with this name already exists.',
-            'phone.regex' => 'Enter a valid phone number.', 'gstin.regex' => 'A GSTIN has 15 letters and numbers.',
+            'name.required' => __('Please enter the supplier name.'), 'name.unique' => __('A supplier with this name already exists.'),
+            'phone.regex' => __('Enter a valid phone number.'), 'gstin.regex' => __('A GSTIN has 15 letters and numbers.'),
         ];
     }
 }

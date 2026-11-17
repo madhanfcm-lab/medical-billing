@@ -47,7 +47,7 @@ class SaveAttendanceRequest extends FormRequest
             $allowed = $service->sheet($date)->pluck('id')->all();
             foreach (array_keys($this->input('attendance')) as $id) {
                 if (! in_array((int) $id, $allowed, true)) {
-                    $v->errors()->add('attendance', 'One of the employees is not on the sheet for this date (inactive, or not yet joined).');
+                    $v->errors()->add('attendance', __('One of the employees is not on the sheet for this date (inactive, or not yet joined).'));
 
                     return;
                 }
@@ -58,10 +58,10 @@ class SaveAttendanceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'date.required' => 'Choose a date.',
-            'date.before_or_equal' => 'Attendance cannot be marked for a future date.',
-            'attendance.required' => 'There is no attendance to save.',
-            'attendance.*.status.enum' => 'Choose Present, Absent, Half Day or Leave.',
+            'date.required' => __('Choose a date.'),
+            'date.before_or_equal' => __('Attendance cannot be marked for a future date.'),
+            'attendance.required' => __('There is no attendance to save.'),
+            'attendance.*.status.enum' => __('Choose Present, Absent, Half Day or Leave.'),
         ];
     }
 }

@@ -4,7 +4,7 @@
     $account = auth('patient')->user();
 @endphp
 <!DOCTYPE html>
-<html lang="en" {!! app(\App\Services\ThemeService::class)->htmlAttributeString() !!}>
+<html lang="{{ app()->getLocale() }}" {!! app(\App\Services\ThemeService::class)->htmlAttributeString() !!}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,23 +17,25 @@
     @include('website.partials.theme-head')
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}" rel="stylesheet">
+    @include('partials.i18n-head')
     @include('website.partials.theme-style')
 </head>
 <body class="portal">
     @if (session('portal_viewer'))
-        <div class="viewas"><div class="wrap"><span><i class="bi bi-eye-fill"></i> Staff view: you are seeing this exactly as <strong>{{ $account->patient->name }}</strong> sees it.</span>
-            <form method="POST" action="{{ route('portal.exit-view') }}">@csrf<button class="btn btn-light btn-sm">Back to the patient page</button></form></div></div>
+        <div class="viewas"><div class="wrap"><span><i class="bi bi-eye-fill"></i> {{ __('Staff view: you are seeing this exactly as') }} <strong>{{ $account->patient->name }}</strong> {{ __('sees it.') }}</span>
+            <form method="POST" action="{{ route('portal.exit-view') }}">@csrf<button class="btn btn-light btn-sm">{{ __('Back to the patient page') }}</button></form></div></div>
     @endif
     <header class="header"><div class="wrap">
         <a href="{{ route('home') }}" class="brand" aria-label="{{ $clinic }}">@include('website.partials.logo')</a>
+        @include('partials.locale-switcher-site')
         @if ($account)
-            <nav class="portal-nav" aria-label="Portal">
-                <a href="{{ route('portal.home') }}" @if (request()->routeIs('portal.home')) aria-current="page" @endif>Overview</a>
-                <a href="{{ route('portal.visits') }}" @if (request()->routeIs('portal.visit*')) aria-current="page" @endif>Visits &amp; treatment</a>
-                <a href="{{ route('portal.bills') }}" @if (request()->routeIs('portal.bill*')) aria-current="page" @endif>Bills &amp; payments</a>
-                @unless (session('portal_viewer'))<a href="{{ route('portal.password') }}" @if (request()->routeIs('portal.password*')) aria-current="page" @endif>Password</a>@endunless
+            <nav class="portal-nav" aria-label="{{ __('Portal') }}">
+                <a href="{{ route('portal.home') }}" @if (request()->routeIs('portal.home')) aria-current="page" @endif>{{ __('Overview') }}</a>
+                <a href="{{ route('portal.visits') }}" @if (request()->routeIs('portal.visit*')) aria-current="page" @endif>{{ __('Visits & treatment') }}</a>
+                <a href="{{ route('portal.bills') }}" @if (request()->routeIs('portal.bill*')) aria-current="page" @endif>{{ __('Bills & payments') }}</a>
+                @unless (session('portal_viewer'))<a href="{{ route('portal.password') }}" @if (request()->routeIs('portal.password*')) aria-current="page" @endif>{{ __('Password') }}</a>@endunless
             </nav>
-            @unless (session('portal_viewer'))<form method="POST" action="{{ route('portal.logout') }}">@csrf<button class="btn btn-line btn-sm"><i class="bi bi-box-arrow-right"></i>Sign out</button></form>@endunless
+            @unless (session('portal_viewer'))<form method="POST" action="{{ route('portal.logout') }}">@csrf<button class="btn btn-line btn-sm"><i class="bi bi-box-arrow-right"></i>{{ __('Sign out') }}</button></form>@endunless
         @endif
     </div></header>
     <main class="portal-main"><div class="wrap">
@@ -41,6 +43,6 @@
         @if (session('info'))<div class="flash-box" role="status"><i class="bi bi-info-circle-fill"></i>{{ session('info') }}</div>@endif
         @yield('content')
     </div></main>
-    <footer class="portal-foot"><div class="wrap">&copy; {{ date('Y') }} {{ $clinic }}. Your records are private to you. If anything looks wrong, please call the clinic{{ $site->phone() ? ' on '.$site->phone() : '' }}.</div></footer>
+    <footer class="portal-foot"><div class="wrap">&copy; {{ date('Y') }} {{ $clinic }}. {{ __('Your records are private to you. If anything looks wrong, please call the clinic') }}{{ $site->phone() ? ' '.__('on').' '.$site->phone() : '' }}.</div></footer>
 </body>
 </html>

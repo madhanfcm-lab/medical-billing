@@ -62,7 +62,7 @@ class SubscriptionService
             $org = Organization::query()->whereKey($payment->organization_id)->lockForUpdate()->firstOrFail();
 
             if ((int) $org->payments()->reorder()->max('id') !== $payment->id) {
-                throw ValidationException::withMessages(['payment' => 'Only the most recent payment can be undone.']);
+                throw ValidationException::withMessages(['payment' => __('Only the most recent payment can be undone.')]);
             }
 
             $org->update(['paid_until' => $payment->previous_paid_until?->toDateString()]);

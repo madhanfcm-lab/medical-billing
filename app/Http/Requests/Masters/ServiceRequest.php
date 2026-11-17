@@ -42,13 +42,13 @@ class ServiceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Please enter the service / treatment name.',
-            'name.unique' => 'This service already exists in the selected category.',
-            'category.required' => 'Please choose a category.',
-            'default_price.required' => 'Please enter the default price.',
-            'default_price.decimal' => 'Price can have at most 2 decimal places.',
-            'hsn_sac.regex' => 'HSN/SAC must be 4, 6 or 8 digits.',
-            'gst_percent.max' => 'GST cannot be more than 100%.',
+            'name.required' => __('Please enter the service / treatment name.'),
+            'name.unique' => __('This service already exists in the selected category.'),
+            'category.required' => __('Please choose a category.'),
+            'default_price.required' => __('Please enter the default price.'),
+            'default_price.decimal' => __('Price can have at most 2 decimal places.'),
+            'hsn_sac.regex' => __('HSN/SAC must be 4, 6 or 8 digits.'),
+            'gst_percent.max' => __('GST cannot be more than 100%.'),
         ];
     }
 }

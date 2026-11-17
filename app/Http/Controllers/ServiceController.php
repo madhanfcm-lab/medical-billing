@@ -52,7 +52,7 @@ class ServiceController extends Controller
     {
         Service::create($request->validated());
 
-        return redirect()->route('services.index')->with('success', 'Service added.');
+        return redirect()->route('services.index')->with('success', __('Service added.'));
     }
 
     public function edit(Service $service): View
@@ -64,13 +64,13 @@ class ServiceController extends Controller
     {
         $service->update($request->validated());
 
-        return redirect()->route('services.index')->with('success', 'Service updated.');
+        return redirect()->route('services.index')->with('success', __('Service updated.'));
     }
 
     public function destroy(Service $service): RedirectResponse
     {
         $service->delete();
 
-        return redirect()->route('services.index')->with('success', 'Service deleted.');
+        return redirect()->route('services.index')->with('success', __('Service deleted.'));
     }
 }

@@ -50,7 +50,7 @@ class DoctorScheduleController extends Controller
     {
         $this->schedules->addTimeOff($doctor, $request->timeOff(), $request->user()->id);
 
-        return redirect()->route('doctors.schedule', ['doctor' => $doctor, 'branch' => $request->input('current_branch')])->with('success', 'Time off saved. New bookings in that period are now refused.');
+        return redirect()->route('doctors.schedule', ['doctor' => $doctor, 'branch' => $request->input('current_branch')])->with('success', __('Time off saved. New bookings in that period are now refused.'));
     }
 
     public function destroyTimeOff(Request $request, DoctorTimeOff $timeOff): RedirectResponse
@@ -58,6 +58,6 @@ class DoctorScheduleController extends Controller
         $doctor = $timeOff->doctor_id;
         $this->schedules->removeTimeOff($timeOff);
 
-        return redirect()->route('doctors.schedule', ['doctor' => $doctor])->with('success', 'Time off removed.');
+        return redirect()->route('doctors.schedule', ['doctor' => $doctor])->with('success', __('Time off removed.'));
     }
 }

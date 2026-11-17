@@ -62,7 +62,7 @@ class StoreEmiPlanRequest extends FormRequest
             if (to_paise($this->input('down_payment')) > 0) {
                 $mode = PaymentMode::tryFrom((string) $this->input('pay_mode'));
                 if (! $mode) {
-                    $v->errors()->add('pay_mode', 'Select a payment mode for the down payment.');
+                    $v->errors()->add('pay_mode', __('Select a payment mode for the down payment.'));
                 } elseif ($mode->requiresReference() && blank($this->input('pay_reference'))) {
                     $v->errors()->add('pay_reference', 'Reference number is required for '.$mode->label().' payments.');
                 }
@@ -71,9 +71,9 @@ class StoreEmiPlanRequest extends FormRequest
             if ($this->filled('invoice_id')) {
                 $invoice = Invoice::find($this->input('invoice_id'));
                 if ($invoice->isCancelled()) {
-                    $v->errors()->add('invoice_id', 'A cancelled invoice cannot be put on an EMI plan.');
+                    $v->errors()->add('invoice_id', __('A cancelled invoice cannot be put on an EMI plan.'));
                 } elseif ($invoice->hasOpenEmiPlan()) {
-                    $v->errors()->add('invoice_id', 'This invoice already has an open EMI plan.');
+                    $v->errors()->add('invoice_id', __('This invoice already has an open EMI plan.'));
                 } elseif (to_paise($this->input('total_amount')) > to_paise($invoice->balance_amount)) {
                     $v->errors()->add('total_amount', 'The plan total cannot exceed the invoice balance of '.money($invoice->balance_amount).'.');
                 }
@@ -84,15 +84,15 @@ class StoreEmiPlanRequest extends FormRequest
     public function messages(): array
     {
         return $this->scheduleMessages() + [
-            'patient_id.required' => 'Please select a patient.',
-            'visit_id.exists' => 'The selected visit does not belong to this patient.',
-            'invoice_id.exists' => 'The selected invoice does not belong to this patient.',
-            'treatment_name.required' => 'Enter the treatment name.',
-            'total_amount.required' => 'Enter the total amount.',
-            'total_amount.min' => 'Total amount must be at least ₹0.01.',
-            'total_amount.decimal' => 'Total amount can have at most 2 decimal places.',
-            'down_payment.lt' => 'Down payment must be less than the total amount.',
-            'down_payment.decimal' => 'Down payment can have at most 2 decimal places.',
+            'patient_id.required' => __('Please select a patient.'),
+            'visit_id.exists' => __('The selected visit does not belong to this patient.'),
+            'invoice_id.exists' => __('The selected invoice does not belong to this patient.'),
+            'treatment_name.required' => __('Enter the treatment name.'),
+            'total_amount.required' => __('Enter the total amount.'),
+            'total_amount.min' => __('Total amount must be at least ₹0.01.'),
+            'total_amount.decimal' => __('Total amount can have at most 2 decimal places.'),
+            'down_payment.lt' => __('Down payment must be less than the total amount.'),
+            'down_payment.decimal' => __('Down payment can have at most 2 decimal places.'),
         ];
     }
 }

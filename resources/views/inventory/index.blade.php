@@ -1,10 +1,10 @@
 @extends('layouts.app')
-@section('title', 'Stock overview')
-@section('breadcrumbs')<li class="breadcrumb-item">Inventory</li><li class="breadcrumb-item active">Overview</li>@endsection
+@section('title', __('Stock overview'))
+@section('breadcrumbs')<li class="breadcrumb-item">{{ __('Inventory') }}</li><li class="breadcrumb-item active">{{ __('Overview') }}</li>@endsection
 @section('actions')
     @can('inventory.manage')
-        <a href="{{ route('inventory.usage.create') }}" class="btn btn-outline-primary"><i class="bi bi-dash-circle me-1"></i>Record usage</a>
-        <a href="{{ route('inventory.purchases.create') }}" class="btn btn-primary"><i class="bi bi-cart-plus me-1"></i>New purchase</a>
+        <a href="{{ route('inventory.usage.create') }}" class="btn btn-outline-primary"><i class="bi bi-dash-circle me-1"></i>{{ __('Record usage') }}</a>
+        <a href="{{ route('inventory.purchases.create') }}" class="btn btn-primary"><i class="bi bi-cart-plus me-1"></i>{{ __('New purchase') }}</a>
     @endcan
 @endsection
 
@@ -26,12 +26,12 @@
 
 <div class="row g-3">
     <div class="col-lg-6"><div class="card h-100">
-        <div class="card-header d-flex justify-content-between"><span>Running low</span><a href="{{ route('inventory.alerts') }}" class="small">See all</a></div>
+        <div class="card-header d-flex justify-content-between"><span>{{ __('Running low') }}</span><a href="{{ route('inventory.alerts') }}" class="small">{{ __('See all') }}</a></div>
         @if ($low->isEmpty())
-            <div class="card-body">@include('partials.empty', ['icon' => 'bi-check-circle', 'text' => 'Nothing is below its minimum level.'])</div>
+            <div class="card-body">@include('partials.empty', ['icon' => 'bi-check-circle', 'text' => __('Nothing is below its minimum level.')])</div>
         @else
             <div class="table-responsive"><table class="table table-sm align-middle mb-0">
-                <thead class="table-light"><tr><th>Item</th>@if ($multi)<th>Branch</th>@endif<th class="text-end">In stock</th><th class="text-end">Minimum</th></tr></thead>
+                <thead class="table-light"><tr><th>{{ __('Item') }}</th>@if ($multi)<th>{{ __('Branch') }}</th>@endif<th class="text-end">{{ __('In stock') }}</th><th class="text-end">{{ __('Minimum') }}</th></tr></thead>
                 <tbody>@foreach ($low as $r)
                     <tr><td><a href="{{ route('inventory.items.show', $r->item) }}">{{ $r->item->name }}</a></td>@if ($multi)<td>{{ $r->branch->name }}</td>@endif
                         <td class="text-end text-danger fw-semibold">{{ \App\Support\InventoryQty::show($r->quantity) }} {{ $r->item->unit }}</td>
@@ -40,12 +40,12 @@
         @endif
     </div></div>
     <div class="col-lg-6"><div class="card h-100">
-        <div class="card-header d-flex justify-content-between"><span>Expired and expiring</span><a href="{{ route('inventory.alerts') }}" class="small">See all</a></div>
+        <div class="card-header d-flex justify-content-between"><span>{{ __('Expired and expiring') }}</span><a href="{{ route('inventory.alerts') }}" class="small">{{ __('See all') }}</a></div>
         @if ($expiring->isEmpty())
-            <div class="card-body">@include('partials.empty', ['icon' => 'bi-check-circle', 'text' => 'No lots are expired or close to expiry.'])</div>
+            <div class="card-body">@include('partials.empty', ['icon' => 'bi-check-circle', 'text' => __('No lots are expired or close to expiry.')])</div>
         @else
             <div class="table-responsive"><table class="table table-sm align-middle mb-0">
-                <thead class="table-light"><tr><th>Item</th><th>Batch</th>@if ($multi)<th>Branch</th>@endif<th>Expiry</th><th class="text-end">Qty</th></tr></thead>
+                <thead class="table-light"><tr><th>{{ __('Item') }}</th><th>{{ __('Batch') }}</th>@if ($multi)<th>{{ __('Branch') }}</th>@endif<th>{{ __('Expiry') }}</th><th class="text-end">{{ __('Qty') }}</th></tr></thead>
                 <tbody>@foreach ($expiring as $b)
                     <tr><td><a href="{{ route('inventory.items.show', $b->item_id) }}">{{ $b->item->name }}</a></td><td>{{ $b->batch_no ?? '—' }}</td>@if ($multi)<td>{{ $b->branch->name }}</td>@endif
                         <td class="{{ $b->isExpired() ? 'inventory-expired' : 'inventory-soon' }}">{{ format_date($b->expiry_date) }}</td>
@@ -54,12 +54,12 @@
         @endif
     </div></div>
     <div class="col-12"><div class="card">
-        <div class="card-header d-flex justify-content-between"><span>Latest movements</span><a href="{{ route('inventory.movements.index') }}" class="small">Full history</a></div>
+        <div class="card-header d-flex justify-content-between"><span>{{ __('Latest movements') }}</span><a href="{{ route('inventory.movements.index') }}" class="small">{{ __('Full history') }}</a></div>
         @if ($recent->isEmpty())
-            <div class="card-body">@include('partials.empty', ['icon' => 'bi-journal-text', 'text' => 'No stock has moved yet. Add items, then record a purchase to start.'])</div>
+            <div class="card-body">@include('partials.empty', ['icon' => 'bi-journal-text', 'text' => __('No stock has moved yet. Add items, then record a purchase to start.')])</div>
         @else
             <div class="table-responsive"><table class="table table-sm align-middle mb-0">
-                <thead class="table-light"><tr><th>Date</th><th>Item</th><th>What</th><th class="text-end">Quantity</th>@if ($multi)<th>Branch</th>@endif<th>By</th></tr></thead>
+                <thead class="table-light"><tr><th>{{ __('Date') }}</th><th>{{ __('Item') }}</th><th>{{ __('What') }}</th><th class="text-end">{{ __('Quantity') }}</th>@if ($multi)<th>{{ __('Branch') }}</th>@endif<th>{{ __('By') }}</th></tr></thead>
                 <tbody>@foreach ($recent as $m)
                     <tr><td>{{ format_date($m->occurred_on) }}</td><td>{{ $m->item->name }}</td><td><span class="badge {{ $m->type->badge() }}">{{ $m->type->label() }}</span></td>
                         <td class="text-end {{ $m->type->direction() > 0 ? 'inventory-ledger-in' : 'inventory-ledger-out' }}">{{ $m->type->direction() > 0 ? '+' : '-' }}{{ \App\Support\InventoryQty::show(abs((float) $m->quantity)) }} {{ $m->item->unit }}</td>

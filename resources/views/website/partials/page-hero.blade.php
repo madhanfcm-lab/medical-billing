@@ -1,6 +1,6 @@
 <section class="page-hero">
     <div class="wrap">
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="{{ route('home') }}">Home</a><i class="bi bi-chevron-right" style="font-size:.7rem"></i>@foreach (($trail ?? []) as $label => $url)<a href="{{ $url }}">{{ $label }}</a><i class="bi bi-chevron-right" style="font-size:.7rem"></i>@endforeach<span aria-current="page">{{ $current }}</span></nav>
+        <nav class="crumbs" aria-label="{{ __('Breadcrumb') }}"><a href="{{ route('home') }}">{{ __('Home') }}</a><i class="bi bi-chevron-right" style="font-size:.7rem"></i>@foreach (($trail ?? []) as $label => $url)<a href="{{ $url }}">{{ $label }}</a><i class="bi bi-chevron-right" style="font-size:.7rem"></i>@endforeach<span aria-current="page">{{ $current }}</span></nav>
         <h1>{!! $heading !!}</h1>
         @if (! empty($lead))<p class="lead">{{ $lead }}</p>@endif
     </div>
