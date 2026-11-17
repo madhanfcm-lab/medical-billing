@@ -1,0 +1,8 @@
+/* Financial analytics dashboard */
+.analytics-heading { font-size: 1rem; font-weight: 600; margin: 0 0 .75rem; color: var(--ink-900); }
+.analytics-canvas { position: relative; height: 280px; }
+.analytics-hint { line-height: 1.3; margin-top: .2rem; }
+.analytics-filters .form-label { font-weight: 500; }
+@media (max-width: 575.98px) {
+    .analytics-canvas { height: 240px; }
+}

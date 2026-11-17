@@ -5,6 +5,7 @@ namespace App\Reports;
 use App\Enums\PaymentMode;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\FinancialMetrics;
 use Illuminate\Database\Eloquent\Builder;
 
 class DailyCollectionReport extends AbstractReport
@@ -38,7 +39,7 @@ class DailyCollectionReport extends AbstractReport
     {
         $base = fn (): Builder => $f->period(Payment::query(), 'payment_date')->when($f->mode, fn ($q) => $q->where('mode', $f->mode));
 
-        $total = $this->sumMoney([$base()->sum('amount')]);
+        $total = from_paise(app(FinancialMetrics::class)->collected($f));   // one owner for the collected total
         $count = $base()->count();
 
         // by mode

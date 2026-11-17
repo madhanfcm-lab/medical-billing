@@ -2,10 +2,10 @@
 
 namespace App\Reports;
 
-use App\Enums\InvoiceStatus;
 use App\Models\Doctor;
 use App\Models\Invoice;
 use App\Models\Visit;
+use App\Services\FinancialMetrics;
 
 class DoctorRevenueReport extends AbstractReport
 {
@@ -36,11 +36,7 @@ class DoctorRevenueReport extends AbstractReport
 
     public function run(ReportFilters $f, ?int $limit = null): ReportResult
     {
-        $inv = $f->period(Invoice::query()->where('status', '!=', InvoiceStatus::Cancelled->value), 'invoice_date')
-            ->when($f->doctorId, fn ($q) => $q->where('doctor_id', $f->doctorId))
-            ->selectRaw('doctor_id, COUNT(*) as n, COALESCE(SUM(discount_amount),0) as disc, COALESCE(SUM(grand_total),0) as billed,
-                COALESCE(SUM(paid_amount),0) as paid, COALESCE(SUM(balance_amount),0) as bal')
-            ->groupBy('doctor_id')->get()->keyBy(fn ($r) => $r->doctor_id ?? 0);
+        $inv = app(FinancialMetrics::class)->invoicesByDoctor($f);   // one owner for the invoice figures
 
         $visits = $f->period(Visit::query(), 'visit_date')
             ->when($f->doctorId, fn ($q) => $q->where('doctor_id', $f->doctorId))
