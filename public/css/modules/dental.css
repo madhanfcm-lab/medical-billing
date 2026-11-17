@@ -1,0 +1,54 @@
+/* Dental module (Phase 2). Every selector starts with .dental- so nothing leaks into other screens. */
+
+.dental-arch { margin-bottom: 1.25rem; }
+.dental-arch-title { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-500); margin: 0 0 .5rem; }
+.dental-scroll { overflow-x: auto; padding-bottom: .25rem; }
+.dental-jaw { display: flex; align-items: flex-end; justify-content: center; gap: 2px; min-width: max-content; margin: 0 auto; }
+.dental-bite { height: 1px; background: var(--line-strong); margin: .35rem 0; min-width: max-content; }
+.dental-midline { align-self: stretch; width: 0; border-left: 2px dashed var(--line-strong); margin: 0 4px; }
+.dental-side-label { align-self: center; font-size: .7rem; font-weight: 600; color: var(--ink-400); width: 14px; text-align: center; }
+
+.dental-tooth {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px;
+    background: transparent; border: 2px solid transparent; border-radius: 10px; padding: 3px 2px 2px; cursor: pointer;
+    min-width: 40px; transition: background-color .12s, border-color .12s, transform .12s;
+}
+.dental-tooth:hover { background: var(--hover-active); transform: translateY(-1px); }
+.dental-tooth:focus-visible { outline: 2px solid var(--brand-500, #0d9488); outline-offset: 1px; }
+.dental-tooth.is-selected { border-color: var(--brand-500, #0d9488); background: var(--brand-50, #effcf9); }
+.dental-tooth svg { display: block; }
+.dental-tooth-num { font-size: .7rem; font-weight: 600; color: var(--ink-600); line-height: 1.2; }
+.dental-crown { stroke: var(--ink-500); stroke-width: 1.4; stroke-linejoin: round; }
+.dental-root { fill: #f3e9d9; stroke: var(--ink-400); stroke-width: 1; stroke-linejoin: round; }
+.dental-cross { stroke: var(--ink-500); stroke-width: 2; stroke-linecap: round; fill: none; }
+.dental-tooth.is-absent svg { opacity: .45; }
+.dental-tooth.is-absent .dental-crown { stroke-dasharray: 3 2; }
+.dental-marks { position: absolute; top: 2px; right: 2px; display: flex; gap: 2px; }
+.dental-tooth.is-lower .dental-marks { top: auto; bottom: 2px; }
+
+.dental-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .25); vertical-align: middle; }
+.dental-dot-plan { background: #3b82f6; }
+.dental-dot-done { background: #22c55e; }
+
+.dental-legend { display: flex; flex-wrap: wrap; gap: .25rem .85rem; font-size: .72rem; color: var(--ink-600); }
+.dental-legend-item { display: inline-flex; align-items: center; gap: .3rem; }
+.dental-legend-item > i:not(.dental-dot) { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--ink-400); display: inline-block; }
+
+.dental-panel { position: sticky; top: 76px; }
+.dental-sum-row { display: flex; align-items: center; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line-soft); padding: .45rem .25rem; text-align: left; color: inherit; }
+.dental-sum-row:hover { background: var(--hover-active); }
+.dental-sum-swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--ink-400); margin-right: .6rem; flex: none; }
+.dental-hist-item { padding: .4rem 0; border-bottom: 1px solid var(--line-soft); }
+.dental-hist-item.is-voided .dental-hist-main { text-decoration: line-through; color: var(--ink-400); }
+.dental-treat-item { padding: .35rem 0; border-bottom: 1px solid var(--line-soft); }
+
+.dental-thumb { flex: none; width: 72px; height: 72px; border-radius: 8px; background: var(--surface-sunken); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 1.8rem; color: var(--ink-400); }
+.dental-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+.dental-teeth-field .badge { font-weight: 500; }
+.dental-items td { vertical-align: top; }
+
+@media (max-width: 575.98px) {
+    .dental-tooth { min-width: 34px; }
+    .dental-tooth svg { width: 32px; height: 48px; }
+}
