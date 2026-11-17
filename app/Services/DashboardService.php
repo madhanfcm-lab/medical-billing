@@ -9,12 +9,12 @@ use App\Enums\PaymentMode;
 use App\Models\Appointment;
 use App\Models\Attendance;
 use App\Models\EmiInstallment;
-use App\Models\EmiPlan;
 use App\Models\Enquiry;
 use App\Models\FollowUp;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Visit;
+use App\Reports\ReportFilters;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
@@ -60,10 +60,7 @@ class DashboardService
     /** Invoice balances plus stand-alone EMI balances (invoice-linked plans are already inside the invoice balance). */
     private function outstanding(): float
     {
-        $invoices = (float) Invoice::query()->where('status', '!=', InvoiceStatus::Cancelled->value)->sum('balance_amount');
-        $plans = (float) EmiPlan::query()->open()->whereNull('invoice_id')->sum('balance_amount');
-
-        return $invoices + $plans;
+        return (float) from_paise(app(FinancialMetrics::class)->outstanding()['total']);   // one owner for the figure
     }
 
     /** Staff who turned up today: marked Present or Half Day. */
@@ -75,7 +72,7 @@ class DashboardService
 
     private function collected(Carbon $from, Carbon $to): float
     {
-        return (float) Payment::query()->whereDate('payment_date', '>=', $from->toDateString())->whereDate('payment_date', '<=', $to->toDateString())->sum('amount');
+        return (float) from_paise(app(FinancialMetrics::class)->collected(new ReportFilters($from, $to)));   // one owner for the figure
     }
 
     /** @return array{labels: list<string>, data: list<float>} */
