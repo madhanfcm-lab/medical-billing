@@ -39,6 +39,11 @@ class Employee extends Model
         return $this->hasMany(SalaryPayment::class);
     }
 
+    public function payrollStructures(): HasMany
+    {
+        return $this->hasMany(PayrollStructure::class);
+    }
+
     public function scopeActive(Builder $q): Builder
     {
         return $q->where('is_active', true);

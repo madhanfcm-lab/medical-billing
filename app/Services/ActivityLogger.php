@@ -43,7 +43,8 @@ class ActivityLogger
         $this->write($model, 'deleted', null, null);
     }
 
-    private function write(Model $model, string $event, ?array $old, ?array $new): void
+    /** Also used directly by services for events that are not a plain model save (e.g. a salary structure's components changing). */
+    public function write(Model $model, string $event, ?array $old, ?array $new): void
     {
         $alias = $model->getMorphClass();
         $label = $model->auditLabel();
