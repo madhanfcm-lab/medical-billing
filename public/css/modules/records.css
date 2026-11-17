@@ -1,0 +1,17 @@
+/* Patient medical records (Phase 4). Every selector is prefixed with "records". */
+.records-text { white-space: pre-line; overflow-wrap: anywhere; }
+.records-item { border: 1px solid var(--border, #e3e8ee); border-radius: 10px; padding: .8rem 1rem; margin-bottom: .75rem; background: var(--surface, #fff); }
+.records-item-visit { background: var(--hover, #f7f9fb); }
+.records-side { background: var(--hover, #f7f9fb); border-radius: 12px; padding: 1rem; }
+.records-glance { display: grid; grid-template-columns: 1fr; gap: .15rem; margin: 0; font-size: .88rem; }
+.records-glance dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-500, #6b7c8a); margin-top: .55rem; font-weight: 600; }
+.records-glance dd { margin: 0; overflow-wrap: anywhere; }
+.records-rx-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 2fr auto; gap: .5rem; margin-bottom: .5rem; align-items: start; }
+.records-rx-row .btn { align-self: center; }
+@media (max-width: 991.98px) {
+    .records-rx-row { grid-template-columns: 1fr 1fr; padding: .6rem; border: 1px solid var(--border, #e3e8ee); border-radius: 8px; }
+    .records-rx-row [data-records-drug] { grid-column: 1 / -1; }
+    .records-rx-row .records-rx-instr { grid-column: 1 / -1; }
+}
+#recordsTabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; white-space: nowrap; }
+#recordsTabs .nav-link { white-space: nowrap; }

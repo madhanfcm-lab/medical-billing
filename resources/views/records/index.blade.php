@@ -1,0 +1,329 @@
+@extends('layouts.app')
+@section('title', 'Medical record · '.$patient->name)
+@section('hide-header', '1')
+
+@php
+    $me = auth()->id();
+    $mayModify = fn ($record) => $isAdmin || ($record->created_by !== null && (int) $record->created_by === (int) $me);
+    $tabs = collect();
+    if ($canRecords) {
+        $tabs = $tabs->merge(['summary' => 'Summary & history', 'conditions' => 'Conditions', 'medications' => 'Medications', 'notes' => 'Notes & diagnosis', 'prescriptions' => 'Prescriptions']);
+    }
+    if ($canDocuments) { $tabs['documents'] = 'Documents'; }
+    if ($canRecords) { $tabs['timeline'] = 'Timeline'; }
+    $visitLabel = fn ($v) => format_date($v->visit_date).' · '.($v->doctor?->name ?? '—').' · '.\Illuminate\Support\Str::limit($v->chief_complaint, 40);
+@endphp
+
+@section('content')
+<nav aria-label="breadcrumb" class="mb-3"><ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="{{ route('patients.index') }}">Patients</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('patients.show', $patient) }}">{{ $patient->uhid }}</a></li>
+    <li class="breadcrumb-item active">Medical record</li>
+</ol></nav>
+
+<div class="card mb-4 records-head">
+    <div class="card-body d-flex flex-wrap gap-3 align-items-center justify-content-between">
+        <div>
+            <h1 class="h4 mb-1"><i class="bi bi-journal-medical me-2 text-primary"></i>{{ $patient->name }}</h1>
+            <div class="d-flex flex-wrap gap-2">
+                <span class="chip chip-brand"><i class="bi bi-upc-scan"></i>{{ $patient->uhid }}</span>
+                <span class="chip"><i class="bi bi-person"></i>{{ $patient->gender->label() }} · {{ $patient->age_label }}</span>
+                @if ($patient->blood_group)<span class="chip"><i class="bi bi-droplet-half"></i>{{ $patient->blood_group->value }}</span>@endif
+            </div>
+        </div>
+        <a href="{{ route('patients.show', $patient) }}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>Back to patient</a>
+    </div>
+    @if ($patient->allergies)
+        <div class="card-body pt-0"><div class="alert-strip mt-0"><i class="bi bi-exclamation-triangle-fill"></i><span><strong>Allergies / medical alert:</strong> {{ $patient->allergies }}</span></div></div>
+    @endif
+</div>
+
+@if ($errors->any() && ! old('_modal') && ! old('allergies') && ! old('medical_history'))
+    <div class="alert alert-danger"><ul class="mb-0">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
+@endif
+
+<div class="card">
+    <div class="card-header pb-0 border-0">
+        <ul class="nav nav-tabs" role="tablist" id="recordsTabs">
+            @foreach ($tabs as $key => $label)
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link @if ($key === $tab) active @endif" data-bs-toggle="tab" data-bs-target="#rec-{{ $key }}" data-records-tab="{{ $key }}" type="button" role="tab">{{ $label }}</button>
+                </li>
+            @endforeach
+        </ul>
+    </div>
+    <div class="card-body tab-content">
+
+        @if ($canRecords)
+        {{-- ───────── Summary & history ───────── --}}
+        <div class="tab-pane fade @if ($tab === 'summary') show active @endif" id="rec-summary" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    @if ($canManage)
+                        <form method="POST" action="{{ route('records.profile.update', $patient) }}" class="records-form">
+                            @csrf @method('PUT')
+                            @if ($errors->hasAny(['allergies', 'medical_history', 'surgical_history', 'family_history', 'notes']))
+                                <div class="alert alert-danger"><ul class="mb-0">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
+                            @endif
+                            <div class="mb-3">
+                                <label for="rec-allergies" class="form-label">Allergies <span class="text-muted small">(shown to the whole team as a medical alert)</span></label>
+                                <textarea id="rec-allergies" name="allergies" rows="2" maxlength="1000" class="form-control" placeholder="e.g. Penicillin, latex, local anaesthetic">{{ old('allergies', $patient->allergies) }}</textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label for="rec-history" class="form-label">Relevant medical history</label>
+                                <textarea id="rec-history" name="medical_history" rows="3" maxlength="4000" class="form-control">{{ old('medical_history', $profile?->medical_history) }}</textarea>
+                            </div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label for="rec-surgical" class="form-label">Previous surgeries</label>
+                                    <textarea id="rec-surgical" name="surgical_history" rows="3" maxlength="4000" class="form-control">{{ old('surgical_history', $profile?->surgical_history) }}</textarea>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="rec-family" class="form-label">Family history</label>
+                                    <textarea id="rec-family" name="family_history" rows="3" maxlength="4000" class="form-control">{{ old('family_history', $profile?->family_history) }}</textarea>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="rec-notes" class="form-label">Other notes</label>
+                                <textarea id="rec-notes" name="notes" rows="2" maxlength="4000" class="form-control">{{ old('notes', $profile?->notes) }}</textarea>
+                            </div>
+                            <button class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Save history</button>
+                            @if ($profile)<span class="text-muted small ms-2">Last updated {{ format_datetime($profile->updated_at) }}</span>@endif
+                        </form>
+                    @else
+                        @foreach (['Allergies' => $patient->allergies, 'Relevant medical history' => $profile?->medical_history, 'Previous surgeries' => $profile?->surgical_history, 'Family history' => $profile?->family_history, 'Other notes' => $profile?->notes] as $label => $text)
+                            <div class="mb-3"><div class="text-muted small fw-semibold">{{ $label }}</div><div class="records-text">{{ $text ?: '—' }}</div></div>
+                        @endforeach
+                    @endif
+                </div>
+                <div class="col-lg-4">
+                    <div class="records-side">
+                        <div class="fw-semibold mb-2">At a glance</div>
+                        <dl class="records-glance">
+                            <dt>Blood group</dt><dd>{{ $patient->blood_group?->value ?? '—' }}</dd>
+                            <dt>Emergency contact</dt>
+                            <dd>@if ($patient->emergency_contact_name || $patient->emergency_contact_phone){{ $patient->emergency_contact_name }} @if ($patient->emergency_contact_phone)<a href="tel:{{ $patient->emergency_contact_phone }}">{{ $patient->emergency_contact_phone }}</a>@endif @else — @endif</dd>
+                            <dt>Active conditions</dt>
+                            <dd>@forelse ($conditions->where('status.value', '!=', 'resolved') as $c)<span class="badge {{ $c->status->badge() }} me-1">{{ $c->name }}</span>@empty — @endforelse</dd>
+                            <dt>Current medications</dt>
+                            <dd>@forelse ($medications->where('is_current', true) as $m)<span class="badge bg-light text-dark border me-1">{{ $m->name }}</span>@empty — @endforelse</dd>
+                        </dl>
+                        @can('patients.manage')<a href="{{ route('patients.edit', $patient) }}" class="small">Edit blood group / emergency contact</a>@endcan
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- ───────── Conditions ───────── --}}
+        <div class="tab-pane fade @if ($tab === 'conditions') show active @endif" id="rec-conditions" role="tabpanel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 mb-0">Existing medical conditions</h2>
+                @if ($canManage)<button class="btn btn-sm btn-primary" data-records-open="conditionModal" data-action="{{ route('records.conditions.store', $patient) }}" data-method="POST" data-title="Add condition"><i class="bi bi-plus-lg me-1"></i>Add condition</button>@endif
+            </div>
+            @if ($conditions->isEmpty())
+                @include('partials.empty', ['icon' => 'bi-heart-pulse', 'text' => 'No conditions recorded.'])
+            @else
+                <div class="table-responsive"><table class="table table-sm align-middle">
+                    <thead><tr><th>Condition</th><th>Status</th><th>Diagnosed</th><th>Notes</th><th></th></tr></thead>
+                    <tbody>@foreach ($conditions as $c)
+                        <tr>
+                            <td class="fw-semibold">{{ $c->name }}</td>
+                            <td><span class="badge {{ $c->status->badge() }}">{{ $c->status->label() }}</span></td>
+                            <td>{{ $c->diagnosed_on ? format_date($c->diagnosed_on) : '—' }}</td>
+                            <td class="records-text small">{{ $c->notes }}</td>
+                            <td class="text-end text-nowrap">
+                                @if ($canManage)
+                                    <button class="btn btn-sm btn-light" title="Edit" data-records-open="conditionModal" data-action="{{ route('records.conditions.update', [$patient, $c]) }}" data-method="PUT" data-title="Edit condition"
+                                            data-values="{{ json_encode(['name' => $c->name, 'status' => $c->status->value, 'diagnosed_on' => $c->diagnosed_on?->toDateString(), 'notes' => $c->notes]) }}"><i class="bi bi-pencil"></i></button>
+                                    <button class="btn btn-sm btn-light text-danger js-action" title="Remove" data-url="{{ route('records.conditions.destroy', [$patient, $c]) }}" data-method="DELETE" data-title="Remove {{ e($c->name) }}?" data-text="The change is kept in the audit log." data-confirm="Yes, remove"><i class="bi bi-trash"></i></button>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach</tbody>
+                </table></div>
+            @endif
+        </div>
+
+        {{-- ───────── Medications ───────── --}}
+        <div class="tab-pane fade @if ($tab === 'medications') show active @endif" id="rec-medications" role="tabpanel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 mb-0">Medicines the patient takes</h2>
+                @if ($canManage)<button class="btn btn-sm btn-primary" data-records-open="medicationModal" data-action="{{ route('records.medications.store', $patient) }}" data-method="POST" data-title="Add medication" data-values="{{ json_encode(['is_current' => true]) }}"><i class="bi bi-plus-lg me-1"></i>Add medication</button>@endif
+            </div>
+            @if ($medications->isEmpty())
+                @include('partials.empty', ['icon' => 'bi-capsule', 'text' => 'No medications recorded. Prescriptions written here are listed separately.'])
+            @else
+                <div class="table-responsive"><table class="table table-sm align-middle">
+                    <thead><tr><th>Medicine</th><th>Dose</th><th>How often</th><th>Since</th><th>Status</th><th></th></tr></thead>
+                    <tbody>@foreach ($medications as $m)
+                        <tr>
+                            <td class="fw-semibold">{{ $m->name }}@if ($m->notes)<div class="small text-muted fw-normal records-text">{{ $m->notes }}</div>@endif</td>
+                            <td>{{ $m->dosage ?: '—' }}</td>
+                            <td>{{ $m->frequency ?: '—' }}</td>
+                            <td>{{ $m->started_on ? format_date($m->started_on) : '—' }}</td>
+                            <td>@if ($m->is_current)<span class="badge bg-success">Current</span>@else<span class="badge bg-secondary">Stopped{{ $m->stopped_on ? ' '.format_date($m->stopped_on) : '' }}</span>@endif</td>
+                            <td class="text-end text-nowrap">
+                                @if ($canManage)
+                                    <button class="btn btn-sm btn-light" title="Edit" data-records-open="medicationModal" data-action="{{ route('records.medications.update', [$patient, $m]) }}" data-method="PUT" data-title="Edit medication"
+                                            data-values="{{ json_encode(['name' => $m->name, 'dosage' => $m->dosage, 'frequency' => $m->frequency, 'started_on' => $m->started_on?->toDateString(), 'stopped_on' => $m->stopped_on?->toDateString(), 'is_current' => $m->is_current, 'notes' => $m->notes]) }}"><i class="bi bi-pencil"></i></button>
+                                    <button class="btn btn-sm btn-light text-danger js-action" title="Remove" data-url="{{ route('records.medications.destroy', [$patient, $m]) }}" data-method="DELETE" data-title="Remove {{ e($m->name) }}?" data-text="The change is kept in the audit log." data-confirm="Yes, remove"><i class="bi bi-trash"></i></button>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach</tbody>
+                </table></div>
+            @endif
+        </div>
+
+        {{-- ───────── Notes & diagnosis ───────── --}}
+        <div class="tab-pane fade @if ($tab === 'notes') show active @endif" id="rec-notes" role="tabpanel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 mb-0">Observations, clinical notes and diagnoses</h2>
+                @if ($canManage)<button class="btn btn-sm btn-primary" data-records-open="noteModal" data-action="{{ route('records.notes.store', $patient) }}" data-method="POST" data-title="Add note" data-values="{{ json_encode(['noted_on' => today()->toDateString(), 'type' => 'clinical_note', 'doctor_id' => $ownDoctorId]) }}"><i class="bi bi-plus-lg me-1"></i>Add note</button>@endif
+            </div>
+            @forelse ($notes as $n)
+                <div class="records-item">
+                    <div class="d-flex justify-content-between gap-2 flex-wrap">
+                        <div>
+                            <span class="badge {{ $n->type->badge() }}">{{ $n->type->label() }}</span>
+                            @if ($n->title)<strong class="ms-1">{{ $n->title }}</strong>@endif
+                            <div class="small text-muted">{{ format_date($n->noted_on) }}@if ($n->doctor) · {{ $n->doctor->name }}@endif @if ($n->visit) · visit of {{ format_date($n->visit->visit_date) }}@endif @if ($n->creator) · entered by {{ $n->creator->name }}@endif</div>
+                        </div>
+                        @if ($canManage && $mayModify($n))
+                            <div class="text-nowrap">
+                                <button class="btn btn-sm btn-light" title="Edit" data-records-open="noteModal" data-action="{{ route('records.notes.update', [$patient, $n]) }}" data-method="PUT" data-title="Edit note"
+                                        data-values="{{ json_encode(['type' => $n->type->value, 'title' => $n->title, 'body' => $n->body, 'noted_on' => $n->noted_on->toDateString(), 'doctor_id' => $n->doctor_id, 'visit_id' => $n->visit_id]) }}"><i class="bi bi-pencil"></i></button>
+                                <button class="btn btn-sm btn-light text-danger js-action" title="Remove" data-url="{{ route('records.notes.destroy', [$patient, $n]) }}" data-method="DELETE" data-title="Remove this note?" data-text="The removal is kept in the audit log." data-confirm="Yes, remove"><i class="bi bi-trash"></i></button>
+                            </div>
+                        @endif
+                    </div>
+                    <div class="records-text mt-2">{{ $n->body }}</div>
+                </div>
+            @empty
+                @include('partials.empty', ['icon' => 'bi-file-earmark-medical', 'text' => 'No notes yet.'])
+            @endforelse
+
+            @if ($visitNotes->isNotEmpty())
+                <h3 class="h6 mt-4">From recorded visits</h3>
+                @foreach ($visitNotes as $v)
+                    <div class="records-item records-item-visit">
+                        <div class="small text-muted"><a href="{{ route('visits.show', $v) }}">Visit of {{ format_date($v->visit_date) }}</a> · {{ $v->doctor?->name }} · {{ $v->chief_complaint }}</div>
+                        @if ($v->diagnosis)<div class="records-text"><strong>Diagnosis:</strong> {{ $v->diagnosis }}</div>@endif
+                        @if ($v->treatment_given)<div class="records-text"><strong>Treatment:</strong> {{ $v->treatment_given }}</div>@endif
+                        @if ($v->notes)<div class="records-text"><strong>Notes:</strong> {{ $v->notes }}</div>@endif
+                    </div>
+                @endforeach
+            @endif
+        </div>
+
+        {{-- ───────── Prescriptions ───────── --}}
+        <div class="tab-pane fade @if ($tab === 'prescriptions') show active @endif" id="rec-prescriptions" role="tabpanel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 mb-0">Prescriptions</h2>
+                @if ($canPrescribe)<button class="btn btn-sm btn-primary" data-records-open="rxModal" data-action="{{ route('records.prescriptions.store', $patient) }}" data-method="POST" data-title="New prescription" data-values="{{ json_encode(['prescribed_on' => today()->toDateString(), 'doctor_id' => $ownDoctorId, 'items' => [['drug' => '']]]) }}"><i class="bi bi-plus-lg me-1"></i>New prescription</button>@endif
+            </div>
+            @forelse ($prescriptions as $rx)
+                <div class="records-item">
+                    <div class="d-flex justify-content-between gap-2 flex-wrap">
+                        <div>
+                            <strong>{{ format_date($rx->prescribed_on) }}</strong>
+                            <span class="small text-muted">@if ($rx->doctor) · {{ $rx->doctor->name }}@endif @if ($rx->visit) · visit of {{ format_date($rx->visit->visit_date) }}@endif</span>
+                            @if ($rx->diagnosis)<div class="small records-text"><strong>Diagnosis:</strong> {{ $rx->diagnosis }}</div>@endif
+                        </div>
+                        <div class="text-nowrap">
+                            <a class="btn btn-sm btn-light" target="_blank" rel="noopener" title="Print" href="{{ route('records.prescriptions.print', [$patient, $rx]) }}"><i class="bi bi-printer"></i></a>
+                            @if ($canPrescribe && $mayModify($rx))
+                                <button class="btn btn-sm btn-light" title="Edit" data-records-open="rxModal" data-action="{{ route('records.prescriptions.update', [$patient, $rx]) }}" data-method="PUT" data-title="Edit prescription"
+                                        data-values="{{ json_encode(['prescribed_on' => $rx->prescribed_on->toDateString(), 'doctor_id' => $rx->doctor_id, 'visit_id' => $rx->visit_id, 'diagnosis' => $rx->diagnosis, 'advice' => $rx->advice, 'items' => $rx->itemsSnapshot()]) }}"><i class="bi bi-pencil"></i></button>
+                                <button class="btn btn-sm btn-light text-danger js-action" title="Remove" data-url="{{ route('records.prescriptions.destroy', [$patient, $rx]) }}" data-method="DELETE" data-title="Remove this prescription?" data-text="The removal is kept in the audit log." data-confirm="Yes, remove"><i class="bi bi-trash"></i></button>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="table-responsive mt-2"><table class="table table-sm mb-1">
+                        <thead><tr><th>Medicine</th><th>Dose</th><th>Frequency</th><th>Duration</th><th>Instructions</th></tr></thead>
+                        <tbody>@foreach ($rx->items as $i)<tr><td class="fw-semibold">{{ $i->drug }}</td><td>{{ $i->dosage }}</td><td>{{ $i->frequency }}</td><td>{{ $i->duration }}</td><td>{{ $i->instructions }}</td></tr>@endforeach</tbody>
+                    </table></div>
+                    @if ($rx->advice)<div class="small records-text"><strong>Advice:</strong> {{ $rx->advice }}</div>@endif
+                </div>
+            @empty
+                @include('partials.empty', ['icon' => 'bi-prescription2', 'text' => 'No prescriptions yet.'])
+            @endforelse
+        </div>
+        @endif
+
+        {{-- ───────── Documents ───────── --}}
+        @if ($canDocuments)
+        <div class="tab-pane fade @if ($tab === 'documents') show active @endif" id="rec-documents" role="tabpanel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 mb-0">Reports, X-rays and papers <span class="text-muted fw-normal small">(PDF, JPG, PNG or WebP, up to {{ round(config('records.max_upload_kb') / 1024) }} MB; kept private)</span></h2>
+                <button class="btn btn-sm btn-primary" data-records-open="docModal" data-action="{{ route('records.documents.store', $patient) }}" data-method="POST" data-title="Attach a document" data-values="{{ json_encode(['document_date' => today()->toDateString()]) }}"><i class="bi bi-paperclip me-1"></i>Attach document</button>
+            </div>
+            @if ($documents->isEmpty())
+                @include('partials.empty', ['icon' => 'bi-folder2-open', 'text' => 'No documents attached.'])
+            @else
+                <div class="table-responsive"><table class="table table-sm align-middle">
+                    <thead><tr><th>Title</th><th>Type</th><th>Date</th><th>Size</th><th>Added by</th><th></th></tr></thead>
+                    <tbody>@foreach ($documents as $d)
+                        <tr>
+                            <td class="fw-semibold">{{ $d->title }}<div class="small text-muted fw-normal">{{ $d->original_name }}@if ($d->visit) · visit of {{ format_date($d->visit->visit_date) }}@endif</div>@if ($d->notes)<div class="small records-text fw-normal">{{ $d->notes }}</div>@endif</td>
+                            <td><span class="badge {{ $d->category->badge() }}">{{ $d->category->label() }}</span></td>
+                            <td>{{ $d->document_date ? format_date($d->document_date) : format_date($d->created_at) }}</td>
+                            <td>{{ $d->size_label }}</td>
+                            <td>{{ $d->creator?->name ?? '—' }}</td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-light" target="_blank" rel="noopener" title="Open" href="{{ route('records.documents.show', [$patient, $d]) }}"><i class="bi bi-eye"></i></a>
+                                <a class="btn btn-sm btn-light" title="Download" href="{{ route('records.documents.show', [$patient, $d, 'download' => 1]) }}"><i class="bi bi-download"></i></a>
+                                @if ($mayModify($d))
+                                    <button class="btn btn-sm btn-light text-danger js-action" title="Remove" data-url="{{ route('records.documents.destroy', [$patient, $d]) }}" data-method="DELETE" data-title="Remove {{ e($d->title) }}?" data-text="It disappears from the list; the file itself is kept for the clinic's records." data-confirm="Yes, remove"><i class="bi bi-trash"></i></button>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach</tbody>
+                </table></div>
+            @endif
+        </div>
+        @endif
+
+        {{-- ───────── Timeline ───────── --}}
+        @if ($canRecords)
+        <div class="tab-pane fade @if ($tab === 'timeline') show active @endif" id="rec-timeline" role="tabpanel">
+            @if ($timeline->isEmpty())
+                @include('partials.empty', ['icon' => 'bi-clock-history', 'text' => 'Nothing has happened for this patient yet.'])
+            @else
+                <ul class="timeline">
+                    @php $prev = null; @endphp
+                    @foreach ($timeline as $e)
+                        @php $day = $e['date']->isToday() ? 'Today' : ($e['date']->isYesterday() ? 'Yesterday' : $e['date']->format('d M Y')); @endphp
+                        @if ($day !== $prev)<li class="tl-day">{{ $day }}</li>@php $prev = $day; @endphp @endif
+                        <li class="tl-item">
+                            <span class="tl-dot t-{{ $e['tone'] }}"><i class="bi {{ $e['icon'] }}"></i></span>
+                            <div class="tl-body">
+                                <div class="d-flex justify-content-between gap-3 align-items-start">
+                                    <div class="min-w-0">
+                                        @if ($e['url'])<a href="{{ $e['url'] }}" class="tl-title">{{ $e['title'] }}</a>@else<span class="tl-title">{{ $e['title'] }}</span>@endif
+                                        @if ($e['badge'])<span class="badge {{ $e['badge']['class'] }} ms-1">{{ $e['badge']['label'] }}</span>@endif
+                                        @if ($e['detail'])<div class="text-muted small">{{ $e['detail'] }}</div>@endif
+                                    </div>
+                                    @if ($e['amount'] !== null)<span class="tl-amt {{ $e['type'] === 'payment' ? 'text-success' : '' }}">{{ $e['type'] === 'payment' ? '+ ' : '' }}{{ money($e['amount']) }}</span>@endif
+                                </div>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+        @endif
+    </div>
+</div>
+
+@include('records.partials.modals')
+@endsection
+
+@push('scripts')
+@php
+    $recordsOld = old('_modal')
+        ? ['modal' => old('_modal'), 'action' => old('_action'), 'method' => old('_method', 'POST'), 'values' => collect(old())->except(['_token', '_method', '_modal', '_action', 'file'])->all()]
+        : null;
+@endphp
+<script>window.recordsOld = {!! json_encode($recordsOld, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!};</script>
+@endpush
