@@ -8,6 +8,7 @@ use App\Http\Middleware\NoIndexPrivateAreas;
 use App\Http\Middleware\ResolveBranch;
 use App\Http\Middleware\ResolveTenantHost;
 use App\Http\Middleware\TrackWebsiteVisit;
+use App\Support\ApiExceptionRenderer;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,6 +20,7 @@ use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',   // Phase 10: REST API, /api/v1
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -46,5 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(before: ResolveBranch::class, prepend: ResolveTenantHost::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Phase 10: /api/* always answers in JSON with one error shape.
+        $exceptions->shouldRenderJsonWhen(fn ($request, $e) => ApiExceptionRenderer::handles($request) || $request->expectsJson());
+        $exceptions->render(fn (Throwable $e, $request) => ApiExceptionRenderer::handles($request) ? ApiExceptionRenderer::render($e, $request) : null);
     })->create();
