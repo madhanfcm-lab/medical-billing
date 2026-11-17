@@ -1,0 +1,9 @@
+/* Inventory module */
+.inventory-lines .inventory-line-unit { min-width: 3rem; display: inline-block; }
+.inventory-lines .inventory-line-available { font-size: .8rem; color: var(--bs-secondary-color, #6c757d); }
+.inventory-lines .inventory-line + .inventory-line { border-top: 1px dashed var(--bs-border-color, #dee2e6); }
+.inventory-stat .stat-value a { color: inherit; text-decoration: none; }
+.inventory-expired { color: var(--bs-danger, #dc3545); font-weight: 600; }
+.inventory-soon { color: var(--bs-warning-text-emphasis, #997404); font-weight: 600; }
+.inventory-ledger-in { color: var(--bs-success, #198754); }
+.inventory-ledger-out { color: var(--bs-danger, #dc3545); }
