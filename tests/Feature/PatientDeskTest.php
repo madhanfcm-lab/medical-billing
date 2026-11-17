@@ -432,7 +432,7 @@ class PatientDeskTest extends TestCase
     public function test_the_page_is_empty_friendly_for_a_brand_new_patient(): void
     {
         $this->actingAs($this->rita)->get("/patients/{$this->patient->id}")->assertOk()
-            ->assertSee('Nothing recorded yet today')->assertSee('Nothing has happened for this patient yet')->assertSee('All paid');
+            ->assertSee('Nothing recorded yet today')->assertSee('Registered as '.$this->patient->uhid)->assertSee('All paid');   // a new patient's timeline starts with their registration (Phase 4)
     }
 
     public function test_just_registered_banner_and_auto_open(): void

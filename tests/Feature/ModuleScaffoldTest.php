@@ -108,6 +108,8 @@ class ModuleScaffoldTest extends TestCase
         $this->assertArrayHasKey('zz-test', ReportRegistry::all());
         $this->assertArrayHasKey('daily-collection', ReportRegistry::all());   // the core reports are still listed
         $events = app(PatientTimeline::class)->for(Patient::factory()->create());
-        $this->assertSame(['Zz timeline event'], $events->pluck('title')->all());
+        // Phase 4's records source always adds the registration line, so the module's own event is checked on top of it.
+        $this->assertContains('Zz timeline event', $events->pluck('title')->all());
+        $this->assertCount(2, $events);
     }
 }

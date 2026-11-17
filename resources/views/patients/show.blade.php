@@ -259,6 +259,7 @@
 
     {{-- ───────── Side: money, next visit, contact ───────── --}}
     <div class="col-xl-4">
+        @include('records.partials.patient-card')
         @can('invoices.view')
         <div class="card mb-3">
             <div class="card-header d-flex justify-content-between align-items-center"><span>What they owe</span>
