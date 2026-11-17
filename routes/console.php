@@ -14,6 +14,9 @@ Schedule::command('emi:mark-overdue')->dailyAt('00:10')->withoutOverlapping();
 // Follow-ups nobody actioned before today become "Missed".
 Schedule::command('followups:mark-missed')->dailyAt('00:15')->withoutOverlapping();
 
+// Phase 6: recurring expenses that fell due are created (as "submitted") for approval. Idempotent.
+Schedule::command('expenses:generate-recurring')->dailyAt('00:20')->withoutOverlapping();
+
 // Website visit records are kept for just over a year.
 Schedule::command('website:prune-visits')->dailyAt('02:30')->withoutOverlapping();
 

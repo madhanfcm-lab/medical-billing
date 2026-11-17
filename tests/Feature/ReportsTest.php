@@ -482,7 +482,7 @@ class ReportsTest extends TestCase
         foreach (ReportRegistry::all() as $key => $def) {
             $res->assertSee($def->title())->assertSee(route('reports.show', $key), false);
         }
-        $this->assertCount(11, ReportRegistry::all());
+        $this->assertGreaterThanOrEqual(11, count(ReportRegistry::all()));   // 8 core + 3 analytics; modules (expenses ...) add more
     }
 
     public function test_only_admin_can_use_reports(): void
