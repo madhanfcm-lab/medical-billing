@@ -2,7 +2,7 @@
 @section('title', 'Visits')
 @section('breadcrumbs')<li class="breadcrumb-item active">Visits</li>@endsection
 @section('actions')
-    @can('visits.manage')<a href="{{ route('visits.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New visit</a>@endcan
+    @can('visits.manage')<a href="{{ route('visits.create') }}" data-modal-form class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New visit</a>@endcan
 @endsection
 
 @section('content')

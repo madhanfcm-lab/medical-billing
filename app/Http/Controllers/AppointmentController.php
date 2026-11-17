@@ -10,8 +10,12 @@ use App\Http\Requests\Appointments\StoreAppointmentRequest;
 use App\Http\Requests\Appointments\UpdateAppointmentRequest;
 use App\Models\Appointment;
 use App\Models\Doctor;
+use App\Models\Enquiry;
+use App\Models\FollowUp;
 use App\Models\Patient;
 use App\Services\AppointmentService;
+use App\Services\EnquiryService;
+use App\Services\FollowUpService;
 use App\Support\Whatsapp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -75,22 +79,52 @@ class AppointmentController extends Controller
     {
         $patient = $request->filled('patient') ? Patient::query()->visibleTo($request->user())->find($request->integer('patient')) : null;
 
+        // "Book" from an enquiry: carry over what they asked for.
+        $enquiry = $request->filled('enquiry') ? Enquiry::query()->open()->find($request->integer('enquiry')) : null;
+        $slotTime = $enquiry?->time_slot ? (config('website.time_slots')[$enquiry->time_slot] ?? null) : null;
+
+        // "Book appointment" from a follow-up: carry over the patient, doctor and reason.
+        $followUp = $request->filled('follow_up') ? FollowUp::query()->with('patient')->find($request->integer('follow_up')) : null;
+        $followUp = $followUp?->status->isOpen() ? $followUp : null;
+        $patient ??= $followUp?->patient;
+
         return view('appointments.form', [
+            'followUp' => $followUp,
+            'enquiry' => $enquiry,
             'appointment' => new Appointment([
-                'patient_id' => $patient?->id, 'appointment_date' => today(), 'appointment_time' => null, 'duration_minutes' => 15,
-                'doctor_id' => $request->user()->doctorProfile?->id,
+                'patient_id' => $patient?->id, 'appointment_date' => $enquiry?->preferred_date && $enquiry->preferred_date->gte(today()) ? $enquiry->preferred_date : today(),
+                'appointment_time' => $slotTime, 'duration_minutes' => 15, 'reason' => $followUp?->reason ?? ($enquiry ? trim(($enquiry->treatment ?? '').($enquiry->message ? ' — '.$enquiry->message : ''), ' —') : null),
+                'doctor_id' => $followUp?->doctor_id ?? $request->user()->doctorProfile?->id,
             ]),
             'patient' => $patient,
             'doctors' => Doctor::active()->orderBy('name')->get(['id', 'name', 'specialization']),
         ]);
     }
 
-    public function store(StoreAppointmentRequest $request): RedirectResponse
+    public function store(StoreAppointmentRequest $request): RedirectResponse|JsonResponse
     {
         $appointment = $this->appointments->book($request->details(), $request->boolean('allow_overlap'));
 
-        return redirect()->route('appointments.show', $appointment)
-            ->with('success', 'Appointment booked for '.format_date($appointment->appointment_date).' at '.$appointment->time_label.'. It is waiting for the patient to confirm.');
+        // booked from an enquiry: that enquiry is done with
+        if ($request->filled('enquiry_id') && ($enquiry = Enquiry::query()->open()->find($request->integer('enquiry_id')))) {
+            app(EnquiryService::class)->booked($enquiry, $appointment);
+        }
+
+        // booked from a follow-up: that follow-up is done with
+        if ($request->filled('follow_up_id') && ($followUp = FollowUp::query()->find($request->integer('follow_up_id')))) {
+            app(FollowUpService::class)->bookedAppointment($followUp, $appointment);
+        }
+
+        $message = 'Appointment booked for '.format_date($appointment->appointment_date).' at '.$appointment->time_label.'. It is waiting for the patient to confirm.';
+
+        // From the "Book appointment" pop-up: stay on the page; the message shows when it refreshes.
+        if ($request->expectsJson()) {
+            session()->flash('success', $message);
+
+            return response()->json(['success' => true, 'message' => $message, 'url' => route('appointments.show', $appointment)]);
+        }
+
+        return redirect()->route('appointments.show', $appointment)->with('success', $message);
     }
 
     public function show(Appointment $appointment): View

@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\ConfirmationMode;
 use App\Enums\FollowUpStatus;
+use App\Models\Appointment;
 use App\Models\FollowUp;
 use App\Models\Visit;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +16,41 @@ class FollowUpService
     public function create(array $data): FollowUp
     {
         return FollowUp::create($data + ['status' => FollowUpStatus::Scheduled]);
+    }
+
+    /**
+     * Note that the patient was reached (or tried) and how: phone, WhatsApp, SMS or in person. The follow-up stays open until
+     * it is completed, booked or cancelled; every contact is kept in its notes.
+     */
+    public function contact(FollowUp $followUp, ConfirmationMode $mode, ?string $note = null): FollowUp
+    {
+        return $this->transition($followUp, function (FollowUp $f) use ($mode, $note) {
+            $f->forceFill(['contact_mode' => $mode, 'contacted_at' => now(), 'contacted_by' => auth()->id(), 'contact_note' => $note]);
+            $line = now()->format('d-m-Y H:i').' · '.$mode->label().' · '.(auth()->user()?->name ?? 'System').(filled($note) ? ': '.trim($note) : '');
+            $f->notes = trim(($f->notes ?? '')."\n".$line);
+        });
+    }
+
+    /** Change the details of a follow-up that is still open (the patient stays the same). @param  array<string, mixed>  $data */
+    public function update(FollowUp $followUp, array $data): FollowUp
+    {
+        return $this->transition($followUp, fn (FollowUp $f) => $f->forceFill([
+            'doctor_id' => $data['doctor_id'] ?? $f->doctor_id, 'follow_up_date' => $data['follow_up_date'], 'follow_up_time' => $data['follow_up_time'] ?? null,
+            'reason' => $data['reason'], 'notes' => $data['notes'] ?? null,
+        ]));
+    }
+
+    /** The patient agreed a time and an appointment was booked: the follow-up has done its job. */
+    public function bookedAppointment(FollowUp $followUp, Appointment $appointment): FollowUp
+    {
+        return DB::transaction(function () use ($followUp, $appointment) {
+            $locked = FollowUp::query()->whereKey($followUp->getKey())->lockForUpdate()->firstOrFail();
+            if ($locked->status->isOpen()) {
+                $locked->forceFill(['status' => FollowUpStatus::Completed, 'completed_at' => now(), 'appointment_id' => $appointment->id])->save();
+            }
+
+            return $locked;
+        });
     }
 
     /** Mark a follow-up as done (the patient came / was contacted). */

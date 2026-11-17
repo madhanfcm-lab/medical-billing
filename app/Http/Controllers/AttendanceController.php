@@ -19,15 +19,26 @@ class AttendanceController extends Controller
     public function index(Request $request): View
     {
         $date = $this->date($request);
+        $employees = $this->attendance->sheet($date);
         $existing = Attendance::query()->whereDate('attendance_date', $date->toDateString())->with('updater:id,name')->get()->keyBy('employee_id');
+
+        $counts = [
+            'present' => $existing->where('status', AttendanceStatus::Present)->count(),
+            'absent' => $existing->where('status', AttendanceStatus::Absent)->count(),
+            'half_day' => $existing->where('status', AttendanceStatus::HalfDay)->count(),
+            'leave' => $existing->where('status', AttendanceStatus::Leave)->count(),
+        ];
+        $marked = array_sum($counts);
+        $counts['unmarked'] = max(0, $employees->count() - $marked);
 
         return view('attendance.index', [
             'date' => $date,
-            'employees' => $this->attendance->sheet($date),
+            'employees' => $employees,
             'records' => $existing,
             'editable' => $this->attendance->canEdit($request->user(), $date),
             'oldest' => $request->user()->can('attendance.edit_past') ? null : today()->subDays(AttendanceService::STAFF_EDIT_WINDOW_DAYS),
             'statuses' => AttendanceStatus::cases(),
+            'counts' => $counts,
         ]);
     }
 

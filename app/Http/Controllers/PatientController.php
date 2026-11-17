@@ -50,16 +50,18 @@ class PatientController extends Controller
     /** Select2 AJAX source used by the top-bar search and every "pick a patient" field. */
     public function search(Request $request): JsonResponse
     {
-        $results = Patient::query()->visibleTo($request->user())->search($request->string('q')->toString())
+        // With nothing typed it lists everybody (newest page first, scroll for more); typing narrows it down.
+        $page = Patient::query()->visibleTo($request->user())->search($request->string('q')->toString())
             ->withSum(['invoices as due' => fn ($q) => $q->where('status', '!=', 'cancelled')], 'balance_amount')
-            ->orderBy('name')->limit(20)->get(['id', 'uhid', 'name', 'phone', 'date_of_birth', 'gender'])
+            ->orderBy('name')->simplePaginate(20, ['id', 'uhid', 'name', 'phone', 'date_of_birth', 'gender']);
+        $results = $page->getCollection()
             ->map(fn (Patient $p) => [
                 'id' => $p->id, 'text' => "{$p->name} · {$p->phone} · {$p->uhid}",
                 'name' => $p->name, 'phone' => $p->phone, 'uhid' => $p->uhid,
                 'meta' => trim($p->age_label.' · '.$p->gender->label(), ' ·—'), 'due' => (float) ($p->due ?? 0),
             ]);
 
-        return response()->json(['results' => $results]);
+        return response()->json(['results' => $results, 'pagination' => ['more' => $page->hasMorePages()]]);
     }
 
     public function create(): View
@@ -71,12 +73,19 @@ class PatientController extends Controller
         return view('patients.form', ['patient' => new Patient($prefill)]);
     }
 
-    public function store(PatientRequest $request): RedirectResponse
+    public function store(PatientRequest $request): RedirectResponse|JsonResponse
     {
         $patient = $this->patients->create($request->validated());
 
         // "Save & start bill": land on the patient page with the bill panel already open.
         $next = $request->input('after') === 'bill' && $request->user()->can('invoices.create') ? ['bill' => 1] : [];
+
+        if ($request->expectsJson()) {
+            session()->flash('success', "Patient registered as {$patient->uhid}.");
+            session()->flash('just_registered', true);
+
+            return response()->json(['success' => true, 'url' => route('patients.show', ['patient' => $patient] + $next)]);
+        }
 
         return redirect()->route('patients.show', ['patient' => $patient] + $next)
             ->with('success', "Patient registered as {$patient->uhid}.")

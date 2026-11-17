@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends(request()->boolean('modal') ? 'layouts.fragment' : 'layouts.app')
 @section('title', 'New EMI plan')
 @section('breadcrumbs')
     <li class="breadcrumb-item"><a href="{{ route('emi-plans.index') }}">EMI Plans</a></li>
@@ -115,7 +115,7 @@ window.EMI_CFG = { previewUrl: @json(route('emi-plans.preview')), modes: @json($
 
     $('#total_amount').attr({ min: 0.01, step: '0.01' });
     $('#down_payment').attr({ min: 0, step: '0.01' });
-    $('#start_date').attr('min', EMI_CFG.isAdmin ? '' : new Date().toISOString().slice(0, 10));
+    $('#start_date').attr('min', EMI_CFG.isAdmin ? '' : todayYmd());
     $('#due_day').attr({ min: 1, max: 31, step: 1 });
 
     function financed() { return paise($('#total_amount').val()) - paise($('#down_payment').val()); }

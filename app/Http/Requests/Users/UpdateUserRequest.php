@@ -24,7 +24,7 @@ class UpdateUserRequest extends FormRequest
             'role' => ['required', Rule::enum(Role::class)],
             'password' => ['nullable', 'confirmed', Password::min(8)],
             'branches' => ['required_unless:role,admin', 'array'],
-            'branches.*' => ['integer', Rule::exists('branches', 'id')->where('is_active', true)],
+            'branches.*' => ['integer', org_exists('branches')->where('is_active', true)],
             'is_active' => ['boolean'],
             'add_as_employee' => ['boolean'],
             'designation' => ['nullable', 'string', 'max:100'],

@@ -16,6 +16,15 @@ trait BelongsToBranch
 {
     public static function bootBelongsToBranch(): void
     {
+        // A branch belongs to one organization, so branch records carry it too. This scope is separate from the branch
+        // one so that "look across branches" lookups can never reach into another customer's data.
+        static::addGlobalScope('organization', function (Builder $query) {
+            $org = app(CurrentBranch::class)->filterOrganizationId();
+            if ($org !== null) {
+                $query->where($query->getModel()->getTable().'.organization_id', $org);
+            }
+        });
+
         static::addGlobalScope('branch', function (Builder $query) {
             $id = app(CurrentBranch::class)->filterId();
             if ($id !== null) {
@@ -25,6 +34,7 @@ trait BelongsToBranch
 
         static::creating(function ($model) {
             $model->branch_id ??= app(CurrentBranch::class)->writeId();
+            $model->organization_id ??= app(CurrentBranch::class)->organizationWriteId();
         });
     }
 

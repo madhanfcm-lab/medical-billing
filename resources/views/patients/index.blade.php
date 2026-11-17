@@ -2,7 +2,7 @@
 @section('title', 'Patients')
 @section('breadcrumbs')<li class="breadcrumb-item active">Patients</li>@endsection
 @section('actions')
-    @can('patients.manage')<a href="{{ route('patients.create') }}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Register patient</a>@endcan
+    @can('patients.manage')<a href="{{ route('patients.create') }}" data-modal-form class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Register patient</a>@endcan
 @endsection
 
 @section('content')

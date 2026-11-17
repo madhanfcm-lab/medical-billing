@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Support\TenantHost;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -48,6 +49,14 @@ class LoginRequest extends FormRequest
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
             ]);
+        }
+
+        // On a clinic's own address only that clinic's people may sign in (and the platform owner signs in on the main address).
+        if (($host = app(TenantHost::class)->organization()) && Auth::user()->organization_id !== $host->id) {
+            Auth::logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages(['email' => trans('auth.failed')]);
         }
 
         if (! Auth::user()->is_active) {

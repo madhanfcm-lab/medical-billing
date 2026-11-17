@@ -16,7 +16,7 @@ class EmiInstallment extends Model
     protected static function booted(): void
     {
         static::addGlobalScope('branch', function (Builder $query) {
-            if (app(CurrentBranch::class)->filterId() !== null) {
+            if (app(CurrentBranch::class)->resolved()) {
                 $query->whereIn('emi_installments.emi_plan_id', EmiPlan::query()->select('emi_plans.id'));
             }
         });

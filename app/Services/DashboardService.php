@@ -9,6 +9,7 @@ use App\Models\Appointment;
 use App\Models\Attendance;
 use App\Models\EmiInstallment;
 use App\Models\EmiPlan;
+use App\Models\Enquiry;
 use App\Models\FollowUp;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -32,6 +33,7 @@ class DashboardService
                 'today_patients' => Visit::query()->whereDate('visit_date', $today)->distinct()->count('patient_id'),
                 'today_followups' => FollowUp::query()->today()->count(),
                 'today_appointments' => $this->appointments()->onDate($today->toDateString())->whereIn('status', ['scheduled', 'confirmed', 'checked_in'])->count(),
+                'new_enquiries' => Enquiry::query()->where('status', 'new')->count(),
                 'appointments_to_confirm' => $this->appointments()->needsConfirmation()->count(),
                 'overdue_emis' => EmiInstallment::query()->overdue()->count(),
                 'missed_followups' => FollowUp::query()->missed()->count(),

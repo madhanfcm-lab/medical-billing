@@ -100,9 +100,15 @@ class EmiPlanController extends Controller
         ]);
     }
 
-    public function store(StoreEmiPlanRequest $request): RedirectResponse
+    public function store(StoreEmiPlanRequest $request): RedirectResponse|JsonResponse
     {
         $plan = $this->emi->create($request->validated());
+
+        if ($request->expectsJson()) {
+            session()->flash('success', "EMI plan {$plan->plan_number} created.");
+
+            return response()->json(['success' => true, 'url' => route('emi-plans.show', $plan)]);
+        }
 
         return redirect()->route('emi-plans.show', $plan)->with('success', "EMI plan {$plan->plan_number} created.");
     }

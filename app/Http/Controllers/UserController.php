@@ -49,7 +49,9 @@ class UserController extends Controller
     public function store(StoreUserRequest $request, EmployeeService $employees): RedirectResponse
     {
         $data = $request->validated();
-        $user = User::create(collect($data)->except(['role', 'branches', 'add_as_employee', 'designation', 'joining_date'])->all());
+        $user = new User(collect($data)->except(['role', 'branches', 'add_as_employee', 'designation', 'joining_date'])->all());
+        $user->email_verified_at = now();   // the admin vouches for the people they add
+        $user->save();
         $user->assignRole($data['role']);
         $user->branches()->sync($data['branches'] ?? []);
 

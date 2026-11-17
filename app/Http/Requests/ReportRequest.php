@@ -40,7 +40,7 @@ class ReportRequest extends FormRequest
         return [
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
-            'doctor_id' => ['nullable', 'integer', 'exists:doctors,id'],
+            'doctor_id' => ['nullable', 'integer', org_exists('doctors')],
             'employee_id' => ['nullable', 'integer', branch_exists('employees')],
             'status' => ['nullable', 'string', 'max:30'],
             'mode' => ['nullable', Rule::enum(PaymentMode::class)],

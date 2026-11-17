@@ -6,6 +6,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
+use Illuminate\Validation\Rules\Unique;
 
 if (! function_exists('money')) {
     /** Format an amount in Indian Rupees with lakh/crore grouping: ₹1,23,456.50 */
@@ -84,12 +85,32 @@ if (! function_exists('from_paise')) {
     }
 }
 
+if (! function_exists('org_exists')) {
+    /** An "exists" validation rule that only accepts records of the customer being served. */
+    function org_exists(string $table, string $column = 'id'): Exists
+    {
+        $org = app(CurrentBranch::class)->filterOrganizationId();
+
+        return Rule::exists($table, $column)->when($org !== null, fn ($rule) => $rule->where('organization_id', $org));
+    }
+}
+
+if (! function_exists('org_unique')) {
+    /** A "unique" validation rule that only compares inside the customer being served. */
+    function org_unique(string $table, string $column = 'NULL'): Unique
+    {
+        $org = app(CurrentBranch::class)->organizationWriteId();
+
+        return Rule::unique($table, $column)->where('organization_id', $org);
+    }
+}
+
 if (! function_exists('branch_exists')) {
-    /** An "exists" validation rule that only accepts records from the branch being worked in (all branches: any). */
+    /** An "exists" rule for branch-scoped records: only the branch being worked in (all branches: any), and only this customer's. */
     function branch_exists(string $table, string $column = 'id'): Exists
     {
         $branch = app(CurrentBranch::class)->filterId();
 
-        return Rule::exists($table, $column)->when($branch !== null, fn ($rule) => $rule->where('branch_id', $branch));
+        return org_exists($table, $column)->when($branch !== null, fn ($rule) => $rule->where('branch_id', $branch));
     }
 }

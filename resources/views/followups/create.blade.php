@@ -51,5 +51,5 @@
 @endsection
 
 @push('scripts')
-<script>$('#follow_up_date').attr('min', new Date().toISOString().slice(0, 10));</script>
+<script>$('#follow_up_date').attr('min', todayYmd());</script>
 @endpush

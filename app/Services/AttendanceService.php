@@ -64,13 +64,20 @@ class AttendanceService
                     continue;
                 }
                 $remark = filled($row['remark'] ?? null) ? trim($row['remark']) : null;
+                $checkIn = filled($row['check_in'] ?? null) ? trim($row['check_in']) : null;
+                $checkOut = filled($row['check_out'] ?? null) ? trim($row['check_out']) : null;
                 $record = $existing->get((int) $employeeId);
 
                 if (! $record) {
                     try {
                         // savepoint so a concurrent duplicate does not poison the outer transaction
                         DB::transaction(fn () => Attendance::create([
-                            'employee_id' => $employeeId, 'attendance_date' => $date->toDateString(), 'status' => $status, 'remark' => $remark,
+                            'employee_id' => $employeeId,
+                            'attendance_date' => $date->toDateString(),
+                            'status' => $status,
+                            'remark' => $remark,
+                            'check_in' => $checkIn,
+                            'check_out' => $checkOut,
                         ]));
                         $result['created']++;
 
@@ -81,12 +88,17 @@ class AttendanceService
                     }
                 }
 
-                if ($record->status->value === $status && $record->remark === $remark) {
+                if ($record->status->value === $status && $record->remark === $remark && $record->check_in === $checkIn && $record->check_out === $checkOut) {
                     $result['unchanged']++;
 
                     continue;
                 }
-                $record->update(['status' => $status, 'remark' => $remark]);
+                $record->update([
+                    'status' => $status,
+                    'remark' => $remark,
+                    'check_in' => $checkIn,
+                    'check_out' => $checkOut,
+                ]);
                 $result['updated']++;
             }
         });

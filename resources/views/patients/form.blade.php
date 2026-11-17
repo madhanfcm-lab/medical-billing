@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends(request()->boolean('modal') ? 'layouts.fragment' : 'layouts.app')
 @php
     $editing = $patient->exists;
     // Optional details start folded away on a new registration unless something is already filled in or went wrong.
@@ -22,7 +22,8 @@
         <div class="card-body row g-3">
             <div class="col-md-6">@include('partials.field', ['name' => 'name', 'label' => 'Full name', 'value' => $patient->name, 'required' => true, 'maxlength' => 150, 'autocomplete' => 'off'])</div>
             <div class="col-md-3">@include('partials.select', ['name' => 'gender', 'label' => 'Gender', 'required' => true, 'options' => collect(\App\Enums\Gender::cases())->mapWithKeys(fn ($g) => [$g->value => $g->label()]), 'value' => $patient->gender?->value, 'placeholder' => 'Select…'])</div>
-            <div class="col-md-3">@include('partials.field', ['name' => 'phone', 'label' => 'Mobile', 'value' => $patient->phone, 'required' => true, 'maxlength' => 10, 'pattern' => '[6-9][0-9]{9}', 'msg' => 'Enter a valid 10-digit mobile number (starts with 6-9).', 'autocomplete' => 'off', 'placeholder' => '10 digits'])</div>
+            <div class="col-md-3">@include('partials.field', ['name' => 'phone', 'label' => 'Mobile', 'value' => $patient->phone, 'required' => true, 'maxlength' => 10, 'pattern' => '[6-9][0-9]{9}', 'msg' => 'Enter a valid 10-digit mobile number (starts with 6-9).', 'autocomplete' => 'off', 'placeholder' => '10 digits'])
+                <div id="phoneFamily" class="form-text text-warning-emphasis d-none" data-url="{{ route('patients.search') }}" data-self="{{ $patient->id }}"></div></div>
             <div class="col-md-4">
                 @include('partials.field', ['name' => 'date_of_birth', 'label' => 'Date of birth', 'type' => 'date', 'value' => $patient->date_of_birth?->format('Y-m-d'), 'msg' => 'Date of birth cannot be in the future.'])
             </div>
@@ -76,8 +77,8 @@
 
 @push('scripts')
 <script>
-const $dob = $('#date_of_birth').attr('max', new Date().toISOString().slice(0, 10));
-const ymd = d => d.toISOString().slice(0, 10);
+const $dob = $('#date_of_birth').attr('max', todayYmd());
+const ymd = d => ymdLocal(d);
 
 function ageFromDob(v) {
     if (!v) return null;
@@ -102,6 +103,21 @@ $('#age_years').on('input', function () {
     $dob.val(ymd(d)); $('#ageOut').text(n + ' yrs');
 });
 $dob.on('input change', showAge); showAge();
+
+// A mobile number can be shared by a family: show who already uses it, so a repeat of the same person is noticed.
+(function () {
+    const $box = $('#phoneFamily'), $phone = $('#phone'); let timer;
+    const esc = t => $('<i>').text(t).html();
+    $phone.on('input', function () {
+        clearTimeout(timer);
+        if (this.value.length !== 10) return $box.addClass('d-none').empty();
+        timer = setTimeout(() => $.getJSON($box.data('url'), { q: this.value }, r => {
+            const others = r.results.filter(p => String(p.id) !== String($box.data('self')) && p.phone === $phone.val());
+            if (!others.length) return $box.addClass('d-none').empty();
+            $box.removeClass('d-none').html('<i class="bi bi-people me-1"></i>Also used by ' + others.map(p => '<a href="/patients/' + p.id + '" target="_blank">' + esc(p.name) + '</a> (' + esc(p.uhid) + ')').join(', ') + '. Fine for a family member; if it is the same person, open them instead.');
+        }), 250);
+    }).trigger('input');
+})();
 
 // digits only in phone boxes
 $('#phone, #alternate_phone, #emergency_contact_phone').on('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 10); });

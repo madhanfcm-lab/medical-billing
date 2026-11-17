@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="100%" height="100%">
+  <defs>
+    <!-- Background Gradients -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#040914" />
+      <stop offset="40%" stop-color="#081426" />
+      <stop offset="80%" stop-color="#0b1b30" />
+      <stop offset="100%" stop-color="#050d18" />
+    </linearGradient>
+
+    <!-- Radial Lighting Spheres -->
+    <radialGradient id="glowTeal" cx="18%" cy="25%" r="45%">
+      <stop offset="0%" stop-color="#0d9488" stop-opacity="0.32" />
+      <stop offset="50%" stop-color="#0d9488" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#0d9488" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="glowCyan" cx="85%" cy="35%" r="50%">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.28" />
+      <stop offset="55%" stop-color="#0369a1" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="glowCobalt" cx="50%" cy="85%" r="45%">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.22" />
+      <stop offset="60%" stop-color="#1e40af" stop-opacity="0.05" />
+      <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="ecgGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#14b8a6" stop-opacity="0" />
+      <stop offset="25%" stop-color="#14b8a6" stop-opacity="0.3" />
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.8" />
+      <stop offset="75%" stop-color="#2dd4bf" stop-opacity="0.4" />
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0" />
+    </linearGradient>
+
+    <linearGradient id="waveGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.12" />
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0" />
+    </linearGradient>
+
+    <linearGradient id="waveGrad2" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.10" />
+      <stop offset="60%" stop-color="#0d9488" stop-opacity="0.03" />
+      <stop offset="100%" stop-color="#0b1329" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Medical Hexagonal Lattice Pattern -->
+    <pattern id="hexGrid" width="40" height="69.282" patternUnits="userSpaceOnUse" patternTransform="scale(1.2)">
+      <path d="M 40 0 L 20 11.547 L 0 0 L 0 23.094 L 20 34.641 L 40 23.094 Z M 0 34.641 L 20 46.188 L 0 57.735 L 0 80.829 L 20 92.376 L 40 80.829 L 40 57.735 L 20 46.188 Z" fill="none" stroke="#38bdf8" stroke-width="1" stroke-opacity="0.035" />
+    </pattern>
+
+    <!-- Fine Grid Lines -->
+    <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse">
+      <path d="M 80 0 L 0 0 0 80" fill="none" stroke="#94a3b8" stroke-width="0.5" stroke-opacity="0.03" />
+    </pattern>
+
+    <!-- Glow Filter for ECG and Lights -->
+    <filter id="neonGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur1" />
+      <feGaussianBlur stdDeviation="18" result="blur2" />
+      <feMerge>
+        <feMergeNode in="blur2" />
+        <feMergeNode in="blur1" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Deep Canvas -->
+  <rect width="1920" height="1080" fill="url(#bgGrad)" />
+
+  <!-- Ambient Light Orbs -->
+  <rect width="1920" height="1080" fill="url(#glowTeal)" />
+  <rect width="1920" height="1080" fill="url(#glowCyan)" />
+  <rect width="1920" height="1080" fill="url(#glowCobalt)" />
+
+  <!-- Geometric & Lattice Textures -->
+  <rect width="1920" height="1080" fill="url(#grid)" />
+  <rect width="1920" height="1080" fill="url(#hexGrid)" />
+
+  <!-- Modern Clinical Architectural Waves -->
+  <path d="M -100 850 C 350 720, 750 960, 1250 820 C 1650 700, 1850 810, 2100 780 L 2100 1200 L -100 1200 Z" fill="url(#waveGrad1)" />
+  <path d="M -50 940 C 400 830, 850 1020, 1400 900 C 1750 820, 1950 920, 2150 890 L 2150 1200 L -50 1200 Z" fill="url(#waveGrad2)" />
+  <path d="M 0 350 C 500 150, 1000 480, 1500 280 C 1750 180, 1950 240, 2100 210 L 2100 0 L 0 0 Z" fill="url(#waveGrad1)" opacity="0.6" />
+
+  <!-- Flowing Medical Telemetry ECG Pulse Line -->
+  <g filter="url(#neonGlow)">
+    <path d="M -50 680
+             L 240 680
+             L 260 670 L 280 690 L 300 680
+             L 520 680
+             L 540 660 L 560 715 L 585 580 L 610 740 L 635 670 L 655 690 L 675 680
+             L 980 680
+             L 1000 665 L 1015 695 L 1030 680
+             L 1250 680
+             L 1270 655 L 1290 725 L 1315 560 L 1340 760 L 1365 670 L 1385 695 L 1405 680
+             L 1680 680
+             L 1700 665 L 1715 695 L 1730 680
+             L 2050 680"
+          fill="none" stroke="url(#ecgGrad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  <!-- Elegant Floating Medical Crosses (Outlined, Low Opacity) -->
+  <g stroke="#38bdf8" stroke-width="1.5" stroke-opacity="0.12" fill="none">
+    <path d="M 320 280 h 24 v -24 h 16 v 24 h 24 v 16 h -24 v 24 h -16 v -24 h -24 z" />
+    <path d="M 1640 220 h 18 v -18 h 12 v 18 h 18 v 12 h -18 v 18 h -12 v -18 h -18 z" />
+    <path d="M 880 180 h 12 v -12 h 8 v 12 h 12 v 8 h -12 v 12 h -8 v -12 h -12 z" stroke-opacity="0.08" />
+    <path d="M 1480 840 h 20 v -20 h 14 v 20 h 20 v 14 h -20 v 20 h -14 v -20 h -20 z" stroke-opacity="0.09" />
+  </g>
+
+  <!-- Luminous Focus Bokeh Points -->
+  <circle cx="585" cy="580" r="3" fill="#5eead4" opacity="0.8" />
+  <circle cx="1315" cy="560" r="3.5" fill="#38bdf8" opacity="0.9" />
+  <circle cx="348" cy="288" r="2" fill="#2dd4bf" opacity="0.6" />
+  <circle cx="1655" cy="226" r="2.5" fill="#38bdf8" opacity="0.7" />
+</svg>
+

@@ -3,7 +3,6 @@
 namespace App\Http\Requests\FollowUps;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class RescheduleFollowUpRequest extends FormRequest
 {
@@ -22,7 +21,7 @@ class RescheduleFollowUpRequest extends FormRequest
         return [
             'follow_up_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'follow_up_time' => ['nullable', 'date_format:H:i'],
-            'doctor_id' => ['nullable', 'integer', Rule::exists('doctors', 'id')->where('is_active', true)->whereNull('deleted_at')],
+            'doctor_id' => ['nullable', 'integer', org_exists('doctors')->where('is_active', true)->whereNull('deleted_at')],
             'notes' => ['nullable', 'string', 'max:2000'],
         ];
     }

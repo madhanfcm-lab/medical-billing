@@ -5,7 +5,6 @@ namespace App\Http\Requests\FollowUps;
 use App\Models\Patient;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class StoreFollowUpRequest extends FormRequest
 {
@@ -32,7 +31,7 @@ class StoreFollowUpRequest extends FormRequest
             'patient_id' => ['required', 'integer', branch_exists('patients')->whereNull('deleted_at')],
             'visit_id' => ['nullable', 'integer', branch_exists('visits')->where('patient_id', $patient)],
             'emi_plan_id' => ['nullable', 'integer', branch_exists('emi_plans')->where('patient_id', $patient)],
-            'doctor_id' => ['required', 'integer', Rule::exists('doctors', 'id')->where('is_active', true)->whereNull('deleted_at')],
+            'doctor_id' => ['required', 'integer', org_exists('doctors')->where('is_active', true)->whereNull('deleted_at')],
             'follow_up_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'follow_up_time' => ['nullable', 'date_format:H:i'],
             'reason' => ['required', 'string', 'max:200'],

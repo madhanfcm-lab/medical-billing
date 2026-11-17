@@ -2,7 +2,7 @@
 @section('title', 'Follow-ups')
 @section('breadcrumbs')<li class="breadcrumb-item active">Follow-ups</li>@endsection
 @section('actions')
-    @can('followups.manage')<a href="{{ route('follow-ups.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New follow-up</a>@endcan
+    @can('followups.manage')<a href="{{ route('follow-ups.create') }}" data-followup-new  class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New follow-up</a>@endcan
 @endsection
 
 @section('content')
@@ -34,6 +34,7 @@
         <thead><tr><th>Date</th><th>Patient</th><th>Doctor</th><th>Reason</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
     </table>
 </div></div>
+@include('followups._contact-modal')
 @include('followups._reschedule-modal', ['doctors' => \App\Models\Doctor::active()->orderBy('name')->get(['id', 'name'])])
 @endsection
 

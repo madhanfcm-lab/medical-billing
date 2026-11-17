@@ -255,6 +255,25 @@ class HrTest extends TestCase
         $this->as('admin')->get('/attendance?date='.today()->subDays(10)->toDateString())->assertOk()->assertSee('Save attendance');
     }
 
+    public function test_attendance_records_login_and_logout_times(): void
+    {
+        $today = today()->toDateString();
+        $this->mark($today, [
+            $this->asha->id => ['status' => 'present', 'check_in' => '09:15', 'check_out' => '17:30', 'remark' => 'Morning shift'],
+        ])->assertSessionHasNoErrors();
+
+        $rec = Attendance::where('employee_id', $this->asha->id)->where('attendance_date', $today)->firstOrFail();
+        $this->assertSame('09:15', $rec->check_in);
+        $this->assertSame('17:30', $rec->check_out);
+        $this->assertSame('Morning shift', $rec->remark);
+
+        $this->as('receptionist')->get('/attendance')
+            ->assertOk()
+            ->assertSee('09:15')
+            ->assertSee('17:30')
+            ->assertSee('Morning shift');
+    }
+
     // --- monthly grid ----------------------------------------------------------------
 
     public function test_monthly_grid_counts(): void

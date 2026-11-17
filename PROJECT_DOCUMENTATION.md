@@ -1,0 +1,502 @@
+# Clinic Billing: Full Project Documentation
+
+> **Purpose of this file.** A complete, self-contained description of this codebase, written so that another developer or AI
+> assistant can understand it quickly and suggest or make improvements. It covers what the product does, the architecture,
+> the data model, every important business rule, the security model, how to run and test it, and a list of known gaps and
+> improvement ideas. Nothing here contains real credentials.
+>
+> Generated from the actual code (routes, migrations, services, middleware, tests) in this repository.
+
+---
+
+## 1. What this product is
+
+A **medical / dental clinic billing and front-desk system**, sold as a **multi-tenant SaaS**: one installation serves many
+independent clinics ("organizations"), each of which can have several branches.
+
+It is built for **one person at the front desk doing everything**: register the patient, record the visit, bill, take payment,
+print the receipt. It is deliberately **not a full Hospital Management System** (no pharmacy stock, lab orders, payroll
+calculation, calendar drag-and-drop).
+
+**What it covers**
+
+| Area | Features |
+| --- | --- |
+| Front desk | Patients, visits, appointments (with confirmation flow), enquiries, follow-ups |
+| Money | Invoices (bills), payments and receipts, "receive payment across several bills", EMI / instalment plans |
+| Team | Employee list, daily attendance (check-in / check-out), manual salary entries |
+| Insight | Dashboard, 8 reports (screen / Excel / PDF), append-only audit log |
+| Public website | A branded clinic website generated from the system's own data (treatments, doctors, gallery, blog, SEO, booking form) plus visitor analytics |
+| Patient portal | Patients sign in separately to see their visits, bills and payments |
+| Platform ("super admin") | The owner of the software manages customers: create clinics, branch limits, subscriptions, payments (manual + Razorpay), invoices, support mode ("sign in as this clinic") |
+
+**Locale assumptions:** currency ₹ (Indian digit grouping `₹1,23,456.50`), dates `DD-MM-YYYY`, timezone `Asia/Kolkata`.
+The seeded public website is for a dental practice ("Harya Dental Care, Kundrathur, Chennai") but the content is data-driven.
+
+---
+
+## 2. Tech stack
+
+| Layer | Choice |
+| --- | --- |
+| Language / runtime | PHP 8.2+ (developed on 8.4), Laravel **12.x** (12.70 installed) |
+| Database | MySQL 8 in production/dev; **SQLite in-memory for tests** |
+| Front end | Server-rendered **Blade** + Bootstrap 5 + Bootstrap Icons; **no Node/npm build step** (libraries come from CDNs; app CSS/JS live in `public/`) |
+| UI libraries (CDN) | jQuery, DataTables (server-side), Select2, SweetAlert2, Toastr, Chart.js |
+| Auth | Laravel Breeze (login only, no self-registration for staff), separate `patient` guard for the portal |
+| Roles / permissions | `spatie/laravel-permission` ^8.3 |
+| Lists | `yajra/laravel-datatables-oracle` ^12.7 (server-side search/sort/paginate) |
+| PDF | `barryvdh/laravel-dompdf` ^3.1 |
+| Excel | `maatwebsite/excel` ^4.0 |
+| Payments (SaaS fees) | Razorpay (orders + checkout signature + webhook) |
+| Code style / tests | Laravel Pint, PHPUnit 11 |
+| Queue / cache / session | All `database` driver by default |
+
+Key sizes: ~14,300 lines of PHP in `app/`, 157 Blade views, ~3,850 lines of hand-written CSS/JS in `public/`, **228 routes**,
+**33 migrations**, 28 feature test classes (+2 in `Auth/`) and 3 unit test classes.
+
+---
+
+## 3. Architecture overview
+
+### 3.1 Layering (very consistent, easy to extend)
+
+```
+HTTP request
+  → Middleware (tenant host → auth → active → email verified? → branch → subscription → permission/role)
+  → Controller            thin: authorize, validate via Form Request, call a service, return a view/redirect
+  → Form Request          ALL validation + friendly messages  (app/Http/Requests/*)
+  → Service               ALL business rules + transactions   (app/Services/*)
+  → Eloquent model        relations, casts, scopes, global tenant/branch scopes, audit trait
+  → Policy                record-level authorization (e.g. "a doctor sees only their own patients")
+```
+
+Rules the code follows everywhere:
+- Controllers never contain business logic; services do, and services wrap money movements in DB transactions.
+- Validation lives only in Form Requests.
+- Statuses are **PHP backed enums** (`app/Enums`), never magic strings.
+- Pure calculation classes (no DB) exist for the two most delicate pieces of maths: `InvoiceCalculator` and `EmiScheduleGenerator`.
+
+### 3.2 Multi-tenancy (organizations) and branches: the most important design idea
+
+Two global Eloquent scopes make data isolation automatic:
+
+1. **`BelongsToOrganization`** trait: while a signed-in request runs, every query gets `WHERE <table>.organization_id = <current org>`,
+   and new rows are stamped with the organization. This is what stops clinic A seeing clinic B's data.
+2. **`BelongsToBranch`** trait: same idea for `branch_id` (plus the organization scope). Lists, reports, dashboard and
+   **route-model binding** all respect the branch automatically, so `/invoices/123` cannot resolve to another branch's invoice.
+
+Supporting pieces:
+- `App\Support\CurrentBranch` (a request-scoped singleton) holds the branch the user is working in (or "All branches").
+  In console/seeder/queue contexts **nothing is filtered** (scripts see the whole database).
+- `ResolveBranch` middleware sets it per request from the session (top-bar branch switcher), validated against the user's
+  accessible branches. It also redirects the **super admin** to the platform panel and returns 403 if a user has no clinic or no branch.
+- `ResolveTenantHost` middleware: with `BASE_DOMAIN` set, `clinicname.yourapp.com` resolves to that organization; only its own
+  people may sign in there. The bare domain is the neutral front door.
+- Middleware priority is deliberately rearranged in `bootstrap/app.php` so tenant host → branch → route-model binding always run in that order.
+- `tests/Feature/TenancyTest.php` actively tries to break isolation.
+
+**Per branch vs shared across branches**
+
+| Per branch | Shared by the whole organization |
+| --- | --- |
+| patients, visits, invoices, payments/receipts, EMI plans, follow-ups, appointments, attendance, salary entries, audit trail, employees | services, doctors, departments, settings, number series (patient IDs, invoice and receipt numbers never repeat across branches) |
+
+### 3.3 Request lifecycle for a typical staff page
+
+`ResolveTenantHost` (global) → `auth` → `active` (logs out deactivated users and suspended clinics) →
+`verified.if.required` → `branch` (ResolveBranch) → `subscription` (EnforceSubscription: banner, then read-only mode) →
+`permission:<name>` (spatie) → controller → policy check → service → view.
+
+---
+
+## 4. Roles, permissions and the platform owner
+
+### 4.1 Staff roles (spatie, guard `web`)
+
+Three roles (`App\Enums\Role`): **admin**, **receptionist**, **doctor**. Permissions are defined in
+`RolesAndPermissionsSeeder::PERMISSIONS`:
+
+```
+dashboard.view · masters.manage · patients.view/manage · visits.view/manage · invoices.view/create/cancel · payments.collect
+emi.view/manage/reschedule/cancel · followups.view/manage · appointments.view/manage · enquiries.view/manage
+attendance.view/manage/edit_past · employees.manage · salary.manage · reports.view · audit.view
+settings.manage · users.manage · branches.manage · website.manage
+```
+
+| Capability | Admin | Receptionist | Doctor |
+| --- | :-: | :-: | :-: |
+| Dashboard | ✔ | ✔ | ✔ |
+| Patients | view/register/edit | view/register/edit | **own patients only**, view |
+| Visits | all | all | own visits |
+| Invoices | view/create/**cancel (reason required)** | view/create | view (own patients) |
+| Collect payments | ✔ | ✔ | ✘ |
+| EMI | all incl. reschedule / cancel / default | view / create / collect | view |
+| Follow-ups, appointments, enquiries | all | all | own patients/appointments, read-mostly |
+| Attendance | any date | today + 3 days back | ✘ |
+| Employees, salary, masters, reports, audit log, settings, users, branches, website | ✔ | ✘ | ✘ |
+| Branches usable | every branch of the clinic | only assigned | only assigned |
+
+UI hides forbidden buttons **and** every route enforces the same rule server-side.
+
+### 4.2 Platform owner ("super admin")
+
+- A `users` row with `is_super_admin = 1` and `organization_id = NULL`. Not a spatie role: access is the Gate `platform`
+  (`Gate::define('platform', fn ($u) => (bool) $u->is_super_admin)` in `AppServiceProvider`).
+- Routes under `/platform/*` are guarded by `['auth', 'active', 'can:platform']`.
+- After login the super admin is redirected to **Customers** (`/platform/organizations`). They cannot open any clinic's data
+  directly; they must use **support mode** ("Sign in as this clinic"), which is logged and bannered.
+- Created by `php artisan clinic:make-owner <email>` or by the seeder when `SUPER_ADMIN_EMAIL` is set.
+  In production the seeder generates a random password and prints it once; locally it falls back to a documented demo password.
+
+### 4.3 Patient portal (separate guard)
+
+`patient` guard, `patient_accounts` table (one login per patient, `must_change_password`, `is_active`). Routes under `/patient/*`.
+Staff create / reset / disable a patient's portal login from the patient page and can **"view as"** the patient.
+Patients can only see their own visits, bills and payments.
+
+---
+
+## 5. Data model
+
+All money columns are `decimal(12,2)`. Almost all tenant tables carry `organization_id`; branch tables also carry `branch_id`.
+`created_by` / `updated_by` are filled by the `TracksUser` trait. Soft deletes on users, patients, doctors, employees, departments, services, salary payments.
+
+### 5.1 Tables (grouped)
+
+**Tenancy / platform**
+- `organizations`: name, `max_branches`, `is_active`, `trial_ends_at`, `paid_until`, `price_per_branch`, `grace_days`, `subdomain`, notes
+- `branches`: name, code, address, phone, email, `is_active`, plus website fields (photo, landmark, maps_url, hours JSON, facilities JSON, whatsapp, slug, lat/long, SEO, about, areas, `show_on_website`)
+- `branch_user` (pivot: which branches a login works in)
+- `organization_payments`: what a customer paid the platform owner (amount, mode, months, `previous_paid_until` → `new_paid_until`, invoice_number `SUB-YYYY-NNNNN`, `source` manual/online, gateway id, gst_percent)
+- `subscription_orders`: Razorpay orders (gateway_order_id, months, amount, status)
+- `platform_activity`: log of everything the owner did to a customer (old/new JSON)
+- `platform_sequences`: gap-free numbering for subscription invoices
+
+**People / access**
+- `users` (name, email, phone, password, `is_active`, `is_super_admin`, `organization_id`, `last_login_at`), spatie tables (`roles`, `permissions`, `model_has_*`, `role_has_permissions`)
+- `patient_accounts` (portal logins)
+- `employees` (linked optionally to a user; employee_code, designation, joining_date)
+
+**Clinical / front desk**
+- `patients` (`uhid` e.g. `PAT-2026-00001`, demographics, blood group, allergies, emergency contact)
+- `visits` (patient, doctor, date, chief_complaint, diagnosis, treatment_given, notes)
+- `appointments` (booking_number, patient, doctor, date/time, duration, status, confirmation fields, cancel reason, linked `visit_id`)
+- `follow_ups` (patient, doctor, date/time, reason, status, `rescheduled_from_id`, `completed_visit_id`, optional `emi_plan_id`, contact tracking)
+- `enquiries` (website/phone/walk-in leads: name, phone, treatment, preferred date/slot, source, status, `patient_id`, `appointment_id`, ip)
+
+**Billing**
+- `services` (catalogue: name, category, default_price, gst_percent), `departments`, `doctors` (consultation_fee, plus website bio fields)
+- `invoices` (`invoice_number` INV-…, totals, discount type/value/amount/reason, `paid_amount`, `balance_amount`, status, cancel fields) + `invoice_items` (qty, `unit_price`, **`list_price`** = standard price remembered, discount, GST%, tax, line_total)
+- `payments` (`receipt_number` RCP-…, `type` invoice|emi, amount, mode, reference_no, `batch_ref` UUID that groups one combined receipt, `balance_after`)
+- `emi_plans` (plan_number EMI-…, total / down_payment / financed_amount, months, monthly_amount, due_day, dates, paid/balance, status, optional `invoice_id`), `emi_installments` (no, due_date, amount, paid_amount, status), `emi_payment_allocations` (payment ↔ installment amounts), `emi_reschedules` (old schedule JSON snapshot)
+- `number_sequences` (type, year, last_number, organization_id): the per-type, per-year, per-tenant counters
+
+**HR**
+- `attendances` (unique per employee/day; status present/absent/half_day/leave, check_in/out), `salary_payments` (for_month, amount, mode)
+
+**Audit**
+- `activity_logs` (user, event, polymorphic subject, `subject_label`, description, `old_values`/`new_values` JSON, ip, branch, organization, `impersonated_by`). **Append-only.**
+
+**Public website**
+- `settings` (key/value per organization: clinic name, logo path, prefixes, GSTIN, website copy, theme JSON…)
+- `website_treatments`, `website_articles`, `website_cases` (before/after, consent flag), `website_photos`
+- `website_visits` (privacy-preserving analytics: masked IP, daily-changing visitor hash, bot/staff flags), `website_events`
+
+**Laravel infrastructure:** `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `sessions`, `password_reset_tokens`, `migrations`.
+
+### 5.2 Enumerations
+
+| Enum | Cases |
+| --- | --- |
+| InvoiceStatus | unpaid, partially_paid, paid, cancelled |
+| PaymentMode | cash, upi, card, bank_transfer, cheque (non-cash requires a reference number) |
+| PaymentType | invoice, emi |
+| EmiPlanStatus | active, completed, defaulted, cancelled |
+| InstallmentStatus | pending, partially_paid, paid, overdue |
+| FollowUpStatus | scheduled, completed, missed, cancelled, rescheduled |
+| AppointmentStatus | scheduled (= "awaiting confirmation"), confirmed, checked_in, cancelled, no_show |
+| EnquiryStatus | new, contacted, booked, closed |
+| ConfirmationMode | phone, whatsapp, sms, in_person |
+| AttendanceStatus | present, absent, half_day, leave |
+| ServiceCategory | consultation, procedure, lab, pharmacy, other |
+| Gender, BloodGroup, Role | as named |
+
+### 5.3 Document numbers
+
+`PAT-2026-00001`, `INV-2026-00001`, `RCP-2026-00001`, `EMI-2026-00001` (prefixes configurable in Settings; booking numbers for appointments;
+`SUB-2026-00001` for platform subscription invoices). Produced by `NumberGenerator::next(type, prefix, year)`: a row per (type, year, organization) is
+locked with `SELECT … FOR UPDATE` inside a transaction → **gap-free, never reused, safe under concurrency**. Changing a prefix affects only new numbers.
+
+---
+
+## 6. Core business rules (the parts that matter most)
+
+### 6.1 Money handling
+- Stored as `decimal(12,2)`; **all arithmetic is done in integer paise** to avoid float drift; results returned as `"0.00"` strings.
+- Every money-moving operation runs inside a DB transaction and locks the affected rows (`lockForUpdate`), so two desks cannot double-collect or overpay.
+- Invoices and payments are **never deleted**. An invoice is *cancelled* (admin only, reason required, cannot cancel while it has an open EMI plan); money already collected stays on record. Refunds are handled outside the app.
+- A saved invoice **cannot be edited**; cancel and re-issue. This is what keeps the books trustworthy.
+
+### 6.2 Invoice maths (`InvoiceCalculator`, mirrored exactly in `public/js/invoice-form.js`)
+```
+line gross    = qty × unit price
+line taxable  = gross − item discount
+line tax      = round(taxable × GST% / 100)
+subtotal      = Σ taxable
+bill discount = fixed ₹ or % of subtotal (reason required, cannot exceed subtotal)
+tax           = Σ line tax × (subtotal − discount) / subtotal     (GST scales with the discount)
+grand total   = subtotal − discount + tax
+```
+- Choosing a doctor auto-adds their consultation fee as the first line (editable / removable).
+- Each line remembers its **standard (list) price**; if the staff lowers it, the UI flags `↓ ₹300 less` and the invoice shows "below standard prices". This is separate from the discount (which needs a reason).
+- A missing service can be added from inside the bill (`services.quick-store`) by anyone who can bill.
+- "Also record today's visit" (default on) creates the visit in the same step.
+
+### 6.3 Payments
+- `PaymentService::collectForInvoice` (partial or full; rejects overpayment; non-cash needs a reference). Invoice status: Unpaid → Partially paid → Paid, updated automatically.
+- **Receive payment** (patient page, `PatientPaymentService::collect`): one amount applied to the patient's unpaid bills **oldest first**; one receipt row per bill (so each bill's history stays exact), all sharing a `batch_ref` so a **single combined receipt** can be printed. The UI shows the split before confirming.
+- Bills that belong to an open EMI plan are paid **through the plan**, never directly.
+
+### 6.4 EMI plans (`EmiScheduleGenerator`, `EmiService`, `EmiPaymentService`)
+- Provide **either** months **or** monthly amount; the other is derived. ₹30,000 at ₹3,000 → 10 instalments. In months mode the last instalment absorbs rounding (₹10,000/3 → 3,333 + 3,333 + 3,334). Max 60 months.
+- First due date = next occurrence of the due day on/after the start date; day 31 falls on the last day of shorter months.
+- Optional down payment (collected and receipted at creation). A plan can **split an existing unpaid invoice**; payments on the plan then also settle the invoice, which is closed to direct payment while the plan is open.
+- Payments are flexible: any amount up to the balance, applied to the oldest unpaid instalment first, with overflow carried forward (`emi_payment_allocations`). Paying the whole balance = early settlement.
+- Admin-only: **reschedule** (old schedule snapshotted in `emi_reschedules`, paid instalments kept, part-paid one closed at what was paid), **cancel**, **mark defaulted**, **reactivate**.
+- Nightly `emi:mark-overdue` flags past-due instalments; lists and dashboard also compute overdue live so a missed night is harmless.
+
+### 6.5 Appointments (`AppointmentService`)
+- Book → *Awaiting confirmation* → staff ring/WhatsApp the patient → **Confirm** (records how) → **Arrived** (creates today's visit and opens the patient page) / Cancel (reason) / No-show.
+- Changing day/time/doctor of a confirmed appointment returns it to *Awaiting confirmation*.
+- **Doctor double-booking guard** (`guardClash`), also across branches; the desk can override with "Book anyway". A printable slip exists.
+
+### 6.6 Follow-ups (`FollowUpService`)
+Scheduled → Completed / Missed / Cancelled / Rescheduled. "Complete & record visit" opens a pre-filled visit and links it. Reschedule keeps the old record and links the new one. Nightly `followups:mark-missed`.
+Contact attempts (phone/WhatsApp/SMS/in person) are recorded; a booked appointment can be linked.
+
+### 6.7 Enquiries (`EnquiryService`)
+Website form, phone, WhatsApp or walk-in enquiries are saved first. Staff mark *Contacted* (with note), *Close* (with reason) or **Book**: the person becomes a patient (matched on mobile **and** name so families sharing a phone stay separate) and the appointment form opens pre-filled; saving marks the enquiry *Booked*.
+Nobody becomes a patient and no doctor slot is taken until staff have spoken to them. Spam protection: honeypot field, double-click dedupe, rate limits (5 per minute, 40 per day per IP).
+
+### 6.8 Attendance & salary
+- One row per employee per day (DB unique key). Receptionists can edit today + 3 days back; older edits need `attendance.edit_past` (admin). Monthly matrix view.
+- Salary entries are **manual records** (no payroll calculation).
+- Users and Employees are two records for the same person: creating a user adds an employee by default; "Add them to Employees" back-fills.
+
+### 6.9 Audit log
+Every create/update/delete of audited models (invoices, payments, EMI plans, attendance, salary, appointments, enquiries) is written to `activity_logs` with who, when, IP and old → new values, **in the same transaction** as the change (no change without a log line, none without a change). Special events (cancel, default, reschedule…) have their own names. Support-mode actions are tagged with `impersonated_by`. There is no edit/delete UI for the log.
+To audit a new model: `use Auditable;`, override `auditLabel()`/`auditEvent()` if wanted, add to `ActivityLog::TYPES` and the morph map in `AppServiceProvider`.
+
+### 6.10 Reports (admin only)
+Daily Collection, Invoices, Outstanding Dues, EMI Plans, Follow-ups, Doctor-wise Revenue, Attendance, Salary Payments. Date-range + branch filters; each exports to **Excel** (one sheet per table, real numbers/dates) and **PDF**. Screen shows first 500 rows per table; totals and exports cover everything.
+To add a report: extend `App\Reports\AbstractReport`, return sections from `run()`, register in `ReportRegistry`: page, Excel and PDF come free.
+
+---
+
+## 7. SaaS / platform features (the "super admin" side)
+
+| Feature | How it works |
+| --- | --- |
+| Create customer | `OrganizationService::create` makes organization + first branch + admin login + settings; shows a ready-to-send message (copy / WhatsApp) with credentials |
+| Self sign-up | `ALLOW_SIGNUP=true` enables `/start`; creates org + *Main Branch* + admin + free trial (`TRIAL_DAYS`); optional email verification (`REQUIRE_EMAIL_VERIFICATION`) |
+| Branch pricing | `max_branches` per organization (default `DEFAULT_BRANCH_LIMIT`); cannot add/re-activate beyond it |
+| Subscription state | Trial → Paid → (grace days, default 7) Overdue banner → **Read-only** (view/search/print, nothing new saved, HTTP 402 for JSON) → payment restores instantly. Suspended = fully off. A customer with no trial and no payments (legacy install) is never restricted |
+| Recording payments | Manual (cash/UPI/card/bank/cheque) or **online via Razorpay** (1/3/6/12 months). Cover moves forward from the current cover end (paying early loses nothing); latest payment can be undone |
+| Razorpay | `RazorpayGateway` creates orders; confirmed twice (browser callback + signed webhook `/webhooks/razorpay`, CSRF-exempt) and counted once |
+| Invoices | Numbered `SUB-YYYY-NNNNN`, optional GST split (`PLATFORM_GST_PERCENT`), PDF, e-mailed (`SubscriptionPaymentReceived` mailable) |
+| Support mode | "Sign in as this clinic" (impersonation) with banner; start/stop logged; audited rows marked *support*; does not count as the clinic's login |
+| Per-clinic address | `BASE_DOMAIN` + wildcard DNS/cert → `clinicname.yourapp.com` |
+| Customers page | Status (Paid/Trial/Overdue/Read-only/Suspended), branches used vs paid, monthly amount, usage (patients, bills this month, logins), last sign-in, revenue summary, filters |
+| Activity | `platform_activity`: every action on a customer with before/after |
+
+---
+
+## 8. Public website module
+
+Public routes (`/`, `/about`, `/treatments`, `/treatments/{slug}`, `/team`, `/team/{slug}`, `/technology`, `/patient-resources`,
+`/gallery`, `/contact`, `/branches/{slug}`, `/blog`, `/blog/{slug}`, `/book`, `/privacy`, `/sitemap.xml`, `/robots.txt`).
+
+Design principle: **nothing about the clinic is hard-coded in pages**; `WebsiteContent` assembles everything from branches, doctors,
+treatments, gallery, settings. **Only true data is shown**: no phone, hours, rating, years or "patients treated" appears until the clinic enters it; empty sections simply don't render. General wording and starter treatments live in `config/website.php`.
+
+- **Admin (Website menu):** Content, Treatments (+ "load starters"), Gallery (uploads auto-resized to WebP), Articles (blog), Smile cases (before/after with consent flag), Appearance (theme), SEO overview, Visitors.
+- **Theme engine** (`ThemeService`, `config/theme.php`): admin chooses two base colours, background tone, glass effect/intensity, radius, font, motion, light/dark; the server turns that into CSS variables (OKLCH tokens) for both modes, written into `<head>` so there is no flash. Presets: Navy & Gold, Teal Clinical, Midnight Premium, Soft Pearl. Has history/restore.
+- **SEO:** per-page title/description, sitemap, JSON-LD (Dentist per branch with parsed opening hours, treatment FAQs, rating when entered), `NoIndexPrivateAreas` middleware keeps staff areas out of search.
+- **Google reviews:** `GooglePlaces` reads rating/reviews through the official Places API (needs `GOOGLE_PLACES_API_KEY` + Place ID), cached in settings, refreshed daily.
+- **Visitor analytics** (`VisitTracker`, `WebsiteAnalytics`): cookie-less; visitor = hash of IP + browser + day (changes daily); last IP octet never stored; bots and staff separated; `website:prune-visits` keeps ~1 year.
+- **Booking form** posts to `/enquiry` (rate-limited `website-booking`), creating an Enquiry, not a patient.
+- Stock photos from Unsplash are used until the clinic uploads its own (`public/images/site/CREDITS.txt`).
+
+---
+
+## 9. Project layout
+
+```
+app/
+  Console/Commands/   MakePlatformOwner, MarkOverdueInstallments (emi:mark-overdue), MarkMissedFollowUps (followups:mark-missed),
+                      PruneWebsiteVisits (website:prune-visits), SyncGoogleReviews (website:sync-google)
+  Enums/              14 backed enums (statuses, modes, roles)
+  Exports/            ReportExport + per-section sheets (maatwebsite/excel)
+  Http/Controllers/   ~48 thin controllers (+ base); Platform/, Website/, Portal/, Auth/ sub-folders
+  Http/Middleware/    ResolveTenantHost, ResolveBranch, EnsureUserIsActive, EnforceSubscription, EnsureEmailIsVerifiedIfRequired,
+                      EnsurePortalAccount, TrackWebsiteVisit, NoIndexPrivateAreas
+  Http/Requests/      39 Form Requests: all validation, grouped by area
+  Mail/               SubscriptionPaymentReceived
+  Models/             33 models; Concerns/{BelongsToOrganization, BelongsToBranch, Auditable, TracksUser}
+  Policies/           Appointment, EmiPlan, FollowUp, Invoice, Patient, Payment, Visit
+  Providers/          AppServiceProvider (gate "platform", morph map, rate limiters, login listener, website view composer)
+  Reports/            AbstractReport + 8 reports + ReportRegistry/Filters/Formatter/Result/Section
+  Services/           26 services (see section 6/7/8)
+  Support/            CurrentBranch, TenantHost, helpers.php (money/date formatting), AmountInWords, Whatsapp (wa.me links), Color, OpeningHours, SiteImages, UserAgent, ArticleFormatter
+bootstrap/app.php     middleware aliases, priority ordering, CSRF exceptions (razorpay webhook, /track)
+config/               clinic.php (SaaS/platform settings), theme.php, website.php, permission.php, plus Laravel defaults
+database/migrations/  33 migrations (Oct–Nov 2026)
+database/seeders/     RolesAndPermissionsSeeder, AdminUserSeeder, DemoDataSeeder, HaryaTeamSeeder
+public/css/           app.css (the staff design system: tokens → base → layout → components → screens), site.css (public website)
+public/js/            app.js, invoice-form.js (mirrors InvoiceCalculator), emi-form.js, site.js, theme.js
+resources/views/      157 Blade views; partials/ for shared pieces; invoices/_form is the one bill form (full page + slide-over)
+routes/               web.php (all routes), auth.php (login/logout/password), console.php (scheduler)
+tests/                Feature/ (28 classes + Auth/), Unit/ (3 classes), Concerns/
+```
+
+### Scheduler (needs one cron line: `* * * * * php artisan schedule:run`)
+
+| Time | Command | Purpose |
+| --- | --- | --- |
+| 00:10 | `emi:mark-overdue` | flag unpaid instalments past due |
+| 00:15 | `followups:mark-missed` | scheduled follow-ups before today → Missed |
+| 02:30 | `website:prune-visits` | delete website visit rows older than ~1 year |
+| 03:10 | `website:sync-google` | refresh Google rating/reviews (only if key + Place ID set) |
+
+### Route map (228 routes, by prefix)
+`website` (33, admin site management) · `patients` (13) · `appointments` (11) · `patient` (11, portal) · `platform` (11, super admin) · `emi-plans` (10) · `follow-ups` (10) · `enquiries` (9) · `employees` (8) · `invoices` (8) · `services`/`doctors`/`departments`/`users`/`salary-payments`/`visits`/`branches` (6 each) · `reports` (4) · plus attendance, payments/receipts, subscription, profile, settings, brand, public pages, sign-up (`/start`), webhooks.
+Notable middleware stacks in `routes/web.php`:
+- Staff area: `['auth','active','verified.if.required','branch','subscription']` + `permission:<x>` or `role:admin`
+- Platform: `['auth','active','can:platform']` + prefix `/platform`
+- Portal: `guest:patient` / `['auth:patient','portal']` + prefix `/patient`
+- `/admin` and `/portal` are only convenience redirects to login/dashboard (they are **not** the super admin panel).
+
+---
+
+## 10. Configuration (`.env`)
+
+| Key | Meaning |
+| --- | --- |
+| `APP_*`, `DB_*`, `SESSION_*`, `QUEUE_CONNECTION`, `CACHE_STORE`, `MAIL_*` | Standard Laravel. `APP_TIMEZONE=Asia/Kolkata` |
+| `ADMIN_NAME/EMAIL/PASSWORD` | First clinic admin created by seeding (local default password is documented in the README; production generates a random one printed once) |
+| `SUPER_ADMIN_NAME/EMAIL/PASSWORD` | Platform owner login created by the seeder only when an e-mail is set |
+| `ALLOW_SIGNUP`, `DEFAULT_BRANCH_LIMIT`, `TRIAL_DAYS` | Self sign-up and trial behaviour |
+| `PRICE_PER_BRANCH`, `SUPPORT_CONTACT` | Default price and who lapsed clinics should contact |
+| `PLATFORM_NAME/ADDRESS/GSTIN/GST_PERCENT`, `PAYMENT_INSTRUCTIONS` | Seller details printed on subscription invoices |
+| `RAZORPAY_KEY_ID/KEY_SECRET/WEBHOOK_SECRET` | Online subscription payment (blank = buttons hidden). Webhook: `/webhooks/razorpay`, events `payment.captured`, `order.paid` |
+| `BASE_DOMAIN` | Per-clinic subdomains (needs wildcard DNS + certificate) |
+| `REQUIRE_EMAIL_VERIFICATION` | Self-signed-up clinics must verify e-mail first |
+| `GOOGLE_PLACES_API_KEY` | Google rating/reviews on the website |
+
+Config is read through `config('clinic.*')` (not `env()` in code) so `php artisan optimize` / config caching works in production.
+
+---
+
+## 11. Running it
+
+```bash
+composer install
+cp .env.example .env && php artisan key:generate
+# create MySQL database `clinic_billing` (utf8mb4) and set DB_* in .env
+php artisan migrate --seed         # tables + roles + admin + demo clinic (demo data skipped in production)
+php artisan storage:link
+php artisan serve                  # http://127.0.0.1:8000     (login: /login)
+```
+Composer scripts: `composer setup`, `composer dev`, `composer test`. `php artisan migrate:fresh --seed` resets the demo.
+Create the platform owner: `php artisan clinic:make-owner you@example.com`.
+
+Demo data (non-production): 12 patients, 3 doctors, 12 services, 18 invoices in all states, a braces EMI plan (₹30,000 at ₹3,000/month, one paid, one part-paid, overdue visible), follow-ups in every status, 5 employees with attendance and salary, plus a second separate clinic ("Sunrise Family Clinic") to demonstrate tenant isolation.
+Seeded logins use well-known demo passwords documented in the README (**change or delete before real use**).
+
+**Going-live checklist:** `APP_ENV=production`, `APP_DEBUG=false`, HTTPS, strong passwords, `migrate --force`, `db:seed --force` (no demo data), `php artisan optimize`, the cron line, **daily database backups with a tested restore**, `SESSION_SECURE_COOKIE=true`, fill Settings before the first invoice, delete demo logins.
+Front-end libraries load from CDNs: an offline clinic must vendor them into `public/vendor/` and edit `partials/assets-head.blade.php` / `assets-scripts.blade.php`.
+
+---
+
+## 12. Testing
+
+`php artisan test` runs against in-memory SQLite. Feature test classes: AccessControl, Appointment, AuditLog, Billing, Branch, DataTables,
+DemoData (checks the seeded clinic rupee-by-rupee), DeskRoundTwo, Emi, Enquiry, FollowUp(+Flow), Hr, Masters, PatientDesk, PatientPortal, Patient,
+PlatformExtras, Profile, Reports, SeoAndVisitors, SettingsAndUsers, Subscription, **Tenancy**, Theme, Visit, WebsiteAdmin, Website, Auth/*.
+Unit: `InvoiceCalculatorTest`, `EmiScheduleGeneratorTest`.
+The suite currently has **623 tests / 5,177 assertions** (all passing when this document was written; see the note at the end).
+Caveat: SQLite hides MySQL-only differences (row locks, collation); run the suite once against MySQL before go-live.
+
+---
+
+## 13. Security model (what already exists)
+
+- Tenant isolation by global scopes + `TenancyTest`; cross-clinic and cross-branch access resolved at route-binding time.
+- Authorization at three levels: route middleware (`permission:` / `role:` / `can:platform`), Form Request `authorize()`, record-level Policies.
+- Passwords hashed (`hashed` cast); login rate limiting on both the staff login (Breeze `LoginRequest`) and the patient-portal login (5 failed tries, 10-minute lockout); inactive/suspended accounts are logged out on the next request.
+- No self-registration for staff; password resets are admin-driven (no e-mail reset flow).
+- Money integrity: integer paise, row locks, no delete of financial records, audit log written in the same transaction.
+- Webhook authenticity via Razorpay HMAC signatures; CSRF exempt only for `webhooks/razorpay` and the anonymous `/track` beacon.
+- Public form protected by honeypot + throttle; analytics store no raw IPs or cookies.
+- Private areas marked `noindex`.
+
+---
+
+## 14. Known limits (by design)
+
+- Not a full HMS: no pharmacy stock, lab orders, calendar drag-and-drop, payroll calculation, e-prescriptions, clinical imaging.
+- Cancelling an invoice that already has payments keeps those payments; refunds are manual/outside the app.
+- *Receive payment* covers unpaid bills only; EMI-linked bills are paid via the plan; saved invoices cannot be edited.
+- GST is per line (after item discount); no GST return / e-invoice integration.
+- WhatsApp is click-to-chat (`wa.me`) only; nothing is sent automatically. No SMS gateway.
+- No automatic reminder e-mails before a subscription ends; no recurring (auto-debit) subscription payments.
+- Staff password reset is admin-driven only; no 2FA.
+- Reports are admin-only (they include salary and revenue).
+
+---
+
+## 15. Improvement ideas (a good starting list for another AI / developer)
+
+**Product**
+1. Appointment **calendar view** (day/week by doctor) with drag-to-reschedule; online self-booking with slot availability (currently the website creates an *enquiry*, not a booking).
+2. Automatic **reminders** (WhatsApp Business API / SMS / e-mail) for appointments, follow-ups, EMI dues and subscription expiry.
+3. **Refund / credit-note** flow instead of "handled outside the app"; patient **advance/wallet** balance.
+4. **Treatment plans** with tooth charting (dental), prescriptions and consent forms, file/X-ray attachments on visits.
+5. Inventory/consumables, lab/vendor payments, expense tracking → true profit reports.
+6. GST-compliant e-invoicing / GSTR export; multiple tax slabs per bill.
+7. Payroll calculation from attendance; payslips.
+8. Self-service password reset (e-mail OTP) and **2FA** for admin/platform users.
+9. Multi-language UI (English + Tamil/Hindi) for staff and patient portal.
+
+**Engineering**
+1. **Queue** the heavy work (PDF/Excel exports, subscription e-mails, Google sync); run a real queue worker (`QUEUE_CONNECTION=database` is configured but jobs are largely synchronous).
+2. Cache dashboard/report aggregates; add DB indexes review for large tenants (the `organization_id`/`branch_id` global scopes are on every query: confirm composite indexes like `(organization_id, branch_id, created_at)`).
+3. Vendor or build front-end assets (Vite) instead of CDN dependencies; consider Livewire/Alpine or Inertia for the interactive bill and EMI forms (currently jQuery + hand-written JS that **duplicates** the PHP calculator logic and must be kept in sync).
+4. Add an **API layer** (Sanctum) for a mobile app / integrations; OpenAPI docs.
+5. Run the test suite against MySQL in CI; add browser tests (Playwright/Dusk) for the desk workflow; add static analysis (Larastan) and a CI pipeline.
+6. Make the global scopes safer against accidental `withoutGlobalScopes()` leaks (centralise and test each use; consider a database-level safety net such as MySQL views/row-level policies or per-tenant DBs for large customers).
+7. Backups and observability: scheduled DB dumps, Sentry/Bugsnag, structured logs, health checks beyond `/up`.
+8. Accessibility and mobile polish of the staff UI (the README reports a 390px-width pass, but no automated a11y checks).
+9. Review rate limiting for `/start` (self sign-up is limited to 6 per minute) and consider account-level lockout alerts for `/login`.
+10. The seeded `DemoDataSeeder` and README contain well-known demo passwords; make production seeding impossible to run with those.
+
+---
+
+## 16. Quick glossary
+
+| Term | Meaning |
+| --- | --- |
+| Organization | A customer clinic (tenant). All its data carries `organization_id` |
+| Branch | A location of an organization; most records carry `branch_id` |
+| Platform / super admin | The software owner; `users.is_super_admin = 1`, no organization |
+| Bill / Invoice | What was done and what it costs (`INV-…`); never deleted, only cancelled |
+| Receipt | Proof of a payment (`RCP-…`); one *Receive payment* across several bills prints as one combined receipt (`batch_ref`) |
+| EMI plan | Payment schedule for a large treatment (`EMI-…`), optionally tied to an invoice |
+| UHID | Patient ID (`PAT-YYYY-NNNNN`) |
+| Support mode | Super admin "signs in as" a clinic admin (impersonation), logged and bannered |
+| Read-only mode | Clinic whose subscription lapsed beyond grace days: can view/print, cannot save |
+
+---
+
+**Verified test status:** `php artisan test` was run when this document was written: **623 tests passed, 5,177 assertions, 0 failures** (about 58 seconds, SQLite in-memory). The README's older figure of 563 tests is out of date.

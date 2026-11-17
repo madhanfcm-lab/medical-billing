@@ -293,7 +293,7 @@
     });
 
     // ---------- init ----------
-    $('#invoice_date').attr('max', new Date().toISOString().slice(0, 10));
+    $('#invoice_date').attr('max', todayYmd());
     const old = Object.values(cfg.oldItems || {});
     if (old.length) {
         old.forEach(it => {

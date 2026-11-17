@@ -22,6 +22,8 @@
     <li class="breadcrumb-item active">{{ $patient->uhid }}</li>
 </ol></nav>
 
+@include('patients._portal')
+
 {{-- What just happened: print links, next step --}}
 @if (session('bill_id') || session('batch_ref') || session('receipt_id'))
     <div class="alert alert-success d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -92,10 +94,10 @@
             <div class="dropdown">
                 <button class="btn btn-light btn-lg" data-bs-toggle="dropdown" aria-expanded="false">More <i class="bi bi-chevron-down ms-1 small"></i></button>
                 <ul class="dropdown-menu dropdown-menu-end" style="min-width:220px">
-                    @can('visits.manage')<li><a class="dropdown-item" href="{{ route('visits.create', ['patient' => $patient->id]) }}"><i class="bi bi-clipboard2-plus"></i>Record visit</a></li>@endcan
-                    @can('appointments.manage')<li><a class="dropdown-item" href="{{ route('appointments.create', ['patient' => $patient->id]) }}"><i class="bi bi-calendar-plus"></i>Book appointment</a></li>@endcan
-                    @can('followups.manage')<li><a class="dropdown-item" href="{{ route('follow-ups.create', ['patient' => $patient->id]) }}"><i class="bi bi-telephone-plus"></i>Set follow-up</a></li>@endcan
-                    @can('emi.manage')<li><a class="dropdown-item" href="{{ route('emi-plans.create', ['patient' => $patient->id]) }}"><i class="bi bi-calendar2-plus"></i>New EMI plan</a></li>@endcan
+                    @can('visits.manage')<li><a class="dropdown-item" href="{{ route('visits.create', ['patient' => $patient->id]) }}" data-modal-form><i class="bi bi-clipboard2-plus"></i>Record visit</a></li>@endcan
+                    @can('appointments.manage')<li><a class="dropdown-item" href="{{ route('appointments.create', ['patient' => $patient->id]) }}" data-book-appt data-patient-id="{{ $patient->id }}" data-patient-label="{{ $patient->name }} · {{ $patient->phone }} · {{ $patient->uhid }}"><i class="bi bi-calendar-plus"></i>Book appointment</a></li>@endcan
+                    @can('followups.manage')<li><a class="dropdown-item" href="{{ route('follow-ups.create', ['patient' => $patient->id]) }}" data-followup-new data-patient-id="{{ $patient->id }}" data-patient-label="{{ $patient->name }} · {{ $patient->phone }} · {{ $patient->uhid }}"><i class="bi bi-telephone-plus"></i>Set follow-up</a></li>@endcan
+                    @can('emi.manage')<li><a class="dropdown-item" href="{{ route('emi-plans.create', ['patient' => $patient->id]) }}" data-modal-form><i class="bi bi-calendar2-plus"></i>New EMI plan</a></li>@endcan
                     @can('patients.manage')<li><hr class="dropdown-divider"></li><li><a class="dropdown-item" href="{{ route('patients.edit', $patient) }}"><i class="bi bi-pencil"></i>Edit patient details</a></li>@endcan
                 </ul>
             </div>
@@ -218,7 +220,7 @@
                     @empty
                         @include('partials.empty', ['icon' => 'bi-clipboard2-pulse', 'text' => 'No visits recorded yet.'])
                     @endforelse
-                    @can('visits.manage')<div class="mt-3"><a href="{{ route('visits.create', ['patient' => $patient->id]) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>Record visit</a></div>@endcan
+                    @can('visits.manage')<div class="mt-3"><a href="{{ route('visits.create', ['patient' => $patient->id]) }}" data-modal-form class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>Record visit</a></div>@endcan
                 </div>
 
                 {{-- EMI --}}
@@ -234,7 +236,7 @@
                                     <td>{{ format_date($e->end_date) }}</td><td>@include('emi._status', ['status' => $e->status])</td></tr>
                             @endforeach</tbody></table></div>
                     @endif
-                    @can('emi.manage')<div class="mt-3"><a href="{{ route('emi-plans.create', ['patient' => $patient->id]) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>New EMI plan</a></div>@endcan
+                    @can('emi.manage')<div class="mt-3"><a href="{{ route('emi-plans.create', ['patient' => $patient->id]) }}" data-modal-form class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>New EMI plan</a></div>@endcan
                 </div>
 
                 {{-- Follow-ups --}}
@@ -249,7 +251,7 @@
                                     <td>{{ $f->doctor?->name ?? '—' }}</td><td>{{ $f->reason }}</td><td>@include('followups._status', ['followUp' => $f])</td></tr>
                             @endforeach</tbody></table></div>
                     @endif
-                    @can('followups.manage')<div class="mt-3"><a href="{{ route('follow-ups.create', ['patient' => $patient->id]) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>Set follow-up</a></div>@endcan
+                    @can('followups.manage')<div class="mt-3"><a href="{{ route('follow-ups.create', ['patient' => $patient->id]) }}" data-followup-new data-patient-id="{{ $patient->id }}" data-patient-label="{{ $patient->name }} · {{ $patient->phone }} · {{ $patient->uhid }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>Set follow-up</a></div>@endcan
                 </div>
             </div>
         </div>
@@ -294,7 +296,7 @@
         @can('appointments.view')
         <div class="card mb-3">
             <div class="card-header d-flex justify-content-between align-items-center"><span>Appointments</span>
-                @can('appointments.manage')<a href="{{ route('appointments.create', ['patient' => $patient->id]) }}" class="small fw-semibold">+ Book</a>@endcan</div>
+                @can('appointments.manage')<a href="{{ route('appointments.create', ['patient' => $patient->id]) }}" class="small fw-semibold" data-book-appt data-patient-id="{{ $patient->id }}" data-patient-label="{{ $patient->name }} · {{ $patient->phone }} · {{ $patient->uhid }}">+ Book</a>@endcan</div>
             <div class="card-body">
                 @forelse ($appointments as $a)
                     <div class="list-row flex-wrap gap-2">
@@ -317,7 +319,7 @@
 
         <div class="card mb-3">
             <div class="card-header d-flex justify-content-between align-items-center"><span>Next follow-up</span>
-                @can('followups.manage')<a href="{{ route('follow-ups.create', ['patient' => $patient->id]) }}" class="small fw-semibold">+ Add</a>@endcan</div>
+                @can('followups.manage')<a href="{{ route('follow-ups.create', ['patient' => $patient->id]) }}" data-followup-new data-patient-id="{{ $patient->id }}" data-patient-label="{{ $patient->name }} · {{ $patient->phone }} · {{ $patient->uhid }}" class="small fw-semibold">+ Add</a>@endcan</div>
             <div class="card-body">
                 @forelse ($upcoming as $f)
                     <a href="{{ route('follow-ups.show', $f) }}" class="list-row">

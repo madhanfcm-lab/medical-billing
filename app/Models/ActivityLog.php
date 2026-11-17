@@ -25,12 +25,13 @@ class ActivityLog extends Model
         'attendance' => 'Attendance',
         'salary_payment' => 'Salary payment',
         'appointment' => 'Appointment',
+        'enquiry' => 'Enquiry',
     ];
 
     /** event => bootstrap badge class */
     public const EVENTS = [
         'created' => 'bg-success', 'updated' => 'bg-primary', 'cancelled' => 'bg-danger', 'deleted' => 'bg-danger',
-        'defaulted' => 'bg-warning text-dark', 'completed' => 'bg-success', 'confirmed' => 'bg-success', 'checked in' => 'bg-primary', 'marked no-show' => 'bg-danger', 'rescheduled' => 'bg-info text-dark', 'reactivated' => 'bg-info text-dark',
+        'defaulted' => 'bg-warning text-dark', 'completed' => 'bg-success', 'confirmed' => 'bg-success', 'contacted' => 'bg-info text-dark', 'booked' => 'bg-success', 'closed' => 'bg-secondary', 'reopened' => 'bg-warning text-dark', 'checked in' => 'bg-primary', 'marked no-show' => 'bg-danger', 'rescheduled' => 'bg-info text-dark', 'reactivated' => 'bg-info text-dark',
     ];
 
     protected function casts(): array
@@ -69,6 +70,7 @@ class ActivityLog extends Model
             'emi_plan' => route('emi-plans.show', $this->subject_id),
             'attendance' => $subject ? route('attendance.index', ['date' => $subject->attendance_date->toDateString()]) : null,
             'appointment' => route('appointments.show', $this->subject_id),
+            'enquiry' => route('enquiries.show', $this->subject_id),
             'salary_payment' => $subject && ! $subject->trashed() ? route('salary-payments.edit', $this->subject_id) : null,
             default => null,
         };

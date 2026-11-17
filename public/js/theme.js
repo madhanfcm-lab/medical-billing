@@ -12,13 +12,14 @@
     'use strict';
 
     var STORAGE_KEY = 'clinic_theme';
-    var VALID_THEMES = ['light', 'dark', 'navy', 'emerald'];
+    var VALID_THEMES = ['light', 'dark', 'navy', 'emerald', 'ambient'];
 
     var themeMeta = {
         light: { name: 'Clinical Light', icon: 'bi-sun-fill text-warning', bs: 'light' },
         dark: { name: 'Obsidian Dark', icon: 'bi-moon-stars-fill text-info', bs: 'dark' },
         navy: { name: 'Midnight Navy', icon: 'bi-water text-primary', bs: 'dark' },
         emerald: { name: 'Clinical Jade', icon: 'bi-heart-pulse-fill text-success', bs: 'dark' },
+        ambient: { name: 'Ambient Studio', icon: 'bi-image-fill text-info', bs: 'dark' },
         system: { name: 'Match System', icon: 'bi-display text-secondary', bs: null }
     };
 
@@ -158,7 +159,7 @@
             if (cycleBtn) {
                 e.preventDefault();
                 var cur = document.documentElement.getAttribute('data-theme') || 'light';
-                var order = ['light', 'dark', 'navy', 'emerald'];
+                var order = ['light', 'dark', 'navy', 'emerald', 'ambient'];
                 var idx = order.indexOf(cur);
                 var next = order[(idx + 1) % order.length];
                 applyTheme(next, true);

@@ -8,7 +8,7 @@
     <a href="{{ route('invoices.print', $invoice) }}" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-printer me-1"></i>Print</a>
     <a href="{{ route('invoices.pdf', $invoice) }}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
     @if ($invoice->canCollect())
-        @can('emi.manage')<a href="{{ route('emi-plans.create', ['invoice' => $invoice->id]) }}" class="btn btn-outline-primary"><i class="bi bi-calendar2-plus me-1"></i>Create EMI plan</a>@endcan
+        @can('emi.manage')<a href="{{ route('emi-plans.create', ['invoice' => $invoice->id]) }}" data-modal-form class="btn btn-outline-primary"><i class="bi bi-calendar2-plus me-1"></i>Create EMI plan</a>@endcan
     @endif
     @can('collect', $invoice)
         <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#collectModal"><i class="bi bi-cash-coin me-1"></i>Collect due</button>

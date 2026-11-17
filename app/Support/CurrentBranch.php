@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Branch;
+use App\Models\Organization;
 
 /**
  * Which branch the signed-in person is working in right now.
@@ -19,17 +20,20 @@ class CurrentBranch
 
     private ?Branch $home = null;
 
+    private ?int $organizationId = null;
+
     public function set(?Branch $branch, Branch $home): void
     {
         $this->resolved = true;
         $this->branch = $branch;
         $this->home = $home;
+        $this->organizationId = $home->organization_id;
     }
 
     public function clear(): void
     {
         $this->resolved = false;
-        $this->branch = $this->home = null;
+        $this->branch = $this->home = $this->organizationId = null;
     }
 
     /** True once a request has picked a branch (or "all"); false in scripts. */
@@ -52,6 +56,18 @@ class CurrentBranch
     public function model(): ?Branch
     {
         return $this->branch ?? $this->home;
+    }
+
+    /** The customer being served, or null when nothing is filtered (scripts). */
+    public function filterOrganizationId(): ?int
+    {
+        return $this->resolved ? $this->organizationId : null;
+    }
+
+    /** The customer a new record belongs to. Scripts with no signed-in person fall back to the first customer. */
+    public function organizationWriteId(): ?int
+    {
+        return $this->organizationId ?? Organization::query()->orderBy('id')->value('id');
     }
 
     /** The branch a new record belongs to. */

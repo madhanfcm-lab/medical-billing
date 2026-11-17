@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\ConfirmationMode;
+use App\Enums\PaymentMode;
 use App\Enums\Role;
 use App\Models\Branch;
 use App\Models\Department;
@@ -10,6 +11,7 @@ use App\Models\Doctor;
 use App\Models\EmiPlan;
 use App\Models\Employee;
 use App\Models\Invoice;
+use App\Models\Organization;
 use App\Models\Patient;
 use App\Models\SalaryPayment;
 use App\Models\Service;
@@ -20,11 +22,13 @@ use App\Services\AppointmentService;
 use App\Services\AttendanceService;
 use App\Services\EmiPaymentService;
 use App\Services\EmiService;
+use App\Services\EnquiryService;
 use App\Services\FollowUpService;
 use App\Services\InvoiceCalculator;
 use App\Services\InvoiceService;
 use App\Services\PatientService;
 use App\Services\PaymentService;
+use App\Services\SubscriptionService;
 use App\Support\CurrentBranch;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Auth;
@@ -74,7 +78,9 @@ class DemoDataSeeder extends Seeder
             $this->followUps();
             $this->team();
             $this->appointments();
+            $this->enquiries();
             $this->secondBranch();
+            $this->anotherCustomer();
         });
 
         Auth::logout();
@@ -83,6 +89,7 @@ class DemoDataSeeder extends Seeder
 
     private function settings(): void
     {
+        Organization::query()->orderBy('id')->first()?->update(['name' => 'Smile Dental & Family Clinic']);
         Setting::setMany([
             'hospital_name' => 'Smile Dental & Family Clinic',
             'hospital_address' => "Shop 4, Lotus Plaza, MG Road\nPune, Maharashtra 411001",
@@ -322,6 +329,17 @@ class DemoDataSeeder extends Seeder
         }
     }
 
+    /** A few enquiries, so the Enquiries menu and the dashboard have something to show. */
+    private function enquiries(): void
+    {
+        $service = app(EnquiryService::class);
+        $branch = Branch::main();
+        $service->capture(['name' => 'Gopal Krishnan', 'phone' => '9811100301', 'treatment' => 'Braces & clear aligners', 'message' => 'Want to know the cost for my son (14).', 'preferred_date' => today()->addDays(2)->toDateString(), 'time_slot' => 'Evening (05:00 PM - 09:00 PM)'], $branch, 'website', '203.0.113.7');
+        $service->capture(['name' => 'Sathya Priya', 'phone' => '9811100302', 'treatment' => 'Root canal treatment', 'message' => 'Severe pain in lower molar since last night.'], $branch, 'website', '203.0.113.8');
+        $called = $service->capture(['name' => 'Ramesh Babu', 'phone' => '9811100303', 'treatment' => 'Dental implants'], $branch, 'phone');
+        $service->contacted($called, 'Rang back: will visit this weekend.');
+    }
+
     /** A few bookings in every state, so Today / Upcoming / Needs confirmation all have something to show. */
     private function appointments(): void
     {
@@ -370,5 +388,53 @@ class DemoDataSeeder extends Seeder
         ]);
 
         $current->clear();
+    }
+
+    /**
+     * A second, completely separate customer (to see that clinics never meet): its own admin, branch, doctor, patient and bill.
+     * Log in as sunrise@clinic.test, and as the platform owner super@clinic.test to see both customers.
+     */
+    private function anotherCustomer(): void
+    {
+        $org = Organization::create(['name' => 'Sunrise Family Clinic', 'max_branches' => 2, 'is_active' => true, 'trial_ends_at' => today()->addDays(10)]);
+        $branch = new Branch(['name' => 'Main Branch', 'code' => 'MAIN', 'address' => 'Baner Road, Pune', 'is_active' => true]);
+        $branch->organization_id = $org->id;
+        $branch->save();
+
+        $admin = new User(['name' => 'Sunita Bhat', 'email' => 'sunrise@clinic.test', 'password' => self::DEMO_PASSWORD, 'is_active' => true]);
+        $admin->organization_id = $org->id;
+        $admin->save();
+        $admin->assignRole(Role::Admin->value);
+        $admin->branches()->attach($branch->id);
+
+        Setting::setMany(['hospital_name' => 'Sunrise Family Clinic', 'invoice_prefix' => 'SUN'], $org->id);
+
+        $current = app(CurrentBranch::class);
+        $current->set($branch, $branch);
+        $doctor = Doctor::create(['name' => 'Dr. Leela Menon', 'specialization' => 'Paediatrician', 'phone' => '9822009001', 'consultation_fee' => 350, 'is_active' => true]);
+        $service = Service::create(['name' => 'Vaccination', 'category' => 'procedure', 'default_price' => 600, 'gst_percent' => 0, 'is_active' => true]);
+        $patient = app(PatientService::class)->create(['name' => 'Baby Aarav', 'gender' => 'male', 'date_of_birth' => today()->subYear()->toDateString(), 'phone' => '9822009002']);
+        app(InvoiceService::class)->create([
+            'patient_id' => $patient->id, 'doctor_id' => $doctor->id, 'invoice_date' => today()->toDateString(),
+            'items' => [['service_id' => $service->id, 'quantity' => 1, 'unit_price' => 600, 'discount_amount' => 0, 'gst_percent' => 0]], 'pay_amount' => 600, 'pay_mode' => 'cash',
+        ]);
+        $current->clear();
+
+        // so the Customers page has something to show: one paid up, one that has just lapsed
+        $org->update(['trial_ends_at' => null, 'price_per_branch' => 1000]);
+        app(SubscriptionService::class)->recordPayment($org, '2000.00', today()->subDays(10), PaymentMode::Upi->value, 2, 'UPI-DEMO-1');
+        $late = Organization::create(['name' => 'Old Town Dental', 'max_branches' => 1, 'is_active' => true, 'price_per_branch' => 1000, 'paid_until' => today()->subDays(3)]);
+        $lateBranch = new Branch(['name' => 'Main Branch', 'code' => 'MAIN', 'is_active' => true]);
+        $lateBranch->organization_id = $late->id;
+        $lateBranch->save();
+        $lateAdmin = new User(['name' => 'Dr Joshi', 'email' => 'oldtown@clinic.test', 'password' => self::DEMO_PASSWORD, 'is_active' => true]);
+        $lateAdmin->organization_id = $late->id;
+        $lateAdmin->save();
+        $lateAdmin->assignRole(Role::Admin->value);
+        $lateAdmin->branches()->attach($lateBranch->id);
+
+        $owner = new User(['name' => 'Platform Owner', 'email' => 'super@clinic.test', 'password' => self::DEMO_PASSWORD, 'is_active' => true]);
+        $owner->is_super_admin = true;
+        $owner->save();
     }
 }

@@ -40,6 +40,7 @@ class AppointmentTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo(today()->setTime(8, 0));   // "today" tests must not depend on the real time of day
         $this->seed(RolesAndPermissionsSeeder::class);
         $this->admin = User::factory()->create()->assignRole('admin');
         $this->rita = User::factory()->create(['name' => 'Rita'])->assignRole('receptionist');

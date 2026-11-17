@@ -4,7 +4,6 @@ namespace App\Http\Requests\Masters;
 
 use App\Models\Department;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class DepartmentRequest extends FormRequest
 {
@@ -21,7 +20,7 @@ class DepartmentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:100', Rule::unique(Department::class)->ignore($this->route('department'))],
+            'name' => ['required', 'string', 'max:100', org_unique(Department::class)->ignore($this->route('department'))],
             'description' => ['nullable', 'string', 'max:255'],
             'is_active' => ['boolean'],
         ];

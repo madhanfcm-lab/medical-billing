@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ConfirmationMode;
 use App\Enums\FollowUpStatus;
 use App\Http\Requests\FollowUps\CancelFollowUpRequest;
+use App\Http\Requests\FollowUps\ContactFollowUpRequest;
 use App\Http\Requests\FollowUps\RescheduleFollowUpRequest;
 use App\Http\Requests\FollowUps\StoreFollowUpRequest;
+use App\Http\Requests\FollowUps\UpdateFollowUpRequest;
 use App\Models\Doctor;
 use App\Models\EmiPlan;
 use App\Models\FollowUp;
@@ -32,7 +35,7 @@ class FollowUpController extends Controller
         if ($request->ajax()) {
             $tab = in_array($request->input('tab'), self::TABS, true) ? $request->input('tab') : 'today';
 
-            $query = FollowUp::query()->with(['patient:id,uhid,name,phone', 'doctor:id,name', 'visit:id', 'emiPlan:id,plan_number', 'rescheduledTo:id,rescheduled_from_id,follow_up_date'])
+            $query = FollowUp::query()->with(['patient:id,uhid,name,phone', 'doctor:id,name', 'appointment:id,appointment_date', 'visit:id', 'emiPlan:id,plan_number', 'rescheduledTo:id,rescheduled_from_id,follow_up_date'])
                 ->select('follow_ups.*')
                 ->visibleTo($user)
                 ->when($tab === 'today', fn ($q) => $q->whereDate('follow_up_date', today()->toDateString())->whereIn('status', ['scheduled', 'completed']))
@@ -87,11 +90,18 @@ class FollowUpController extends Controller
         ]);
     }
 
-    public function store(StoreFollowUpRequest $request): RedirectResponse
+    public function store(StoreFollowUpRequest $request): RedirectResponse|JsonResponse
     {
         $followUp = $this->followUps->create($request->validated());
+        $message = 'Follow-up scheduled for '.format_date($followUp->follow_up_date).'.';
 
-        return redirect()->route('follow-ups.show', $followUp)->with('success', 'Follow-up scheduled for '.format_date($followUp->follow_up_date).'.');
+        if ($request->expectsJson()) {
+            session()->flash('success', $message);
+
+            return response()->json(['success' => true, 'message' => $message, 'url' => route('follow-ups.show', $followUp)]);
+        }
+
+        return redirect()->route('follow-ups.show', $followUp)->with('success', $message);
     }
 
     public function show(FollowUp $followUp): View
@@ -99,10 +109,33 @@ class FollowUpController extends Controller
         $this->authorize('view', $followUp);
 
         return view('followups.show', [
-            'followUp' => $followUp->load(['patient', 'doctor', 'visit', 'emiPlan', 'completedVisit', 'rescheduledFrom', 'rescheduledTo', 'creator']),
+            'followUp' => $followUp->load(['patient', 'doctor', 'visit', 'emiPlan', 'completedVisit', 'appointment', 'contactedBy', 'rescheduledFrom', 'rescheduledTo', 'creator']),
             'doctors' => Doctor::active()->orderBy('name')->get(['id', 'name']),
             'whatsapp' => Whatsapp::link($followUp->patient->phone, Whatsapp::followUpReminder($followUp)),
+            'modes' => ConfirmationMode::cases(),
         ]);
+    }
+
+    public function edit(FollowUp $followUp): View
+    {
+        $this->authorize('manage', $followUp);
+        abort_unless($followUp->status->isOpen(), 403, 'Only a follow-up that is still open can be edited.');
+
+        return view('followups.edit', ['followUp' => $followUp->load('patient'), 'doctors' => Doctor::active()->orderBy('name')->get(['id', 'name', 'specialization'])]);
+    }
+
+    public function update(UpdateFollowUpRequest $request, FollowUp $followUp): RedirectResponse
+    {
+        $this->followUps->update($followUp, $request->validated());
+
+        return redirect()->route('follow-ups.show', $followUp)->with('success', 'Follow-up updated.');
+    }
+
+    public function contact(ContactFollowUpRequest $request, FollowUp $followUp): RedirectResponse
+    {
+        $this->followUps->contact($followUp, ConfirmationMode::from($request->validated('via')), $request->validated('note'));
+
+        return back()->with('success', 'Recorded: patient contacted by '.ConfirmationMode::from($request->validated('via'))->label().'.');
     }
 
     public function complete(FollowUp $followUp): RedirectResponse

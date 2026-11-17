@@ -1,0 +1,46 @@
+@php
+    $site = $site ?? new \App\Services\WebsiteContent;
+    $clinic = $site->name();
+    $account = auth('patient')->user();
+@endphp
+<!DOCTYPE html>
+<html lang="en" {!! app(\App\Services\ThemeService::class)->htmlAttributeString() !!}>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-16x16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
+    @include('website.partials.theme-head')
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}" rel="stylesheet">
+    @include('website.partials.theme-style')
+</head>
+<body class="portal">
+    @if (session('portal_viewer'))
+        <div class="viewas"><div class="wrap"><span><i class="bi bi-eye-fill"></i> Staff view: you are seeing this exactly as <strong>{{ $account->patient->name }}</strong> sees it.</span>
+            <form method="POST" action="{{ route('portal.exit-view') }}">@csrf<button class="btn btn-light btn-sm">Back to the patient page</button></form></div></div>
+    @endif
+    <header class="header"><div class="wrap">
+        <a href="{{ route('home') }}" class="brand" aria-label="{{ $clinic }}">@include('website.partials.logo')</a>
+        @if ($account)
+            <nav class="portal-nav" aria-label="Portal">
+                <a href="{{ route('portal.home') }}" @if (request()->routeIs('portal.home')) aria-current="page" @endif>Overview</a>
+                <a href="{{ route('portal.visits') }}" @if (request()->routeIs('portal.visit*')) aria-current="page" @endif>Visits &amp; treatment</a>
+                <a href="{{ route('portal.bills') }}" @if (request()->routeIs('portal.bill*')) aria-current="page" @endif>Bills &amp; payments</a>
+                @unless (session('portal_viewer'))<a href="{{ route('portal.password') }}" @if (request()->routeIs('portal.password*')) aria-current="page" @endif>Password</a>@endunless
+            </nav>
+            @unless (session('portal_viewer'))<form method="POST" action="{{ route('portal.logout') }}">@csrf<button class="btn btn-line btn-sm"><i class="bi bi-box-arrow-right"></i>Sign out</button></form>@endunless
+        @endif
+    </div></header>
+    <main class="portal-main"><div class="wrap">
+        @if (session('success'))<div class="flash-box ok" role="status"><i class="bi bi-check-circle-fill"></i>{{ session('success') }}</div>@endif
+        @if (session('info'))<div class="flash-box" role="status"><i class="bi bi-info-circle-fill"></i>{{ session('info') }}</div>@endif
+        @yield('content')
+    </div></main>
+    <footer class="portal-foot"><div class="wrap">&copy; {{ date('Y') }} {{ $clinic }}. Your records are private to you. If anything looks wrong, please call the clinic{{ $site->phone() ? ' on '.$site->phone() : '' }}.</div></footer>
+</body>
+</html>

@@ -44,7 +44,7 @@
 
 @push('scripts')
 <script>
-const modes = @json($modes), today = new Date().toISOString().slice(0, 10);
+const modes = @json($modes), today = todayYmd();
 $('#amount').attr({ min: 0.01, step: '0.01' });
 $('#payment_date').attr('max', today);
 $('#for_month').attr('max', today.slice(0, 7));

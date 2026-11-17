@@ -65,12 +65,18 @@ class VisitController extends Controller
         ]);
     }
 
-    public function store(VisitRequest $request, FollowUpService $followUps): RedirectResponse
+    public function store(VisitRequest $request, FollowUpService $followUps): RedirectResponse|JsonResponse
     {
         $visit = Visit::create($request->safe()->except('follow_up_id'));
 
         if ($request->filled('follow_up_id') && $request->user()->can('followups.manage')) {
             $followUps->completeWithVisit(FollowUp::findOrFail($request->input('follow_up_id')), $visit);
+        }
+
+        if ($request->expectsJson()) {
+            session()->flash('success', 'Visit recorded.');
+
+            return response()->json(['success' => true, 'url' => route('visits.show', $visit)]);
         }
 
         return redirect()->route('visits.show', $visit)->with('success', 'Visit recorded.');

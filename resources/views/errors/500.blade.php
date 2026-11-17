@@ -1,0 +1,16 @@
+@php($code = 500)@php($title = 'Something went wrong on our side')@php($text = 'Please try again in a minute. If it keeps happening, call the clinic and we will help you directly.')
+<!DOCTYPE html>
+<html lang="en" {!! app(\App\Services\ThemeService::class)->htmlAttributeString() !!}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>{{ $code }} | {{ config('app.name') }}</title>
+<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+<link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32x32.png') }}">
+<link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-16x16.png') }}">
+<link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/apple-touch-icon.png') }}">
+<link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
+@include('website.partials.theme-head')
+<link href="{{ asset('css/site.css') }}" rel="stylesheet">
+    @include('website.partials.theme-style')</head>
+<body><main class="err-page"><div>
+<div style="display:flex;justify-content:center;margin-bottom:28px">@include('website.partials.logo', ['clinic' => config('app.name')])</div>
+<h1>{{ $code }}</h1><h2 style="font-size:1.8rem">{{ $title }}</h2><p>{{ $text }}</p>
+<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><a href="{{ url('/') }}" class="btn btn-gold">Home</a><a href="{{ url('/treatments') }}" class="btn btn-line">Treatments</a><a href="{{ url('/book') }}" class="btn btn-line">Book an appointment</a></div></div></main></body></html>

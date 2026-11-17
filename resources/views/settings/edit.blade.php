@@ -63,17 +63,3 @@
     <div class="mt-4 text-end"><button class="btn btn-primary px-4">Save settings</button></div>
 </form>
 @endsection
-
-@push('scripts')
-<script>
-// show a chosen picture straight away, before saving
-$('.js-img-input').on('change', function () {
-    const f = this.files && this.files[0];
-    if (!f) return;
-    const $box = $(this).closest('.img-field');
-    $box.find('.js-img-preview').attr('src', URL.createObjectURL(f)).removeClass('d-none');
-    $box.find('.js-img-placeholder').addClass('d-none');
-    $box.find('.js-img-remove').prop('checked', false);
-});
-</script>
-@endpush

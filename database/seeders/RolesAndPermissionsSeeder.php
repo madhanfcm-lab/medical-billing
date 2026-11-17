@@ -21,11 +21,12 @@ class RolesAndPermissionsSeeder extends Seeder
         'emi.view', 'emi.manage', 'emi.reschedule', 'emi.cancel',
         'followups.view', 'followups.manage',
         'appointments.view', 'appointments.manage',
+        'enquiries.view', 'enquiries.manage',
         'attendance.view', 'attendance.manage', 'attendance.edit_past',
         'employees.manage', 'salary.manage',
         'reports.view',
         'audit.view',
-        'settings.manage', 'users.manage', 'branches.manage',
+        'settings.manage', 'users.manage', 'branches.manage', 'website.manage',
     ];
 
     public function run(): void
@@ -43,6 +44,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'invoices.view', 'invoices.create', 'payments.collect',
             'emi.view', 'emi.manage', 'followups.view', 'followups.manage',
             'appointments.view', 'appointments.manage',
+            'enquiries.view', 'enquiries.manage',
             'attendance.view', 'attendance.manage',
         ]);
 

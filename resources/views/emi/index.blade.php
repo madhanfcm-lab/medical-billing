@@ -3,7 +3,7 @@
 @section('breadcrumbs')<li class="breadcrumb-item active">EMI Plans</li>@endsection
 @section('actions')
     <a href="{{ route('emi-plans.dues') }}" class="btn btn-outline-secondary"><i class="bi bi-alarm me-1"></i>Dues &amp; reminders</a>
-    @can('emi.manage')<a href="{{ route('emi-plans.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New EMI plan</a>@endcan
+    @can('emi.manage')<a href="{{ route('emi-plans.create') }}" data-modal-form class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New EMI plan</a>@endcan
 @endsection
 
 @section('content')

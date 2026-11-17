@@ -5,8 +5,8 @@
     <li class="breadcrumb-item active">{{ format_date($visit->visit_date) }}</li>
 @endsection
 @section('actions')
-    @can('followups.manage')<a href="{{ route('follow-ups.create', ['visit' => $visit->id]) }}" class="btn btn-outline-primary"><i class="bi bi-telephone-plus me-1"></i>Set follow-up</a>@endcan
-    @can('emi.manage')<a href="{{ route('emi-plans.create', ['visit' => $visit->id]) }}" class="btn btn-outline-primary"><i class="bi bi-calendar2-plus me-1"></i>Create EMI plan</a>@endcan
+    @can('followups.manage')<a href="{{ route('follow-ups.create', ['visit' => $visit->id]) }}" data-followup-new data-patient-id="{{ $visit->patient->id }}" data-patient-label="{{ $visit->patient->name }} · {{ $visit->patient->phone }} · {{ $visit->patient->uhid }}" data-visit="{{ $visit->id }}" data-doctor-id="{{ $visit->doctor_id }}" class="btn btn-outline-primary"><i class="bi bi-telephone-plus me-1"></i>Set follow-up</a>@endcan
+    @can('emi.manage')<a href="{{ route('emi-plans.create', ['visit' => $visit->id]) }}" data-modal-form class="btn btn-outline-primary"><i class="bi bi-calendar2-plus me-1"></i>Create EMI plan</a>@endcan
     @can('invoices.create')<a href="{{ route('invoices.create', ['visit' => $visit->id]) }}" class="btn btn-primary"><i class="bi bi-receipt me-1"></i>Create bill</a>@endcan
     @can('update', $visit)<a href="{{ route('visits.edit', $visit) }}" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i>Edit</a>@endcan
 @endsection

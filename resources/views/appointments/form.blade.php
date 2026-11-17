@@ -13,7 +13,11 @@
 <form method="POST" action="{{ $editing ? route('appointments.update', $appointment) : route('appointments.store') }}" class="card" style="max-width:820px" novalidate data-loading-form>
     @csrf
     @if ($editing) @method('PUT') @endif
+    @if (! empty($enquiry))<input type="hidden" name="enquiry_id" value="{{ $enquiry->id }}">@endif
+    @if (! empty($followUp))<input type="hidden" name="follow_up_id" value="{{ $followUp->id }}">@endif
     <div class="card-body row g-3">
+        @if (! empty($enquiry))<div class="col-12"><div class="alert alert-info mb-0 small"><i class="bi bi-chat-left-text me-1"></i>Booking from an enquiry by <strong>{{ $enquiry->name }}</strong>{{ $enquiry->treatment ? ' about '.$enquiry->treatment : '' }}. Choose the doctor and confirm the time; the enquiry is marked as booked when you save.</div></div>@endif
+        @if (! empty($followUp))<div class="col-12"><div class="alert alert-info mb-0 small"><i class="bi bi-telephone-outbound me-1"></i>Booking from a follow-up ({{ $followUp->reason }}, due {{ format_date($followUp->follow_up_date) }}). Agree the time with the patient and save; the follow-up is marked completed when you do.</div></div>@endif
         <div class="col-md-7">
             <label for="patient_id" class="form-label">Patient <span class="text-danger">*</span></label>
             @if ($editing || $patient)
@@ -61,5 +65,5 @@
 @endsection
 
 @push('scripts')
-<script>$('#appointment_date').attr('min', new Date().toISOString().slice(0, 10));</script>
+<script>$('#appointment_date').attr('min', todayYmd());</script>
 @endpush

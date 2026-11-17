@@ -81,8 +81,36 @@ class PatientTest extends TestCase
         $r->post('/patients', $this->payload(['phone' => '98765']))->assertSessionHasErrors('phone');
         $r->post('/patients', $this->payload(['phone' => '']))->assertSessionHasErrors('phone');
 
-        Patient::factory()->create(['phone' => '9876543210']);
-        $r->post('/patients', $this->payload())->assertSessionHasErrors('phone');
+    }
+
+    public function test_a_family_can_share_one_mobile_number(): void
+    {
+        $r = $this->as('receptionist');
+        $r->post('/patients', $this->payload())->assertSessionHasNoErrors();
+        $r->post('/patients', $this->payload(['name' => 'Ravi Verma', 'gender' => 'male']))->assertSessionHasNoErrors();   // husband, same number
+        $r->post('/patients', $this->payload(['name' => 'Tina Verma', 'date_of_birth' => '2015-01-01']))->assertSessionHasNoErrors();   // child
+
+        $this->assertSame(3, Patient::where('phone', '9876543210')->count());
+        $this->assertCount(3, $r->getJson('/patients/search?q=9876543210')->json('results'));   // all three come up in search
+    }
+
+    public function test_the_same_name_on_the_same_number_is_a_duplicate(): void
+    {
+        $r = $this->as('receptionist');
+        $r->post('/patients', $this->payload())->assertSessionHasNoErrors();
+
+        $r->post('/patients', $this->payload(['name' => '  asha VERMA ']))->assertSessionHasErrors('phone');
+        $this->assertSame(1, Patient::count());
+
+        // editing a family member to the other's name is caught too, but saving yourself is fine
+        $other = Patient::factory()->create(['phone' => '9876543210', 'name' => 'Ravi Verma']);
+        $r->put("/patients/{$other->id}", $this->payload(['name' => 'Asha Verma']))->assertSessionHasErrors('phone');
+        $r->put("/patients/{$other->id}", $this->payload(['name' => 'Ravi Verma']))->assertSessionHasNoErrors();
+    }
+
+    public function test_the_form_shows_who_else_uses_the_number(): void
+    {
+        $this->as('receptionist')->get('/patients/create')->assertOk()->assertSee('phoneFamily')->assertSee('Also used by');
     }
 
     public function test_dob_cannot_be_future_and_gender_required(): void

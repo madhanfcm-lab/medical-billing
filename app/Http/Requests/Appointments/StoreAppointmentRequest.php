@@ -28,12 +28,14 @@ class StoreAppointmentRequest extends FormRequest
     {
         return [
             'patient_id' => ['required', 'integer', branch_exists('patients')->whereNull('deleted_at')],
-            'doctor_id' => ['required', 'integer', Rule::exists('doctors', 'id')->where('is_active', true)->whereNull('deleted_at')],
+            'doctor_id' => ['required', 'integer', org_exists('doctors')->where('is_active', true)->whereNull('deleted_at')],
             'appointment_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'appointment_time' => ['required', 'date_format:H:i'],
             'duration_minutes' => ['required', 'integer', Rule::in(self::DURATIONS)],
             'reason' => ['nullable', 'string', 'max:255'],
             'allow_overlap' => ['boolean'],
+            'enquiry_id' => ['nullable', 'integer', org_exists('enquiries')],
+            'follow_up_id' => ['nullable', 'integer', branch_exists('follow_ups')],
         ];
     }
 
@@ -68,6 +70,6 @@ class StoreAppointmentRequest extends FormRequest
     /** The fields that belong on the appointment (not the "book anyway" tick). */
     public function details(): array
     {
-        return collect($this->validated())->except('allow_overlap')->all();
+        return collect($this->validated())->except(['allow_overlap', 'enquiry_id', 'follow_up_id'])->all();
     }
 }

@@ -1,13 +1,20 @@
 @php
+    $newEnquiries = auth()->user()->can('enquiries.view') && Route::has('enquiries.index') ? \App\Models\Enquiry::query()->where('status', 'new')->count() : 0;
     // Each group is hidden entirely when the user may not see any of its items.
     // Wording is plain on purpose: "Bills" and "Receipts" are what the front desk actually says.
     $groups = [
+        ['title' => 'Platform', 'items' => [
+            ['Customers', 'bi-building', 'platform.organizations.index', 'platform.organizations.*', 'platform'],
+            ['Payments received', 'bi-cash-coin', 'platform.payments.index', 'platform.payments.*', 'platform'],
+            ['Activity', 'bi-clock-history', 'platform.activity.index', 'platform.activity.*', 'platform'],
+        ]],
         ['title' => null, 'items' => [
             ['Dashboard', 'bi-grid-1x2', 'dashboard', 'dashboard', 'dashboard.view'],
         ]],
         ['title' => 'Front desk', 'items' => [
             ['Patients', 'bi-people', 'patients.index', 'patients.*', 'patients.view'],
             ['Appointments', 'bi-calendar-event', 'appointments.index', 'appointments.*', 'appointments.view'],
+            ['Enquiries', 'bi-chat-left-text', 'enquiries.index', 'enquiries.*', 'enquiries.view'],
             ['Visits', 'bi-clipboard2-pulse', 'visits.index', 'visits.*', 'visits.view'],
             ['Bills', 'bi-receipt', 'invoices.index', 'invoices.*', 'invoices.view'],
             ['Receipts', 'bi-cash-stack', 'payments.index', 'payments.*', 'payments.collect'],
@@ -24,14 +31,17 @@
         ]],
         ['title' => 'Insights', 'items' => [
             ['Reports', 'bi-bar-chart-line', 'reports.index', 'reports.*', 'reports.view'],
+            ['Website visitors', 'bi-graph-up-arrow', 'website.visitors', 'website.visitors', 'website.manage'],
             ['Audit log', 'bi-shield-check', 'audit.index', 'audit.*', 'audit.view'],
         ]],
         ['title' => 'Setup', 'items' => [
             ['Departments', 'bi-diagram-3', 'departments.index', 'departments.*', 'masters.manage'],
             ['Doctors', 'bi-person-badge', 'doctors.index', 'doctors.*', 'masters.manage'],
             ['Services', 'bi-list-check', 'services.index', 'services.*', 'masters.manage'],
+            ['Website', 'bi-globe2', 'website.content', 'website.content*|website.treatments.*|website.gallery.*|website.articles.*|website.cases.*|website.appearance*|website.seo', 'website.manage'],
             ['Branches', 'bi-buildings', 'branches.index', 'branches.*', 'branches.manage'],
             ['Settings', 'bi-gear', 'settings.edit', 'settings.*', 'settings.manage'],
+            ['Subscription', 'bi-credit-card-2-front', 'subscription.show', 'subscription.*', 'settings.manage'],
             ['Users', 'bi-person-gear', 'users.index', 'users.*', 'users.manage'],
         ]],
         ['title' => null, 'items' => [
@@ -56,7 +66,7 @@
                 @if ($group['title'])<div class="nav-heading">{{ $group['title'] }}</div>@endif
                 @foreach ($visible as [$label, $icon, $route, $active])
                     <a href="{{ route($route) }}" title="{{ $label }}" class="nav-item-link {{ request()->routeIs(...explode('|', $active)) ? 'active' : '' }}">
-                        <i class="bi {{ $icon }}"></i><span>{{ $label }}</span>
+                        <i class="bi {{ $icon }}"></i><span>{{ $label }}</span>@if ($route === 'enquiries.index' && $newEnquiries > 0)<b class="nav-badge">{{ $newEnquiries > 99 ? '99+' : $newEnquiries }}</b>@endif
                     </a>
                 @endforeach
             @endif

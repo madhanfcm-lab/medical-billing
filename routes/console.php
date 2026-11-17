@@ -13,3 +13,9 @@ Schedule::command('emi:mark-overdue')->dailyAt('00:10')->withoutOverlapping();
 
 // Follow-ups nobody actioned before today become "Missed".
 Schedule::command('followups:mark-missed')->dailyAt('00:15')->withoutOverlapping();
+
+// Website visit records are kept for just over a year.
+Schedule::command('website:prune-visits')->dailyAt('02:30')->withoutOverlapping();
+
+// The clinic's Google rating and reviews are read again every morning (only when a Google key and Place ID are set).
+Schedule::command('website:sync-google')->dailyAt('03:10')->withoutOverlapping();

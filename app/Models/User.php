@@ -2,9 +2,10 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Role;
+use App\Models\Concerns\BelongsToOrganization;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,10 +16,10 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable, SoftDeletes;
+    use BelongsToOrganization, HasFactory, HasRoles, Notifiable, SoftDeletes;
 
     /**
      * The attributes that are mass assignable.
@@ -66,6 +67,12 @@ class User extends Authenticatable
         return $this->hasOne(Doctor::class);
     }
 
+    /** The platform owner's login belongs to no customer. */
+    public function belongsToNoOrganization(): bool
+    {
+        return (bool) $this->is_super_admin;
+    }
+
     public function branches(): BelongsToMany
     {
         return $this->belongsToMany(Branch::class)->orderBy('branches.name');
@@ -74,7 +81,7 @@ class User extends Authenticatable
     /** Active branches this person may work in: admins see every branch, everyone else only the ones assigned to them. */
     public function accessibleBranches(): Collection
     {
-        $query = $this->hasRole(Role::Admin->value) ? Branch::query() : $this->branches();
+        $query = $this->hasRole(Role::Admin->value) ? Branch::query()->where('branches.organization_id', $this->organization_id) : $this->branches();
 
         return $query->where('branches.is_active', true)->orderBy('branches.name')->get();
     }
@@ -90,6 +97,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'is_super_admin' => 'boolean',
+            'last_login_at' => 'datetime',
         ];
     }
 }

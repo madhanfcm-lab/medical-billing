@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ConfirmationMode;
 use App\Enums\FollowUpStatus;
 use App\Models\Concerns\BelongsToBranch;
 use App\Models\Concerns\TracksUser;
@@ -23,6 +24,8 @@ class FollowUp extends Model
             'status' => FollowUpStatus::class,
             'follow_up_date' => 'date:Y-m-d',
             'completed_at' => 'datetime',
+            'contacted_at' => 'datetime',
+            'contact_mode' => ConfirmationMode::class,
         ];
     }
 
@@ -39,6 +42,16 @@ class FollowUp extends Model
     public function visit(): BelongsTo
     {
         return $this->belongsTo(Visit::class);
+    }
+
+    public function appointment(): BelongsTo
+    {
+        return $this->belongsTo(Appointment::class);
+    }
+
+    public function contactedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'contacted_by');
     }
 
     public function emiPlan(): BelongsTo

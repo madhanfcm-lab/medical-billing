@@ -14,7 +14,7 @@ class Attendance extends Model
 {
     use Auditable, BelongsToBranch, HasFactory, TracksUser;
 
-    protected $fillable = ['employee_id', 'attendance_date', 'status', 'remark'];
+    protected $fillable = ['employee_id', 'attendance_date', 'status', 'remark', 'check_in', 'check_out'];
 
     protected function casts(): array
     {

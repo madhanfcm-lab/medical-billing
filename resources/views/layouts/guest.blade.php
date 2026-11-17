@@ -29,7 +29,10 @@
         <div style="color:rgba(255,255,255,.5);font-size:.8rem;position:relative;z-index:1">&copy; {{ now()->year }} {{ setting('hospital_name') }}</div>
     </aside>
     <main class="auth-form-wrap position-relative">
-        <div class="position-absolute top-0 end-0 p-3">
+        <div class="position-absolute top-0 end-0 p-3 d-flex align-items-center gap-2">
+            <a href="{{ url('/') }}" class="btn btn-sm btn-outline-secondary" title="Return to Harya Dental Public Website">
+                <i class="bi bi-arrow-left me-1"></i>Website
+            </a>
             <div class="dropdown">
                 <button class="btn btn-sm btn-light btn-icon" id="guestThemePickerBtn" data-bs-toggle="dropdown" aria-expanded="false" title="Switch appearance theme" aria-label="Theme appearance">
                     <i class="bi bi-sun-fill theme-icon-active fs-6 text-warning"></i>
@@ -57,6 +60,12 @@
                     <li>
                         <button type="button" class="dropdown-item d-flex align-items-center justify-content-between js-theme-pick" data-theme-val="emerald">
                             <span class="d-flex align-items-center gap-2"><span class="theme-swatch swatch-emerald"></span><span>Clinical Jade</span></span>
+                            <i class="bi bi-check2 text-primary theme-check d-none"></i>
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="dropdown-item d-flex align-items-center justify-content-between js-theme-pick" data-theme-val="ambient">
+                            <span class="d-flex align-items-center gap-2"><span class="theme-swatch swatch-ambient"></span><span>Ambient Studio (Image)</span></span>
                             <i class="bi bi-check2 text-primary theme-check d-none"></i>
                         </button>
                     </li>

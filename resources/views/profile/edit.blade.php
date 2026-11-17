@@ -37,18 +37,10 @@
                 <p class="text-muted small mb-3">Choose the visual display theme tailored for your clinical environment. High-contrast medical dark modes prevent ocular fatigue during long diagnostic, consult, and billing shifts.</p>
 
                 <div class="row g-3">
-                    <div class="col-sm-6 col-xl-3">
+                    <div class="col-sm-6 col-lg-4 col-xl">
                         <div class="theme-card-option js-theme-card" data-theme-val="light" role="button" tabindex="0">
-                            <div class="theme-preview-box preview-light">
-                                <div class="prev-sidebar"></div>
-                                <div class="prev-body">
-                                    <div class="prev-topbar"></div>
-                                    <div class="prev-card">
-                                        <div class="prev-line w-75"></div>
-                                        <div class="prev-line w-50"></div>
-                                        <div class="prev-badge"></div>
-                                    </div>
-                                </div>
+                            <div class="theme-preview-box">
+                                <img src="{{ asset('images/themes/preview-light.svg') }}" alt="Clinical Light" class="w-100 h-100 object-fit-cover" loading="lazy">
                             </div>
                             <div class="d-flex align-items-center justify-content-between mt-2 pt-1">
                                 <div>
@@ -59,18 +51,10 @@
                             </div>
                         </div>
                     </div>
-                    <div class="col-sm-6 col-xl-3">
+                    <div class="col-sm-6 col-lg-4 col-xl">
                         <div class="theme-card-option js-theme-card" data-theme-val="dark" role="button" tabindex="0">
-                            <div class="theme-preview-box preview-dark">
-                                <div class="prev-sidebar"></div>
-                                <div class="prev-body">
-                                    <div class="prev-topbar"></div>
-                                    <div class="prev-card">
-                                        <div class="prev-line w-75"></div>
-                                        <div class="prev-line w-50"></div>
-                                        <div class="prev-badge"></div>
-                                    </div>
-                                </div>
+                            <div class="theme-preview-box">
+                                <img src="{{ asset('images/themes/preview-dark.svg') }}" alt="Obsidian Dark" class="w-100 h-100 object-fit-cover" loading="lazy">
                             </div>
                             <div class="d-flex align-items-center justify-content-between mt-2 pt-1">
                                 <div>
@@ -81,18 +65,10 @@
                             </div>
                         </div>
                     </div>
-                    <div class="col-sm-6 col-xl-3">
+                    <div class="col-sm-6 col-lg-4 col-xl">
                         <div class="theme-card-option js-theme-card" data-theme-val="navy" role="button" tabindex="0">
-                            <div class="theme-preview-box preview-navy">
-                                <div class="prev-sidebar"></div>
-                                <div class="prev-body">
-                                    <div class="prev-topbar"></div>
-                                    <div class="prev-card">
-                                        <div class="prev-line w-75"></div>
-                                        <div class="prev-line w-50"></div>
-                                        <div class="prev-badge"></div>
-                                    </div>
-                                </div>
+                            <div class="theme-preview-box">
+                                <img src="{{ asset('images/themes/preview-navy.svg') }}" alt="Midnight Navy" class="w-100 h-100 object-fit-cover" loading="lazy">
                             </div>
                             <div class="d-flex align-items-center justify-content-between mt-2 pt-1">
                                 <div>
@@ -103,23 +79,30 @@
                             </div>
                         </div>
                     </div>
-                    <div class="col-sm-6 col-xl-3">
+                    <div class="col-sm-6 col-lg-4 col-xl">
                         <div class="theme-card-option js-theme-card" data-theme-val="emerald" role="button" tabindex="0">
-                            <div class="theme-preview-box preview-emerald">
-                                <div class="prev-sidebar"></div>
-                                <div class="prev-body">
-                                    <div class="prev-topbar"></div>
-                                    <div class="prev-card">
-                                        <div class="prev-line w-75"></div>
-                                        <div class="prev-line w-50"></div>
-                                        <div class="prev-badge"></div>
-                                    </div>
-                                </div>
+                            <div class="theme-preview-box">
+                                <img src="{{ asset('images/themes/preview-emerald.svg') }}" alt="Clinical Jade" class="w-100 h-100 object-fit-cover" loading="lazy">
                             </div>
                             <div class="d-flex align-items-center justify-content-between mt-2 pt-1">
                                 <div>
                                     <div class="fw-semibold small">Clinical Jade</div>
                                     <div class="text-muted" style="font-size:.72rem">Therapeutic evergreen night</div>
+                                </div>
+                                <span class="theme-check-pill"><i class="bi bi-check-lg"></i></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-4 col-xl">
+                        <div class="theme-card-option js-theme-card" data-theme-val="ambient" role="button" tabindex="0">
+                            <div class="theme-preview-box position-relative">
+                                <img src="{{ asset('images/themes/preview-ambient.svg') }}" alt="Ambient Studio" class="w-100 h-100 object-fit-cover" loading="lazy">
+                                <span class="badge bg-primary position-absolute bottom-0 end-0 m-1 shadow-sm" style="font-size:.62rem;letter-spacing:.02em"><i class="bi bi-image me-1"></i>Wallpaper</span>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between mt-2 pt-1">
+                                <div>
+                                    <div class="fw-semibold small">Ambient Studio</div>
+                                    <div class="text-muted" style="font-size:.72rem">Clinical image & frosted glass</div>
                                 </div>
                                 <span class="theme-check-pill"><i class="bi bi-check-lg"></i></span>
                             </div>

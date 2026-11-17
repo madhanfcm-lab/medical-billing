@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Models\Visit;
 use App\Reports\ReportRegistry;
 use App\Services\DashboardService;
+use App\Support\CurrentBranch;
 use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoDataSeeder;
@@ -47,9 +48,10 @@ class DemoDataTest extends TestCase
     public function test_seeding_builds_the_expected_clinic(): void
     {
         $this->seed(DatabaseSeeder::class);
+        app(CurrentBranch::class)->set(null, Branch::main());   // the first customer, all its branches (the demo also has a second customer)
 
         $this->assertSame(12, Patient::where('branch_id', Branch::main()->id)->count());
-        $this->assertSame(3, Patient::where('branch_id', '!=', Branch::main()->id)->count());   // the second branch has its own patients
+        $this->assertSame(3, Patient::where('organization_id', Branch::main()->organization_id)->where('branch_id', '!=', Branch::main()->id)->count());   // the second branch has its own patients
         $this->assertSame('PAT-'.now()->year.'-00001', Patient::min('uhid'));
         $this->assertSame('PAT-'.now()->year.'-00012', Patient::where('branch_id', Branch::main()->id)->max('uhid'));   // numbers keep counting across branches
         $this->assertSame(3, Doctor::count());
@@ -91,6 +93,7 @@ class DemoDataTest extends TestCase
     public function test_every_rupee_adds_up(): void
     {
         $this->seed(DatabaseSeeder::class);
+        app(CurrentBranch::class)->set(null, Branch::main());   // the first customer, all its branches (the demo also has a second customer)
 
         foreach (Invoice::with('payments')->get() as $inv) {
             $paid = $inv->payments->sum(fn ($p) => to_paise($p->amount));
@@ -117,6 +120,7 @@ class DemoDataTest extends TestCase
     public function test_invoice_and_receipt_numbers_have_no_gaps(): void
     {
         $this->seed(DatabaseSeeder::class);
+        app(CurrentBranch::class)->set(null, Branch::main());   // the first customer, all its branches (the demo also has a second customer)
         $year = now()->year;
 
         $this->assertSame(range(1, Invoice::count()), Invoice::orderBy('id')->pluck('invoice_number')->map(fn ($n) => (int) substr($n, -5))->all());

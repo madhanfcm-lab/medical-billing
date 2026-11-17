@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Visits;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class VisitRequest extends FormRequest
 {
@@ -24,7 +23,7 @@ class VisitRequest extends FormRequest
     {
         return [
             'patient_id' => ['required', 'integer', branch_exists('patients')->whereNull('deleted_at')],
-            'doctor_id' => ['required', 'integer', Rule::exists('doctors', 'id')->where('is_active', true)->whereNull('deleted_at')],
+            'doctor_id' => ['required', 'integer', org_exists('doctors')->where('is_active', true)->whereNull('deleted_at')],
             'visit_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'follow_up_id' => ['nullable', 'integer', branch_exists('follow_ups')->where('patient_id', $this->input('patient_id'))],
             'chief_complaint' => ['required', 'string', 'max:2000'],

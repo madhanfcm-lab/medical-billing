@@ -18,6 +18,8 @@ class AdminUserSeeder extends Seeder
 
     public function run(): void
     {
+        $this->superAdmin();
+
         $email = config('clinic.admin.email');
         $existing = User::withTrashed()->where('email', $email)->first();
 
@@ -39,6 +41,25 @@ class AdminUserSeeder extends Seeder
 
         if (app()->isProduction() && ! config('clinic.admin.password')) {
             $this->command?->warn("Admin created: {$email} / {$password}  (shown once. Log in and change it.)");
+        }
+    }
+
+    /** The platform owner: only when SUPER_ADMIN_EMAIL is set. Never a known password in production. */
+    private function superAdmin(): void
+    {
+        $email = config('clinic.super_admin.email');
+        if (! $email || User::withoutGlobalScopes()->where('email', $email)->exists()) {
+            return;
+        }
+
+        $password = config('clinic.super_admin.password') ?: (app()->isProduction() ? Str::password(16, symbols: false) : self::DEMO_PASSWORD);
+
+        $owner = new User(['name' => config('clinic.super_admin.name'), 'email' => $email, 'password' => $password, 'is_active' => true]);
+        $owner->is_super_admin = true;
+        $owner->save();
+
+        if (app()->isProduction() && ! config('clinic.super_admin.password')) {
+            $this->command?->warn("Platform owner created: {$email} / {$password}  (shown once. Log in and change it.)");
         }
     }
 }

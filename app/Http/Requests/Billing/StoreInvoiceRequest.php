@@ -35,7 +35,7 @@ class StoreInvoiceRequest extends FormRequest
         return [
             'patient_id' => ['required', 'integer', branch_exists('patients')->whereNull('deleted_at')],
             'visit_id' => ['nullable', 'integer', branch_exists('visits')->where('patient_id', $this->input('patient_id'))],
-            'doctor_id' => ['nullable', 'integer', Rule::exists('doctors', 'id')->whereNull('deleted_at')],
+            'doctor_id' => ['nullable', 'integer', org_exists('doctors')->whereNull('deleted_at')],
             'invoice_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'return_to' => ['nullable', 'in:patient'],
@@ -45,7 +45,7 @@ class StoreInvoiceRequest extends FormRequest
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.description' => ['nullable', 'string', 'max:200'],
             'items.*.doctor_fee' => ['nullable', 'boolean'],
-            'items.*.service_id' => ['required', 'integer', Rule::exists('services', 'id')->where('is_active', true)->whereNull('deleted_at')],
+            'items.*.service_id' => ['required', 'integer', org_exists('services')->where('is_active', true)->whereNull('deleted_at')],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:9999'],
             'items.*.unit_price' => ['required', 'numeric', 'min:0.01', 'max:9999999.99', 'decimal:0,2'],
             'items.*.discount_amount' => ['numeric', 'min:0', 'max:9999999999.99', 'decimal:0,2'],

@@ -110,6 +110,32 @@ Changing the day, time or doctor of a confirmed appointment sends it back to *Aw
 choose **Book anyway**), and that holds across branches. When the patient arrives press **Arrived**: it opens today's visit and lands on their page, where the bill is made.
 A printable **slip** is available for the patient. *Needs confirmation* is the list to work through each morning.
 
+### Selling it to several clinics (multi-tenant)
+One installation and one database can serve many clinics (*organizations*). Each clinic only ever sees its own branches, staff, patients, bills, settings and logo, and its
+numbers (patient IDs, invoices, receipts) start from 1 on their own. This is enforced in one place for every query, and `tests/Feature/TenancyTest.php` tries to break it.
+- **Sign-up:** set `ALLOW_SIGNUP=true` and clinics register themselves at `/start`: they get an organization, a *Main Branch*, an admin login and a free trial (`TRIAL_DAYS`).
+- **Pricing per branch:** every organization has *Branches they pay for* (`DEFAULT_BRANCH_LIMIT`, normally 1). They cannot add or re-activate a branch beyond it; a switched-off branch is free.
+- **Your panel:** run `php artisan clinic:make-owner you@yourmail.com` (it asks for a password, or generates one), then sign in: you land on **Customers** (`/platform/organizations`). **New customer** creates a clinic, its first branch and its admin login, and shows a ready-to-send message (copy or WhatsApp) with the login; **Reset admin password** does the same later. There you can also see every clinic, change how many branches
+  they pay for, suspend or re-activate (suspended staff are signed out), add notes. Your login belongs to no clinic and cannot open any clinic's data.
+- **Money and cover:** each customer has a *price per branch per month*, a **paid until** date and *grace days*. **Record a payment** (months covered, amount, how, reference) and the cover moves forward from
+  the day their current cover ends (paying early loses nothing; a lapsed customer restarts today). The latest payment can be undone. When cover ends: a reminder banner for the grace days (default 7),
+  then the clinic becomes **read-only**: staff can still view, search and print everything but cannot save anything new; recording a payment restores it at once. *Suspend* switches a clinic off completely.
+  A customer with no trial and no payment on record (such as an older install) is never restricted.
+- **What you see:** **Customers** shows status (Paid / Trial / Overdue / Read-only / Suspended), branches used of paid, monthly amount, usage (patients, bills this month, logins), last sign-in, and
+  summary figures (monthly revenue, collected this month, overdue and what is at stake), with filters. **Payments received** lists every payment; **Activity** is a log of everything you did to a customer
+  (limits, price, suspensions, password resets, payments) with before and after values. Set `PRICE_PER_BRANCH` and `SUPPORT_CONTACT` in `.env`.
+- **Every way of paying:** record cash, UPI, card, bank transfer or cheque yourself; customers can also **pay online** (Razorpay) from their own **Subscription** page (admin only): they pick 1, 3, 6 or 12 months,
+  pay in the Razorpay window, and are covered at once. Both ways go into the same ledger. Online payments are confirmed twice over (the browser reports it, and Razorpay's webhook
+  `/webhooks/razorpay` does too) and are counted only once. Even a read-only clinic can open the Subscription page and pay. Set the `RAZORPAY_*` keys; blank keys hide the online buttons.
+- **Invoices:** every payment gets a numbered invoice (`SUB-2026-00001`, one series for all customers) with the period it covers; if your price includes GST, set `PLATFORM_GST_PERCENT` and it shows the split.
+  The clinic's admin can open or download it from their Subscription page, you from the customer page, and it is e-mailed to them (PDF attached) when the payment is recorded.
+- **Help a clinic (support mode):** on a customer's page, **Sign in as this clinic** puts you inside as their admin with a banner; **Return to the platform** brings you back. Starting and ending are logged, it does not count as the clinic
+  signing in, and anything audited meanwhile is marked *support* in the clinic's own Audit log.
+- **A web address per clinic:** set `BASE_DOMAIN=yourapp.com` (with wildcard DNS and certificate) and each clinic gets `clinicname.yourapp.com` (made from its name, or typed by you): its own login page with its name and
+  logo, and only its own people can sign in there. The bare domain stays the neutral front door and is where you sign in.
+- **E-mail confirmation:** with `REQUIRE_EMAIL_VERIFICATION=true`, a clinic that signs itself up must click the link e-mailed to it before using the system. People you or a clinic admin add are trusted.
+- **Existing single-clinic installs** become the first organization with no branch limit; nothing changes for them. Not built yet: automatic reminders by e-mail before a subscription ends, and recurring (auto-debit) payments.
+
 ### Branches (one hospital, several locations)
 Admin adds branches under **Branches** and ticks which branches each login works in (**Users**). Staff with more than one branch get a **branch switcher** in the top bar;
 admins can use every branch, and **All branches** gives a combined view (new records made there go to the person's first branch).
@@ -141,6 +167,20 @@ and one tab per open **EMI plan** (applied to the oldest unpaid instalment). The
 different screens.
 
 ---
+
+### The public website and Enquiries
+The clinic's public website (`/`, `/about`, `/treatments`, `/team`, `/gallery`, `/contact`) is built from the system itself, in navy, antique gold and ivory taken from the logo. Nothing about the clinic is typed into the
+page: the **branches** (address, phone, hours, facilities, landmark, map link, photo) come from the *Branches* screen, the **dentists** (qualifications, experience, bio, photo) from *Doctors* (tick *Show this doctor on the website*),
+and the headline, story, WhatsApp, e-mail, Google rating and social links from **Website → Content**. The wording follows the data (one branch says "Our clinic", two say "Two branches", and nothing says "Branch 1").
+- **Website menu** (admin): *Content*, *Treatments* (each treatment gets its own page; a button copies in standard ones to edit), *Gallery* (upload your own photos; they are resized and saved as WebP automatically), plus shortcuts to Doctors and Branches.
+- **Only true things are shown.** No phone number, hours, rating, review count, years or "patients treated" figure appears until you enter it; a section with nothing to show (team, gallery) simply isn't there. General wording and the starter treatments are in `config/website.php`.
+- **Photos:** until you upload your own (Website → Content, Gallery, each doctor and branch), the page uses free stock photos from Unsplash (`public/images/site/CREDITS.txt`) for the headline picture and the starter treatments. They are not photos of your clinic.
+- **Staff do not use the website to sign in:** there is no staff or admin link on it. Staff open `/admin` (or `/login`) directly.
+- **Enquiries** (Front desk → *Enquiries*, with a count of new ones in the menu and on the dashboard): every enquiry from the website form, a phone call, WhatsApp or a walk-in (*Log an enquiry*) is saved here first. Staff mark it *Contacted* (with a note), *Close* it with a reason,
+  or press **Book**: the person becomes a patient of that branch (matched on mobile number **and** name, so a family sharing a number stays separate) and the appointment form opens with their treatment, date and time filled in; saving it marks the enquiry *Booked*.
+  Nobody becomes a patient and no doctor's slot is taken until staff have spoken to them. A double click is one enquiry, robots are stopped by a hidden field, and each visitor is limited to 5 a minute and 40 a day.
+- **Several clinics:** a clinic's own address (`clinicname.yourdomain.com`) shows that clinic's website, branches, doctors, treatments, photos and takes its own enquiries.
+- **Search engines:** each page has its own title and description, a sitemap at `/sitemap.xml`, and structured data (a *Dentist* per branch with parsed opening hours, treatment pages with their questions, and your rating once you enter it).
 
 ## 3. Configuration
 
@@ -269,7 +309,7 @@ php artisan test --filter=EmiTest     # one class
 ./vendor/bin/pint                     # code style
 ```
 
-**416 tests, ~3,400 assertions.** They cover, among others: invoice totals (item and bill discounts, GST, rounding); partial and
+**563 tests, ~4,500 assertions.** They cover, among others: invoice totals (item and bill discounts, GST, rounding); partial and
 full payments; overpayment and double-payment protection; cancellation rules; EMI schedule generation (months mode, monthly
 mode, due-day clamping, 60-month limit); EMI payment allocation (less / exact / more than an instalment, spanning several,
 oldest first, early settlement); EMI reschedule history; follow-up transitions and the nightly job; attendance
@@ -289,7 +329,8 @@ The suite runs on SQLite, which hides MySQL-only differences. Before go-live, ru
 ## 8. Going live checklist
 
 - [ ] `APP_ENV=production`, `APP_DEBUG=false`, a real `APP_URL`, HTTPS, and a strong `ADMIN_PASSWORD` (or note the generated one)
-- [ ] `php artisan migrate --force` then `php artisan db:seed --force` (production loads **no** demo data). When upgrading an existing install, also run `php artisan db:seed --class=RolesAndPermissionsSeeder --force` once so the new appointment and branch permissions exist; the migration makes all current data the *Main Branch* and gives every current login access to it
+- [ ] `php artisan migrate --force` then `php artisan db:seed --force` (production loads **no** demo data). When upgrading an existing install, also run `php artisan db:seed --class=RolesAndPermissionsSeeder --force` once so the new appointment, enquiry, website and branch permissions exist; the migration makes all current data the *Main Branch* and gives every current login access to it
+- [ ] Selling it? Set `SUPER_ADMIN_EMAIL`, decide `ALLOW_SIGNUP`, and see *Selling it to several clinics* above
 - [ ] `php artisan storage:link`, and make `storage/` and `bootstrap/cache/` writable
 - [ ] `php artisan optimize` (config, route and view cache); re-run after every deploy
 - [ ] The cron line from section 1
@@ -326,3 +367,13 @@ those files into `public/vendor/` and point those two partials at them.
 | PDF shows boxes instead of ₹ | Keep the bundled DejaVu font (`font-family` in `partials/doc-style.blade.php`) |
 | `db:seed` asks "Are you sure?" | Production safety prompt: add `--force` |
 | Changed a role / permission, no effect | `php artisan permission:cache-reset` |
+
+## Website SEO, Google reviews and visitor log
+
+- **Visitors** (Website → Visitors, or the sidebar): time, page, source (Google, Maps, social, direct), device and a masked IP for every public page view, plus taps on call, WhatsApp and directions. Cookie-less; crawlers are kept separate; old rows are removed by `website:prune-visits`.
+- **SEO**: unique titles and descriptions (override on Website → Content, Treatments, Branches, Articles), one page per branch (`/locations/{slug}`), blog (`/blog`), JSON-LD (Dentist with map position and hours, breadcrumbs, FAQ, treatment, article), `sitemap.xml`, `robots.txt`, `noindex` on everything behind a sign-in. Website → SEO check lists what is still missing.
+- **Google rating and reviews** are read from Google's Places API (not scraped): set `GOOGLE_PLACES_API_KEY` in `.env`, add the Place ID on Website → Content, press “Read from Google now” (it also runs nightly). Nothing is shown unless Google or the clinic supplies it.
+- **Doctors**: `php artisan db:seed --class=HaryaTeamSeeder` adds Dr. Surya and Dr. Harini by name only; add qualifications, bio and photo on Doctors.
+- **Pictures and content come only from the admin panel** (nothing is hard-coded): logo → Settings; home photo and About photo → Website → Content; treatment photos → Website → Treatments; doctor photos → Doctors; branch photos → Branches; gallery → Website → Gallery; article images → Website → Articles; before/after → Website → Smiles. Until something is uploaded its place is simply left out. `php artisan db:seed --class=HaryaTeamSeeder` loads Harya's branches, doctors, treatments, articles and gallery in one go.
+- **Patient portal**: on a patient page staff press "Give portal access" (needs patients.manage). A password is generated and shown once, with a WhatsApp/copy message. The patient signs in at `/patient/login` with their UHID, must choose their own password, then sees only their own visits, treatment, bills and payments (never staff notes). Access can be reset or switched off any time; it is logged in the audit trail.
+- **Appearance** (Website → Appearance): choose a primary colour, an accent and a background tone (or a preset) and every shade for light and dark mode is generated (OKLCH) and written into each page as CSS variables (`config/theme.php`, `ThemeService`). Also: default light/dark mode and the header switch, liquid glass (intensity and where it is used), corner shape, font pairing, motion level, page transitions, a live preview, a WCAG contrast check and the last 10 saved looks. The stylesheet (`public/css/site.css`) contains no raw colours.

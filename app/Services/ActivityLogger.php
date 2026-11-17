@@ -59,6 +59,7 @@ class ActivityLogger
             'old_values' => $old,
             'new_values' => $new,
             'ip_address' => app()->runningInConsole() ? null : request()->ip(),
+            'impersonated_by' => request()->hasSession() ? request()->session()->get('impersonator_id') : null,
             'created_at' => now(),
         ]);
     }

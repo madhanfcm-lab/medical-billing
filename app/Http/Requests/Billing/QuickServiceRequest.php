@@ -23,7 +23,7 @@ class QuickServiceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:150', Rule::unique(Service::class)->where('category', $this->input('category'))],
+            'name' => ['required', 'string', 'max:150', org_unique(Service::class)->where('category', $this->input('category'))],
             'category' => ['required', Rule::enum(ServiceCategory::class)],
             'default_price' => ['required', 'numeric', 'min:0', 'max:9999999.99', 'decimal:0,2'],
             'gst_percent' => ['numeric', 'min:0', 'max:100', 'decimal:0,2'],

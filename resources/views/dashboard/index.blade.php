@@ -22,7 +22,7 @@
 {{-- Quick actions: the things done most at the front desk --}}
 <div class="row g-3 mb-4">
     @can('patients.manage')
-        <div class="col-6 col-xl-3"><a href="{{ route('patients.create') }}" class="quick-tile primary"><span class="qi"><i class="bi bi-person-plus"></i></span><span><span class="qt d-block">Register patient</span><span class="qs">New patient, then bill</span></span></a></div>
+        <div class="col-6 col-xl-3"><a href="{{ route('patients.create') }}" data-modal-form class="quick-tile primary"><span class="qi"><i class="bi bi-person-plus"></i></span><span><span class="qt d-block">Register patient</span><span class="qs">New patient, then bill</span></span></a></div>
     @endcan
     <div class="col-6 col-xl-3"><a href="#" class="quick-tile js-focus-search"><span class="qi"><i class="bi bi-search"></i></span><span><span class="qt d-block">Find a patient</span><span class="qs">Name, phone or ID</span></span></a></div>
     @can('invoices.create')
@@ -30,6 +30,9 @@
     @endcan
     @can('appointments.view')
         <div class="col-6 col-xl-3"><a href="{{ route('appointments.index') }}" class="quick-tile"><span class="qi"><i class="bi bi-calendar-event"></i></span><span><span class="qt d-block">Appointments today</span><span class="qs">{{ $cards['today_appointments'] }} booked{{ $cards['appointments_to_confirm'] > 0 ? ' · '.$cards['appointments_to_confirm'].' to confirm' : '' }}</span></span></a></div>
+    @endcan
+    @can('enquiries.view')
+        <div class="col-6 col-xl-3"><a href="{{ route('enquiries.index') }}" class="quick-tile"><span class="qi"><i class="bi bi-chat-left-text"></i></span><span><span class="qt d-block">New enquiries</span><span class="qs">{{ $cards['new_enquiries'] > 0 ? $cards['new_enquiries'].' waiting for a call' : 'Nobody waiting' }}</span></span></a></div>
     @endcan
     @can('followups.view')
         <div class="col-6 col-xl-3"><a href="{{ route('follow-ups.index') }}" class="quick-tile"><span class="qi"><i class="bi bi-telephone-outbound"></i></span><span><span class="qt d-block">Follow-ups today</span><span class="qs">{{ $cards['today_followups'] }} scheduled</span></span></a></div>
@@ -210,7 +213,7 @@ const inr = n => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigi
 const modeColours = { 'Cash': '#0d9488', 'UPI': '#2563eb', 'Card': '#f59e0b', 'Bank Transfer': '#7c3aed', 'Cheque': '#64748b' };
 Chart.defaults.font.family = "'Inter', system-ui, sans-serif"; Chart.defaults.color = '#64748b';
 
-$('.js-focus-search').on('click', e => { e.preventDefault(); $('#globalPatientSearch').select2('open'); });
+$('.js-focus-search').on('click', e => { e.preventDefault(); window.openGlobalSearch && window.openGlobalSearch(); });
 
 const lineEl = document.getElementById('chartCollection');
 if (lineEl) {

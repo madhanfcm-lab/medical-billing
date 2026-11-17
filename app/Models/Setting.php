@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\CurrentBranch;
+use App\Support\TenantHost;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 
@@ -13,11 +15,11 @@ class Setting extends Model
 {
     private const CACHE_KEY = 'app_settings';
 
-    protected $fillable = ['key', 'value'];
+    protected $fillable = ['organization_id', 'key', 'value'];
 
     /** Keys the Settings screen manages, with their defaults. */
     public const DEFAULTS = [
-        'hospital_name' => 'My Clinic',
+        'hospital_name' => 'Harya Dental Care',
         'hospital_logo' => null,
         'login_image' => null,
         'hospital_address' => null,
@@ -28,27 +30,94 @@ class Setting extends Model
         'receipt_prefix' => 'RCP',
         'patient_prefix' => 'PAT',
         'invoice_footer' => 'Thank you. Get well soon!',
+
+        // The public website (edited under Website → Content)
+        'site_tagline' => null,        // the big headline
+        'site_intro' => null,          // the sentence under it
+        'site_about' => null,          // "our story", paragraphs separated by a blank line
+        'site_hero_image' => null,
+        'site_whatsapp' => null,       // digits with country code, e.g. 919597815229
+        'site_public_phone' => null,
+        'site_public_email' => null,
+        'site_technology' => null,
+        'site_payment_info' => null,
+        'site_patients_treated' => null,
+        'site_insurance' => null,
+        'site_review_url' => null,     // the Google "write a review" link
+        'site_rating_value' => null,   // a REAL rating, e.g. 4.9
+        'site_rating_count' => null,
+        'site_instagram' => null,
+        'site_facebook' => null,
+        'site_youtube' => null,
+        'site_established' => null,    // the year the clinic opened
+        'site_location' => null,       // e.g. "Kundrathur, Chennai"
+        'site_seo_title' => null,      // the home page's title in search results
+        'site_seo_description' => null,
+        'site_google_place_id' => null,   // links the website to the Google Business listing (for the real rating and reviews)
+        'site_google_cache' => null,      // what Google last told us (JSON)
+        'site_google_verification' => null,   // Google Search Console verification code
+        'site_ga4_id' => null,         // optional Google Analytics 4 measurement ID
     ];
 
-    /** @return array<string, mixed> */
-    public static function cached(): array
+    /**
+     * Which customer's settings to use: the signed-in person's. Where nobody is signed in (the login page, scripts) a
+     * hospital that runs a single clinic keeps its own name and logo there; with several customers it is neutral.
+     */
+    public static function organizationId(): ?int
     {
-        return Cache::rememberForever(self::CACHE_KEY, fn () => self::query()->pluck('value', 'key')->all());
+        $current = app(CurrentBranch::class);
+        if ($current->filterOrganizationId() !== null) {
+            return $current->filterOrganizationId();
+        }
+        if ($user = auth()->user()) {
+            return $user->organization_id;
+        }
+        if ($host = app(TenantHost::class)->organization()) {   // a clinic's own address: its own login page
+            return $host->id;
+        }
+
+        return Organization::query()->count() === 1 ? Organization::query()->value('id') : null;
     }
 
-    public static function get(string $key, mixed $default = null): mixed
+    /** @return array<string, mixed> */
+    public static function cached(?int $organizationId = null): array
     {
-        $value = self::cached()[$key] ?? null;
+        $organizationId ??= self::organizationId();
+        if ($organizationId === null) {
+            return [];
+        }
 
-        return $value !== null && $value !== '' ? $value : ($default ?? self::DEFAULTS[$key] ?? null);
+        return Cache::rememberForever(self::cacheKey($organizationId), fn () => self::query()->withoutGlobalScopes()->where('organization_id', $organizationId)->pluck('value', 'key')->all());
+    }
+
+    public static function get(string $key, mixed $default = null, ?int $organizationId = null): mixed
+    {
+        $value = self::cached($organizationId)[$key] ?? null;
+        if ($value !== null && $value !== '') {
+            return $value;
+        }
+
+        // no customer to speak for (e.g. the platform login page): the product name, not someone's clinic
+        if ($key === 'hospital_name' && ($organizationId ?? self::organizationId()) === null) {
+            return $default ?? config('app.name');
+        }
+
+        return $default ?? self::DEFAULTS[$key] ?? null;
     }
 
     /** @param  array<string, mixed>  $values */
-    public static function setMany(array $values): void
+    public static function setMany(array $values, ?int $organizationId = null): void
     {
+        $organizationId ??= self::organizationId() ?? app(CurrentBranch::class)->organizationWriteId();
+
         foreach ($values as $key => $value) {
-            self::updateOrCreate(['key' => $key], ['value' => $value]);
+            self::query()->withoutGlobalScopes()->updateOrCreate(['organization_id' => $organizationId, 'key' => $key], ['value' => $value]);
         }
-        Cache::forget(self::CACHE_KEY);
+        Cache::forget(self::cacheKey($organizationId));
+    }
+
+    private static function cacheKey(int $organizationId): string
+    {
+        return self::CACHE_KEY.'_'.$organizationId;
     }
 }

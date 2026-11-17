@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends(request()->boolean('modal') ? 'layouts.fragment' : 'layouts.app')
 @php $editing = $visit->exists; $isDoctor = auth()->user()->hasRole('doctor'); @endphp
 @section('title', $editing ? 'Edit visit' : 'New visit')
 @section('breadcrumbs')
@@ -57,5 +57,5 @@
 @endsection
 
 @push('scripts')
-<script>$('#visit_date').attr('max', new Date().toISOString().slice(0, 10));</script>
+<script>$('#visit_date').attr('max', todayYmd());</script>
 @endpush

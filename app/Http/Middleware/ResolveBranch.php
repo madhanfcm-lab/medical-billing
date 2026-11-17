@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Support\CurrentBranch;
+use App\Support\TenantHost;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
@@ -21,6 +22,16 @@ class ResolveBranch
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
+
+        // The platform owner works in the platform panel, not inside any customer's clinic.
+        if ($user->is_super_admin) {
+            return redirect()->route('platform.organizations.index');
+        }
+        if (($host = app(TenantHost::class)->organization()) && $user->organization_id !== $host->id) {
+            abort(403, 'This address belongs to another clinic.');
+        }
+        abort_if($user->organization_id === null, 403, 'Your login is not linked to a clinic. Contact support.');
+
         $branches = $user->accessibleBranches();
 
         abort_if($branches->isEmpty(), 403, 'No branch is assigned to your login. Ask the administrator to give you a branch.');

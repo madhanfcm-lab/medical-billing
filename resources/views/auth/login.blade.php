@@ -19,4 +19,7 @@
     </div>
     <button type="submit" class="btn btn-primary btn-lg w-100">Sign in</button>
 </form>
+@if (config('clinic.allow_signup'))
+    <div class="text-center mt-4 small text-muted">New here? <a href="{{ route('register-clinic') }}" class="fw-semibold">Start your clinic</a></div>
+@endif
 @endsection

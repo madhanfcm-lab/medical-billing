@@ -26,7 +26,7 @@ class AuditLogController extends Controller
 
             return DataTables::eloquent($query)
                 ->editColumn('created_at', fn (ActivityLog $l) => '<span class="text-nowrap">'.format_datetime($l->created_at).'</span>')
-                ->addColumn('user', fn (ActivityLog $l) => e($l->user?->name ?? 'System'))
+                ->addColumn('user', fn (ActivityLog $l) => e($l->user?->name ?? 'System').($l->impersonated_by ? ' <span class="badge bg-warning text-dark" title="Done by platform support, signed in as this user">support</span>' : ''))
                 ->editColumn('event', fn (ActivityLog $l) => '<span class="badge '.$l->event_badge.'">'.e(ucfirst($l->event)).'</span>')
                 ->addColumn('record', function (ActivityLog $l) {
                     $url = $l->subjectUrl();
@@ -39,7 +39,7 @@ class AuditLogController extends Controller
                 ->filterColumn('record', fn ($q, $kw) => $q->where('subject_label', 'like', "%{$kw}%"))
                 ->orderColumn('user', fn ($q, $dir) => $q->orderBy('user_id', $dir))
                 ->orderColumn('record', fn ($q, $dir) => $q->orderBy('subject_label', $dir))
-                ->rawColumns(['created_at', 'event', 'record', 'changes'])
+                ->rawColumns(['created_at', 'user', 'event', 'record', 'changes'])
                 ->toJson();
         }
 

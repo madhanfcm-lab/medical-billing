@@ -31,7 +31,7 @@
 @push('scripts')
 <script>
 $(document).on('click', '.js-resched', function () {
-    const d = new Date().toISOString().slice(0, 10), cur = $(this).data('date');
+    const d = todayYmd(), cur = $(this).data('date');
     $('#reschedForm').attr('action', $(this).data('url'));
     $('#rs_date').val(cur > d ? cur : d);
     new bootstrap.Modal('#reschedModal').show();

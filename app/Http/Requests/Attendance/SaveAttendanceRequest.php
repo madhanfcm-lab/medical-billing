@@ -23,6 +23,8 @@ class SaveAttendanceRequest extends FormRequest
             'attendance' => ['required', 'array', 'min:1'],
             'attendance.*.status' => ['nullable', Rule::enum(AttendanceStatus::class)],
             'attendance.*.remark' => ['nullable', 'string', 'max:255'],
+            'attendance.*.check_in' => ['nullable', 'string', 'max:20'],
+            'attendance.*.check_out' => ['nullable', 'string', 'max:20'],
         ];
     }
 

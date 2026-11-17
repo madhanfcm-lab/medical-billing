@@ -32,4 +32,4 @@
     </div>
 </form>
 @endsection
-@push('scripts')<script>$('#joining_date').attr('max', new Date().toISOString().slice(0, 10));</script>@endpush
+@push('scripts')<script>$('#joining_date').attr('max', todayYmd());</script>@endpush

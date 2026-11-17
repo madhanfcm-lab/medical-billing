@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Patient extends Model
@@ -28,6 +29,11 @@ class Patient extends Model
             'gender' => Gender::class,
             'blood_group' => BloodGroup::class,
         ];
+    }
+
+    public function portalAccount(): HasOne
+    {
+        return $this->hasOne(PatientAccount::class);
     }
 
     public function visits(): HasMany

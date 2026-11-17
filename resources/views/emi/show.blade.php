@@ -5,7 +5,7 @@
     <li class="breadcrumb-item active">{{ $plan->plan_number }}</li>
 @endsection
 @section('actions')
-    @can('followups.manage')<a href="{{ route('follow-ups.create', ['emi_plan' => $plan->id]) }}" class="btn btn-outline-secondary"><i class="bi bi-telephone-plus me-1"></i>Set follow-up</a>@endcan
+    @can('followups.manage')<a href="{{ route('follow-ups.create', ['emi_plan' => $plan->id]) }}" data-followup-new data-patient-id="{{ $plan->patient->id }}" data-patient-label="{{ $plan->patient->name }} · {{ $plan->patient->phone }} · {{ $plan->patient->uhid }}" data-emi-plan="{{ $plan->id }}" data-reason="EMI payment follow-up — {{ $plan->treatment_name }}" class="btn btn-outline-secondary"><i class="bi bi-telephone-plus me-1"></i>Set follow-up</a>@endcan
     @can('collect', $plan)<button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#collectModal"><i class="bi bi-cash-coin me-1"></i>Collect payment</button>@endcan
     @can('reschedule', $plan)<button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#rescheduleModal"><i class="bi bi-calendar2-week me-1"></i>Reschedule</button>@endcan
     @can('markDefaulted', $plan)

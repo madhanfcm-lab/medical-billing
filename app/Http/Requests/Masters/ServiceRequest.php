@@ -28,7 +28,7 @@ class ServiceRequest extends FormRequest
         return [
             'name' => [
                 'required', 'string', 'max:150',
-                Rule::unique(Service::class)->where('category', $this->input('category'))->ignore($this->route('service')),
+                org_unique(Service::class)->where('category', $this->input('category'))->ignore($this->route('service')),
             ],
             'category' => ['required', Rule::enum(ServiceCategory::class)],
             'default_price' => ['required', 'numeric', 'min:0', 'max:9999999999.99', 'decimal:0,2'],

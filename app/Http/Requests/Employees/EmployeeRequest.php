@@ -25,13 +25,13 @@ class EmployeeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'employee_code' => ['required', 'string', 'max:30', 'regex:/^[A-Z0-9][A-Z0-9\-_\/]*$/', Rule::unique(Employee::class)->ignore($this->route('employee'))],
+            'employee_code' => ['required', 'string', 'max:30', 'regex:/^[A-Z0-9][A-Z0-9\-_\/]*$/', org_unique(Employee::class)->ignore($this->route('employee'))],
             'name' => ['required', 'string', 'max:150'],
             'designation' => ['nullable', 'string', 'max:100'],
             'phone' => ['nullable', 'regex:/^[6-9]\d{9}$/'],
             'joining_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today', 'after:2000-01-01'],
             'is_active' => ['boolean'],
-            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->whereNull('deleted_at'), Rule::unique(Employee::class, 'user_id')->ignore($this->route('employee'))],
+            'user_id' => ['nullable', 'integer', org_exists('users')->whereNull('deleted_at'), Rule::unique(Employee::class, 'user_id')->ignore($this->route('employee'))],
         ];
     }
 

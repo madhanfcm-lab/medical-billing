@@ -39,7 +39,7 @@ class PatientRequest extends FormRequest
             'name' => ['required', 'string', 'max:150'],
             'gender' => ['required', Rule::enum(Gender::class)],
             'date_of_birth' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today', 'after:1900-01-01'],
-            'phone' => ['required', 'regex:'.self::MOBILE, Rule::unique(Patient::class)->ignore($this->route('patient'))],
+            'phone' => ['required', 'regex:'.self::MOBILE],
             'alternate_phone' => ['nullable', 'regex:'.self::MOBILE],
             'email' => ['nullable', 'email:rfc', 'max:150'],
             'address' => ['nullable', 'string', 'max:1000'],
@@ -48,6 +48,27 @@ class PatientRequest extends FormRequest
             'emergency_contact_name' => ['nullable', 'string', 'max:150'],
             'emergency_contact_phone' => ['nullable', 'regex:'.self::MOBILE],
         ];
+    }
+
+    /**
+     * Families share a mobile number, so the number alone is not a duplicate. The same number AND the same name
+     * in this branch almost certainly is the same person registered twice.
+     */
+    public function after(): array
+    {
+        return [function ($v) {
+            if ($v->errors()->isNotEmpty()) {
+                return;
+            }
+            $twin = Patient::query()->where('phone', $this->input('phone'))
+                ->whereRaw('lower(trim(name)) = ?', [mb_strtolower(trim((string) $this->input('name')))])
+                ->when($this->route('patient'), fn ($q, $self) => $q->whereKeyNot($self->id))
+                ->first(['id', 'uhid']);
+
+            if ($twin) {
+                $v->errors()->add('phone', "{$this->input('name')} is already registered with this mobile number ({$twin->uhid}). Open that patient instead, or use a different name for a family member.");
+            }
+        }];
     }
 
     public function messages(): array
@@ -59,7 +80,6 @@ class PatientRequest extends FormRequest
             'date_of_birth.after' => 'Please enter a valid date of birth.',
             'phone.required' => 'Mobile number is required.',
             'phone.regex' => 'Enter a valid 10-digit Indian mobile number (starts with 6-9).',
-            'phone.unique' => 'A patient with this mobile number is already registered.',
             'alternate_phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
             'emergency_contact_phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
             'email.email' => 'Enter a valid e-mail address.',

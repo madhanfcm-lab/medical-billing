@@ -10,7 +10,7 @@
             <input type="file" name="{{ $field }}" id="{{ $field }}" accept="{{ $accept }}" class="form-control js-img-input @error($field) is-invalid @enderror">
             <div class="invalid-feedback">{{ $errors->first($field) }}</div>
             <div class="form-text">{{ $help }}</div>
-            @if ($url)
+            @if ($url && empty($noRemove))
                 <div class="form-check mt-2"><input class="form-check-input js-img-remove" type="checkbox" name="{{ $remove }}" id="{{ $remove }}" value="1"><label class="form-check-label small" for="{{ $remove }}">Remove the current picture</label></div>
             @endif
         </div>

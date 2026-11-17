@@ -7,7 +7,7 @@
 @endsection
 
 @section('content')
-<form method="POST" action="{{ $editing ? route('branches.update', $branch) : route('branches.store') }}" class="card" style="max-width:720px" novalidate data-loading-form>
+<form method="POST" action="{{ $editing ? route('branches.update', $branch) : route('branches.store') }}" class="card" style="max-width:760px" enctype="multipart/form-data" novalidate data-loading-form>
     @csrf @if ($editing) @method('PUT') @endif
     <div class="card-body row g-3">
         <div class="col-md-8">@include('partials.field', ['name' => 'name', 'label' => 'Branch name', 'value' => $branch->name, 'required' => true, 'maxlength' => 120, 'placeholder' => 'e.g. Velammal Nagar'])</div>
@@ -19,6 +19,40 @@
         </div>
         <div class="col-md-6">@include('partials.field', ['name' => 'phone', 'label' => 'Phone', 'value' => $branch->phone, 'maxlength' => 20])</div>
         <div class="col-md-6">@include('partials.field', ['name' => 'email', 'label' => 'E-mail', 'type' => 'email', 'value' => $branch->email, 'maxlength' => 150])</div>
+        <div class="col-12"><hr class="my-1"><div class="fw-semibold"><i class="bi bi-globe2 me-1"></i>On the website</div><div class="text-muted small">Shown on the public website's Locations section and Contact page.</div></div>
+        <div class="col-12"><div class="form-check form-switch">
+            <input type="hidden" name="show_on_website" value="0">
+            <input class="form-check-input" type="checkbox" role="switch" name="show_on_website" id="show_on_website" value="1" @checked(old('show_on_website', $branch->show_on_website ?? true))>
+            <label class="form-check-label" for="show_on_website">Show this branch on the website</label>
+        </div></div>
+        <div class="col-md-6">@include('partials.field', ['name' => 'landmark', 'label' => 'Landmark', 'value' => $branch->landmark, 'maxlength' => 200, 'placeholder' => 'e.g. Opposite Bharat Petroleum'])</div>
+        <div class="col-md-6">@include('partials.field', ['name' => 'whatsapp', 'label' => 'WhatsApp number', 'value' => $branch->whatsapp, 'maxlength' => 20, 'help' => 'Digits with country code, e.g. 919597815229. Blank uses the phone above.'])</div>
+        <div class="col-12">@include('partials.field', ['name' => 'maps_url', 'label' => 'Google Maps link', 'value' => $branch->maps_url, 'maxlength' => 500, 'help' => 'Open your clinic in Google Maps, press Share, copy the link. Used for the Directions button.'])</div>
+        <div class="col-12"><hr class="my-1"><div class="fw-semibold">Google search (the page for this branch)</div></div>
+        <div class="col-12">
+            <label for="about" class="form-label">About this branch</label>
+            <textarea name="about" id="about" rows="3" maxlength="2000" class="form-control" placeholder="Where it is, what it offers, how to find it. Leave a blank line between paragraphs.">{{ old('about', $branch->about) }}</textarea>
+        </div>
+        <div class="col-12">@include('partials.field', ['name' => 'areas', 'label' => 'Areas patients come from', 'value' => $branch->areas, 'maxlength' => 300, 'placeholder' => 'Kundrathur, Porur, Pammal, Chrompet', 'help' => 'Comma separated. Helps people in those areas find this branch.'])</div>
+        <div class="col-md-6">@include('partials.field', ['name' => 'latitude', 'label' => 'Latitude', 'value' => $branch->latitude, 'help' => 'In Google Maps, right-click the clinic and click the numbers to copy them (first number).'])</div>
+        <div class="col-md-6">@include('partials.field', ['name' => 'longitude', 'label' => 'Longitude', 'value' => $branch->longitude, 'help' => 'The second number.'])</div>
+        <div class="col-md-6">@include('partials.field', ['name' => 'seo_title', 'label' => 'Google title (optional)', 'value' => $branch->seo_title, 'maxlength' => 70])</div>
+        <div class="col-md-6">@include('partials.field', ['name' => 'seo_description', 'label' => 'Google description (optional)', 'value' => $branch->seo_description, 'maxlength' => 170])</div>
+        <div class="col-md-6">
+            <label for="hours_text" class="form-label">Opening hours</label>
+            <textarea name="hours_text" id="hours_text" rows="3" class="form-control @error('hours_text') is-invalid @enderror" placeholder="Monday – Saturday | 9:30 AM – 9:00 PM&#10;Sunday | 10:00 AM – 2:00 PM">{{ old('hours_text', collect($branch->hours ?? [])->map(fn ($h) => trim($h['days'].' | '.$h['time'], ' |'))->implode("\n")) }}</textarea>
+            <div class="form-text">One line per row: days, then | , then the time.</div>
+        </div>
+        <div class="col-md-6">
+            <label for="facilities_text" class="form-label">Facilities</label>
+            <textarea name="facilities_text" id="facilities_text" rows="3" class="form-control @error('facilities_text') is-invalid @enderror" placeholder="Digital X-ray&#10;Children's chamber">{{ old('facilities_text', collect($branch->facilities ?? [])->implode("\n")) }}</textarea>
+            <div class="form-text">One per line. Only list what this branch really has.</div>
+        </div>
+        <div class="col-12">
+            @include('settings._image-field', ['field' => 'photo', 'remove' => 'remove_photo', 'title' => 'Photo of this branch', 'url' => \App\Support\SiteImages::url($branch->photo_path), 'box' => '84px', 'boxWidth' => '150px', 'accept' => 'image/png,image/jpeg,image/webp',
+                'help' => 'The front of the clinic works well. Up to 6 MB; resized automatically.'])
+        </div>
+        <div class="col-12"><hr class="my-1"></div>
         <div class="col-12">
             <div class="form-check form-switch">
                 <input type="hidden" name="is_active" value="0">

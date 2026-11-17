@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ServiceCategory;
+use App\Models\Concerns\BelongsToOrganization;
 use App\Models\Concerns\TracksUser;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Service extends Model
 {
-    use HasFactory, SoftDeletes, TracksUser;
+    use BelongsToOrganization, HasFactory, SoftDeletes, TracksUser;
 
     protected $fillable = ['name', 'category', 'default_price', 'gst_percent', 'is_active'];
 
