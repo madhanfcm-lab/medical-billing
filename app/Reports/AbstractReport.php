@@ -14,6 +14,12 @@ abstract class AbstractReport implements Report
         return ['period'];
     }
 
+    /** Extra permission (besides reports.view) needed to see this report, or null. Sensitive modules override it. */
+    public function permission(): ?string
+    {
+        return null;
+    }
+
     public function defaultsToThisMonth(): bool
     {
         return true;

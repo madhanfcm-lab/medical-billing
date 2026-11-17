@@ -25,7 +25,8 @@ class ReportController extends Controller
 
     public function index(): View
     {
-        return view('reports.index', ['reports' => ReportRegistry::all()]);
+        // reports that guard sensitive data (payroll) are listed only to people who may open them
+        return view('reports.index', ['reports' => array_filter(ReportRegistry::all(), fn (Report $r) => ! method_exists($r, 'permission') || $r->permission() === null || auth()->user()->can($r->permission()))]);
     }
 
     public function show(ReportRequest $request, string $report): View
@@ -74,7 +75,10 @@ class ReportController extends Controller
 
     private function find(string $key): Report
     {
-        return ReportRegistry::find($key) ?? abort(404);
+        $report = ReportRegistry::find($key) ?? abort(404);
+        abort_if(method_exists($report, 'permission') && $report->permission() !== null && ! auth()->user()->can($report->permission()), 403);
+
+        return $report;
     }
 
     private function filename(Report $def): string

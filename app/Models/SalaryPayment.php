@@ -9,6 +9,7 @@ use App\Models\Concerns\TracksUser;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class SalaryPayment extends Model
@@ -33,6 +34,12 @@ class SalaryPayment extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class)->withTrashed();
+    }
+
+    /** The approved payroll entry this payment settles, when it came from payroll. Such a payment is not edited or deleted here. */
+    public function payrollEntry(): HasOne
+    {
+        return $this->hasOne(PayrollEntry::class);
     }
 
     /** "Oct 2026" */

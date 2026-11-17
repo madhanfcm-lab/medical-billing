@@ -61,13 +61,20 @@ class SalaryPaymentController extends Controller
             ->with('success', 'Salary payment of '.money($payment->amount).' for '.$payment->month_label.' recorded.');
     }
 
-    public function edit(SalaryPayment $salaryPayment): View
+    public function edit(SalaryPayment $salaryPayment): View|RedirectResponse
     {
+        if ($blocked = $this->payrollLinked($salaryPayment)) {
+            return $blocked;
+        }
+
         return view('salary.form', $this->formData($salaryPayment));
     }
 
     public function update(SalaryPaymentRequest $request, SalaryPayment $salaryPayment): RedirectResponse
     {
+        if ($blocked = $this->payrollLinked($salaryPayment)) {
+            return $blocked;
+        }
         $salaryPayment->update($request->validated());
 
         return redirect()->route('salary-payments.index')->with('success', 'Salary payment updated.');
@@ -75,9 +82,20 @@ class SalaryPaymentController extends Controller
 
     public function destroy(SalaryPayment $salaryPayment): RedirectResponse
     {
+        if ($blocked = $this->payrollLinked($salaryPayment)) {
+            return $blocked;
+        }
         $salaryPayment->delete();
 
         return redirect()->route('salary-payments.index')->with('success', 'Salary payment deleted.');
+    }
+
+    /** A payment recorded from approved payroll is part of that payroll's record: it is not edited or deleted here. */
+    private function payrollLinked(SalaryPayment $payment): ?RedirectResponse
+    {
+        return $payment->payrollEntry()->exists()
+            ? redirect()->route('salary-payments.index')->with('error', 'This payment was recorded from payroll and cannot be changed here.')
+            : null;
     }
 
     /** @return array<string, mixed> */

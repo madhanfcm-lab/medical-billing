@@ -6,6 +6,7 @@
 @endsection
 @section('actions')
     <a href="{{ route('salary-payments.create', ['employee' => $employee->id]) }}" class="btn btn-primary"><i class="bi bi-cash-coin me-1"></i>Add salary payment</a>
+    @can('payroll.view')<a href="{{ route('payroll.structures.edit', $employee) }}" class="btn btn-outline-secondary"><i class="bi bi-sliders me-1"></i>Salary structure</a>@endcan
     <a href="{{ route('employees.edit', $employee) }}" class="btn btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Edit</a>
 @endsection
 
