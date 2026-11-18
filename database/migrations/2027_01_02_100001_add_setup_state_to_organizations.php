@@ -23,7 +23,7 @@ return new class extends Migration
         'patient_medications', 'patient_clinical_notes', 'patient_prescriptions', 'patient_documents', 'enquiries',
         'website_articles', 'website_cases', 'website_events', 'website_photos', 'website_treatments', 'website_visits',
         'number_sequences',
-        'inventory_purchase_returns', 'inventory_purchase_return_items', 'visit_consultations', 'therapy_plans', 'therapy_sessions',
+        'inventory_purchase_returns', 'visit_consultations', 'therapy_plans', 'therapy_sessions',
         'organization_specialties',
     ];
 
