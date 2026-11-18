@@ -1,6 +1,6 @@
 @php $clinic = $site->name(); @endphp
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}" {!! app(\App\Services\ThemeService::class)->htmlAttributeString() !!}><head>
+<html lang="{{ app()->getLocale() }}" data-theme="light" data-glass="on" data-gz="header mbar badges tabs modals" data-motion="full"><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32x32.png') }}">
@@ -10,12 +10,11 @@
     @include('website.partials.theme-head')
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}" rel="stylesheet">
-    @include('partials.i18n-head')
     @include('website.partials.theme-style')
 </head>
 <body class="portal">
+<div style="position:absolute;top:14px;right:14px">@include('website.partials.theme-switch')</div>
 <main class="portal-login">
-    <div style="position:absolute;top:14px;right:14px">@include('partials.locale-switcher-site')</div>
     <div class="form-card">
         <div style="display:flex;justify-content:center;margin-bottom:22px">@include('website.partials.logo')</div>
         <h1 style="font-size:2rem;text-align:center">{{ __('Patient sign in') }}</h1>

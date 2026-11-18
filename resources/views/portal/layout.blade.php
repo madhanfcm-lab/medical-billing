@@ -4,7 +4,7 @@
     $account = auth('patient')->user();
 @endphp
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}" {!! app(\App\Services\ThemeService::class)->htmlAttributeString() !!}>
+<html lang="{{ app()->getLocale() }}" data-theme="light" data-glass="on" data-gz="header mbar badges tabs modals" data-motion="full">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,7 +17,6 @@
     @include('website.partials.theme-head')
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}" rel="stylesheet">
-    @include('partials.i18n-head')
     @include('website.partials.theme-style')
 </head>
 <body class="portal">
@@ -27,7 +26,7 @@
     @endif
     <header class="header"><div class="wrap">
         <a href="{{ route('home') }}" class="brand" aria-label="{{ $clinic }}">@include('website.partials.logo')</a>
-        @include('partials.locale-switcher-site')
+        <div style="margin-left:auto;order:2">@include('website.partials.theme-switch')</div>
         @if ($account)
             <nav class="portal-nav" aria-label="{{ __('Portal') }}">
                 <a href="{{ route('portal.home') }}" @if (request()->routeIs('portal.home')) aria-current="page" @endif>{{ __('Overview') }}</a>

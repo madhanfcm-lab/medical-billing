@@ -43,7 +43,7 @@
     }
     const noResults = () => cfg.quickUrl
         ? $(`<div class="pt-empty"><div class="text-muted mb-1">No service matches “${esc(searchTerm())}”.</div><a href="#" class="js-quick-add"><i class="bi bi-plus-circle me-1"></i>Add “${esc(searchTerm())}” as a new service</a></div>`)
-        : window.t('No service found');
+        : 'No service found';
 
     // ---------- rows ----------
     function addRow(data = {}, auto = false) {
@@ -64,7 +64,7 @@
             const $sel = $row.find('.js-service').html(serviceOptions());
             $body.append($row);
             const $drawer = $form.closest('.offcanvas');
-            $sel.select2({ theme: 'bootstrap-5', width: '100%', placeholder: window.t('Select service…'), dropdownAutoWidth: true,
+            $sel.select2({ theme: 'bootstrap-5', width: '100%', placeholder: 'Select service…', dropdownAutoWidth: true,
                 dropdownParent: $drawer.length ? $drawer : $(document.body), language: { noResults } });
             if (data.service_id) {
                 $sel.val(String(data.service_id)).trigger('change.select2');
@@ -116,8 +116,8 @@
             const gst = parseFloat($r.find('.js-gst').val()) || 0;
 
             const bad = disc > gross;
-            $r.find('.js-disc')[0].setCustomValidity(bad ? window.t('Item discount cannot exceed the item amount.') : '');
-            $r.find('.js-disc').toggleClass('is-invalid', bad).attr('title', bad ? window.t('Item discount cannot exceed the item amount.') : '');
+            $r.find('.js-disc')[0].setCustomValidity(bad ? 'Item discount cannot exceed the item amount.' : '');
+            $r.find('.js-disc').toggleClass('is-invalid', bad).attr('title', bad ? 'Item discount cannot exceed the item amount.' : '');
 
             // standard price vs what is being charged
             const list = $r.data('list');
@@ -142,7 +142,7 @@
         let discount = type === 'percent' ? Math.round(subtotal * val / 100) : paise(val);
         let discMsg = '';
         if (type === 'percent' && val > 100) discMsg = 'Discount cannot exceed 100%.';
-        else if (discount > subtotal) discMsg = window.t('Discount cannot exceed the subtotal.');
+        else if (discount > subtotal) discMsg = 'Discount cannot exceed the subtotal.';
         $('#discount_value')[0].setCustomValidity(discMsg);
         $('#discount_value').toggleClass('is-invalid', !!discMsg).next('.invalid-feedback').text(discMsg || '');
         if (discMsg) discount = Math.min(discount, subtotal);
@@ -156,7 +156,7 @@
 
         // Payment
         const pay = paise($('#pay_amount').val());
-        const payMsg = pay > grand ? window.t('Payment cannot exceed the grand total.') : '';
+        const payMsg = pay > grand ? 'Payment cannot exceed the grand total.' : '';
         $('#pay_amount')[0].setCustomValidity(payMsg);
         $('#pay_amount').toggleClass('is-invalid', !!payMsg).next('.invalid-feedback').text(payMsg || '');
 
@@ -237,7 +237,7 @@
     window.confirmInvoice = () => {
         const pay = paise($('#pay_amount').val());
         if (pay <= 0) return null;
-        return { title: window.t('Save the bill and record the payment?'), icon: 'question', confirmText: window.t('Yes, save'),
+        return { title: 'Save the bill and record the payment?', icon: 'question', confirmText: 'Yes, save',
             text: inr(pay) + ' by ' + (modeOf($('#pay_mode').val()) || {}).label + ' will be recorded now.' };
     };
 
@@ -287,7 +287,7 @@
             .fail(xhr => {
                 const errs = (xhr.responseJSON && xhr.responseJSON.errors) || {};
                 Object.keys(errs).forEach(k => { $f.find('[name=' + k + ']').addClass('is-invalid').siblings('.invalid-feedback').text(errs[k][0]); });
-                if (!Object.keys(errs).length) toastr.error(window.t('Could not add the service. Please try again.'));
+                if (!Object.keys(errs).length) toastr.error('Could not add the service. Please try again.');
             })
             .always(() => $btn.prop('disabled', false));
     });
@@ -301,7 +301,7 @@
                 const $r = addRow(it, true);
                 const d = doctors[$('#doctor_id').val()];
                 $r.data('list', d ? d.fee : undefined).data('touched', true);
-                $r.find('.js-auto-label').text(it.description || window.t('Consultation'));
+                $r.find('.js-auto-label').text(it.description || 'Consultation');
                 $r.find('.js-auto-desc').val(it.description || '');
             } else addRow(it);
         });

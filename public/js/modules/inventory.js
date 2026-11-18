@@ -85,7 +85,7 @@
                 });
                 if ($adj.find('#batch_id option:selected').prop('disabled')) { $adj.find('#batch_id').val(''); }
                 $adj.find('.inventory-adj-unit').text($opt.val() ? ($opt.data('unit') || '') : '');
-                if (adds && !$adj.find('#unit_cost').val() && $opt.data('cost') !== undefined) { $adj.find('#unit_cost').attr('placeholder', window.t('Usual cost') + ' ' + $opt.data('cost')); }
+                if (adds && !$adj.find('#unit_cost').val() && $opt.data('cost') !== undefined) { $adj.find('#unit_cost').attr('placeholder', `Usual cost: ${$opt.data('cost')}`); }
             };
             $adj.on('change', '#type, #item_id', sync);
             sync();

@@ -81,7 +81,7 @@
             <div class="prose"><p>{{ $about[0] }}</p>@if (isset($about[1]))<p>{{ $about[1] }}</p>@endif</div>
             @if (count($stats) > 1)<dl class="stats">@foreach ($stats as $s)<div><dt><span data-count="{{ $s['v'] }}" @if (! empty($s['dec'])) data-decimals="{{ $s['dec'] }}" @endif>{{ ! empty($s['dec']) ? number_format($s['v'], $s['dec']) : number_format($s['v']) }}</span>@if (! empty($s['plus']))+@endif @if (! empty($s['star']))<span class="star">★</span>@endif</dt><dd>{{ $s['l'] }}</dd></div>@endforeach</dl>@endif
             <ul class="ticks">@foreach (collect(config('website.why'))->take(3) as $w)<li><i class="bi bi-check2"></i>{{ $w['title'] }}</li>@endforeach</ul>
-            <div class="actions"><a href="{{ route('site.about') }}" class="btn btn-navy">{{ __('Our story') }} <i class="bi bi-arrow-right"></i></a><a href="#enquiry" class="btn btn-line">{{ __('Book an Appointment') }}</a></div>
+            <div class="actions"><a href="{{ route('site.about') }}" class="btn btn-brand">{{ __('Our story') }} <i class="bi bi-arrow-right"></i></a><a href="#enquiry" class="btn btn-line">{{ __('Book an Appointment') }}</a></div>
         </div>
     </div>
 </section>
@@ -160,7 +160,7 @@
                 <span class="glogo" role="img" aria-label="{{ __('Google') }}"><svg viewBox="0 0 48 48" width="28" height="28" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg><b>{{ __('Google') }}</b></span>
                 @if ($rating)<div class="gbig"><span>{{ number_format((float) $rating['v'], 1) }}</span><span class="stars" aria-hidden="true">★</span></div>
                 <p class="gcount">{{ __(':v1 reviews', ['v1' => $rating['n']]) }}</p>@else<p class="gcount">{{ __('What patients say about us') }}</p>@endif
-                <a href="{{ $reviewUrl }}" target="_blank" rel="noopener" class="btn btn-navy">{{ __('Read all reviews on Google') }}</a>
+                <a href="{{ $reviewUrl }}" target="_blank" rel="noopener" class="btn btn-brand">{{ __('Read all reviews on Google') }}</a>
             </div>
             @if ($site->reviews())
                 @php $revs = collect($site->reviews()); @endphp
@@ -182,7 +182,7 @@
         <div class="gcard">
             <div class="g"><i class="bi bi-google"></i></div>
             <div><h3>{{ __('See what patients say about us on Google') }}</h3><p>{{ __('Read recent reviews, see photos and get directions on Google Maps.') }}</p></div>
-            <a href="{{ $reviewUrl }}" target="_blank" rel="noopener" class="btn btn-navy"><i class="bi bi-star-fill"></i>{{ __('View on Google') }}</a>
+            <a href="{{ $reviewUrl }}" target="_blank" rel="noopener" class="btn btn-brand"><i class="bi bi-star-fill"></i>{{ __('View on Google') }}</a>
         </div>
         @endif
     </div>

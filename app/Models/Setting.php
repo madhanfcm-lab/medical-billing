@@ -22,6 +22,7 @@ class Setting extends Model
         'hospital_name' => 'Harya Dental Care',
         'hospital_logo' => null,
         'login_image' => null,
+        'brand_accent' => '#C9952B',   // the one brand colour of the website, portal and error pages (see App\Services\BrandAccent)
         'hospital_address' => null,
         'hospital_phone' => null,
         'hospital_email' => null,

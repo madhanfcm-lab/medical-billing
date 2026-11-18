@@ -52,73 +52,9 @@
 
         <span class="text-muted small d-none d-md-inline px-2"><i class="bi bi-calendar3 me-1"></i>{{ now()->translatedFormat('D, d-m-Y') }}</span>
 
-        @include('partials.locale-switcher')
         <a href="{{ url('/') }}" target="_blank" class="btn btn-light btn-icon" title="{{ __('View Public Website') }}"><i class="bi bi-globe"></i></a>
 
-        <div class="dropdown">
-            <button class="btn btn-light btn-icon" id="themePickerBtn" data-bs-toggle="dropdown" aria-expanded="false" title="{{ __('Switch display theme') }}" aria-label="{{ __('Theme appearance') }}">
-                <i class="bi bi-sun-fill theme-icon-active fs-6 text-warning"></i>
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end theme-menu-dropdown" style="min-width: 220px">
-                <li><h6 class="dropdown-header d-flex justify-content-between align-items-center"><span>{{ __('Appearance Theme') }}</span><span class="badge bg-secondary text-muted" style="font-size:.65rem">{{ __('Display') }}</span></h6></li>
-                <li>
-                    <button type="button" class="dropdown-item d-flex align-items-center justify-content-between js-theme-pick" data-theme-val="light">
-                        <span class="d-flex align-items-center gap-2">
-                            <span class="theme-swatch swatch-light"></span>
-                            <span>{{ __('Clinical Light') }}</span>
-                        </span>
-                        <i class="bi bi-check2 text-primary theme-check d-none"></i>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="dropdown-item d-flex align-items-center justify-content-between js-theme-pick" data-theme-val="dark">
-                        <span class="d-flex align-items-center gap-2">
-                            <span class="theme-swatch swatch-dark"></span>
-                            <span>{{ __('Obsidian Dark') }}</span>
-                        </span>
-                        <i class="bi bi-check2 text-primary theme-check d-none"></i>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="dropdown-item d-flex align-items-center justify-content-between js-theme-pick" data-theme-val="navy">
-                        <span class="d-flex align-items-center gap-2">
-                            <span class="theme-swatch swatch-navy"></span>
-                            <span>{{ __('Midnight Navy') }}</span>
-                        </span>
-                        <i class="bi bi-check2 text-primary theme-check d-none"></i>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="dropdown-item d-flex align-items-center justify-content-between js-theme-pick" data-theme-val="emerald">
-                        <span class="d-flex align-items-center gap-2">
-                            <span class="theme-swatch swatch-emerald"></span>
-                            <span>{{ __('Clinical Jade') }}</span>
-                        </span>
-                        <i class="bi bi-check2 text-primary theme-check d-none"></i>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="dropdown-item d-flex align-items-center justify-content-between js-theme-pick" data-theme-val="ambient">
-                        <span class="d-flex align-items-center gap-2">
-                            <span class="theme-swatch swatch-ambient"></span>
-                            <span>{{ __('Ambient Studio') }} <span class="badge bg-primary-subtle text-primary ms-1" style="font-size:.65rem">{{ __('Image') }}</span></span>
-                        </span>
-                        <i class="bi bi-check2 text-primary theme-check d-none"></i>
-                    </button>
-                </li>
-                <li><hr class="dropdown-divider my-1"></li>
-                <li>
-                    <button type="button" class="dropdown-item d-flex align-items-center justify-content-between js-theme-pick" data-theme-val="system">
-                        <span class="d-flex align-items-center gap-2">
-                            <i class="bi bi-display text-secondary"></i>
-                            <span>{{ __('Match System') }}</span>
-                        </span>
-                        <i class="bi bi-check2 text-primary theme-check d-none"></i>
-                    </button>
-                </li>
-            </ul>
-        </div>
-
+        @include('partials.theme-toggle', ['id' => 'themePickerBtn'])
         <div class="dropdown">
             <button class="user-btn" data-bs-toggle="dropdown" aria-expanded="false">
                 <span class="avatar">{{ strtoupper(substr($u->name, 0, 1)) }}</span>

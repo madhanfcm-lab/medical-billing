@@ -20,7 +20,7 @@
                 @if ($c['hours'])<div class="kv"><i class="bi bi-clock-fill" aria-hidden="true"></i><table class="hours"><caption class="sr-only">{{ __('Opening hours') }}</caption>@foreach ($c['hours'] as $h)<tr><th scope="row">{{ $h['days'] }}</th><td>{{ $h['time'] }}</td></tr>@endforeach</table></div>@endif
                 @if ($c['facilities'])<div class="facs">@foreach ($c['facilities'] as $f)<span>{{ $f }}</span>@endforeach</div>@endif
                 <div class="loc-actions">
-                    @if ($c['phone'])<a class="btn btn-navy btn-sm" href="tel:+{{ $c['digits'] }}"><i class="bi bi-telephone-fill"></i>{{ __('Call') }}</a>@endif
+                    @if ($c['phone'])<a class="btn btn-brand btn-sm" href="tel:+{{ $c['digits'] }}"><i class="bi bi-telephone-fill"></i>{{ __('Call') }}</a>@endif
                     @if ($c['wa'])<a class="btn btn-line btn-sm" target="_blank" rel="noopener" href="https://wa.me/{{ $c['wa'] }}?text={{ rawurlencode('Hello, I would like to book at '.$c['name'].'.') }}"><i class="bi bi-whatsapp"></i>{{ __('WhatsApp') }}</a>@endif
                     <a class="btn btn-line btn-sm" target="_blank" rel="noopener" href="{{ $c['directions'] }}"><i class="bi bi-sign-turn-right"></i>{{ __('Directions') }}</a>
                     <a class="btn btn-gold btn-sm" href="{{ route('site.book') }}?branch={{ $c['id'] }}">{{ __('Book here') }}</a>

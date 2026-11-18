@@ -121,18 +121,18 @@
     const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), Object.assign({
         timeZone: 'UTC', now: serverNow, nowIndicator: true,
         initialView: saved.view || (narrow() ? 'timeGridDay' : 'timeGridWeek'), initialDate: saved.date || undefined,
-        locale: (window.I18N && I18N.fullcalendar) || 'en',
-        buttonText: { today: window.t('Today'), month: window.t('Month'), week: window.t('Week'), day: window.t('Day'), list: window.t('Agenda') },
+        locale: 'en',
+        buttonText: { today: 'Today', month: 'Month', week: 'Week', day: 'Day', list: 'Agenda' },
         firstDay: 1, height: 'auto', allDaySlot: false, expandRows: true, dayMaxEvents: 4, navLinks: true, weekNumbers: false,
         slotMinTime: '07:00:00', slotMaxTime: '22:00:00', slotDuration: '00:15:00', snapDuration: '00:05:00', slotLabelInterval: '01:00',
         scrollTime: p2(Math.max(7, new Date(serverNow + 'Z').getUTCHours() - 1)) + ':00:00',
         slotLabelFormat: { hour: 'numeric', minute: '2-digit', hour12: true }, eventTimeFormat: { hour: 'numeric', minute: '2-digit', hour12: true },
-        noEventsContent: window.t('No appointments in this period.'),
+        noEventsContent: 'No appointments in this period.',
         selectable: CAN_MANAGE, selectMirror: true, unselectAuto: true,
         editable: CAN_MANAGE, eventDurationEditable: false, eventStartEditable: CAN_MANAGE,
 
         // appointments
-        events: (info, ok, fail) => { busy(1); getJson(URLS.events, Object.assign({ start: info.startStr, end: info.endStr }, filters())).then(ok).catch(() => { fail(); toastr.error(window.t('Could not load appointments.')); }).finally(() => busy(-1)); },
+        events: (info, ok, fail) => { busy(1); getJson(URLS.events, Object.assign({ start: info.startStr, end: info.endStr }, filters())).then(ok).catch(() => { fail(); toastr.error('Could not load appointments.'); }).finally(() => busy(-1)); },
         // working hours, breaks and leave of the chosen doctor
         eventSources: [{
             id: 'shade', events: (info, ok, fail) => {
@@ -140,7 +140,7 @@
                 if (!doctor) { $('#shadingNote').addClass('d-none'); ok([]); return; }
                 getJson(URLS.availability, Object.assign({ start: info.startStr, end: info.endStr }, filters())).then(d => {
                     slotMinutes = DURATIONS.includes(d.slotMinutes) ? d.slotMinutes : 15;
-                    $('#shadingNote').toggleClass('d-none', false).find('span').text(d.restricted ? window.t('Shaded times are outside this doctor’s working hours, in a break or on leave; they can not be booked.') : window.t('This doctor has no working hours set up yet, so any time can be booked.'));
+                    $('#shadingNote').toggleClass('d-none', false).find('span').text(d.restricted ? 'Shaded times are outside this doctor’s working hours, in a break or on leave; they cannot be booked.' : 'This doctor has no working hours set up yet, so any time can be booked.');
                     ok(d.events);
                 }).catch(() => fail());
             }
@@ -177,15 +177,15 @@
             }).then(async r => ({ status: r.status, data: await r.json().catch(() => ({})) }));
             const done = ({ status, data }, retry) => {
                 if (status === 200 && data.success) { toastr.success(data.message); calendar.refetchEvents(); return; }
-                const msg = (data.errors && Object.values(data.errors)[0] && Object.values(data.errors)[0][0]) || data.message || window.t('Could not move the appointment.');
+                const msg = (data.errors && Object.values(data.errors)[0] && Object.values(data.errors)[0][0]) || data.message || 'Could not move the appointment.';
                 if (!retry && /already has/i.test(msg)) {
-                    confirmAction({ title: window.t('The doctor is busy then'), text: msg.replace(/\s*Pick another time.*$/, '') + ' ' + window.t('Move it anyway?'), confirmText: window.t('Yes, move it') })
+                    confirmAction({ title: 'The doctor is busy then', text: msg.replace(/\s*Pick another time.*$/, '').trim() + ' Move it anyway?', confirmText: 'Yes, move it' })
                         .then(ok => { if (!ok) { info.revert(); return; } send({ allow_overlap: 1 }).then(r => done(r, true)); });
                     return;
                 }
                 info.revert(); toastr.error(msg);
             };
-            send().then(r => done(r)).catch(() => { info.revert(); toastr.error(window.t('Could not reach the server. Nothing was changed.')); });
+            send().then(r => done(r)).catch(() => { info.revert(); toastr.error('Could not reach the server. Nothing was changed.'); });
         },
 
         datesSet: () => save(),

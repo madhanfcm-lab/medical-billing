@@ -1,4 +1,4 @@
-{{-- The theme for pages that do not use the main layout (patient portal, error pages): fonts, tokens and the no-flash light/dark script. --}}
-@php $__ts = app(\App\Services\ThemeService::class); $__t = $__ts->safeSettings(); @endphp
-<script>(function(){try{var d=document.documentElement,pref=localStorage.getItem('site-theme')||d.getAttribute('data-mode')||'system',dark=pref==='dark'||(pref==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);d.setAttribute('data-theme',dark?'dark':'light')}catch(e){}})()</script>
-<link href="{{ $__ts->fontsUrl($__t) }}" rel="stylesheet">
+{{-- Look of the public website, patient portal, sign-in and error pages: fonts, the no-flash Light/Dark script and the switcher script. The colours are static tokens in public/css/site.css. --}}
+@include('partials.theme-boot')
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="{{ asset('js/theme.js') }}?v={{ @filemtime(public_path('js/theme.js')) }}" defer></script>
