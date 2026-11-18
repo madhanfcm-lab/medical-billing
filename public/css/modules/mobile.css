@@ -1,0 +1,109 @@
+/* Phase 10A: mobile and tablet polish. Loaded after app.css; every rule is inside a width query so desktop is untouched.
+   Targets: no page-level sideways scroll, >= 44px tap targets, readable tables/forms/modals at 360-414px and 768px. */
+
+/* ---- Phones and tablets (below the desktop sidebar breakpoint) ---- */
+@media (max-width: 991.98px) {
+    /* Top bar: wraps to two rows when it cannot fit, so nothing is pushed off-screen. */
+    .topbar { height: auto; min-height: var(--topbar-h); flex-wrap: wrap; padding-top: .45rem; padding-bottom: .45rem; row-gap: .45rem; }
+    .topbar .ms-auto { gap: .35rem !important; }
+    .topbar > .ms-auto .text-muted.small.d-md-inline { display: none !important; }       /* date: the page already shows it */
+    .topbar .user-btn .d-md-block { display: none !important; }                           /* user name beside the avatar */
+    .topbar .i18n-switcher .d-md-inline { display: none !important; }                     /* language name: icon only */
+    .topbar .branch-btn { max-width: 11rem; }
+    .topbar .branch-btn .fw-semibold { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 7rem; }
+
+    /* Touch targets */
+    .btn, .btn-sm, .btn-icon, .user-btn, .page-link, .fc .fc-button, .nav-tabs .nav-link, .nav-pills .nav-link,
+    .dropdown-item, .branch-btn, .select2-container--bootstrap-5 .select2-selection, .select2-container .select2-selection--single {
+        min-height: 44px;
+    }
+    .btn, .btn-icon, .user-btn, .page-link, .fc .fc-button, .btn-close { min-width: 44px; }
+    .btn-close { min-height: 44px; background-position: center; }
+    summary { padding: .8rem 0; cursor: pointer; }
+    .select2-container .select2-selection--single, .select2-container--bootstrap-5 .select2-selection--single { height: auto !important; min-height: 44px; }
+    .schedule-table input.form-control, .schedule-table input.form-control-sm { min-width: 6.5rem; }
+    .btn-icon { width: 44px; height: 44px; }
+    .btn, .btn-sm { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; }
+    .btn-group > .btn, .btn-group-sm > .btn { min-width: 44px; }
+    .page-link { display: flex; align-items: center; justify-content: center; }
+    .dropdown-item { padding-top: .7rem; padding-bottom: .7rem; white-space: normal; }
+    .dropdown-menu { max-width: calc(100vw - 1rem); }
+    .form-control, .form-control-sm, .form-select, .form-select-sm, .bill-items .form-control, .bill-items .form-select { min-height: 44px; }
+    textarea.form-control, textarea.form-control-sm { min-height: 0; }
+    .select2-container .select2-selection--single { display: flex; align-items: center; }
+    .select2-container .select2-selection--single .select2-selection__arrow { height: 100%; }
+    .nav-item-link, .sidebar-pin { min-height: 44px; }
+    .form-check-input { width: 1.35rem; height: 1.35rem; margin-top: .1rem; }
+    .form-check { min-height: 1.75rem; }
+    .form-check-label { padding-top: .2rem; }
+
+    /* Wide things scroll inside their card, never the page */
+    .card, .card-body { min-width: 0; }
+    .table-responsive, .dataTables_wrapper div.row > div.col-sm-12 { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .dataTables_wrapper .dataTables_filter, .dataTables_wrapper .dataTables_length { text-align: left; }
+    .dataTables_wrapper .dataTables_filter label, .dataTables_wrapper .dataTables_length label { display: flex; align-items: center; gap: .5rem; width: 100%; margin: 0; }
+    .dataTables_wrapper .dataTables_filter input { flex: 1 1 auto; width: 100% !important; margin-left: 0 !important; min-height: 44px; }
+    .dataTables_wrapper .dataTables_length select { min-height: 44px; }
+    .dataTables_wrapper .dataTables_info, .dataTables_wrapper .dataTables_paginate { text-align: center; float: none; }
+    .dataTables_wrapper .pagination, .pagination { flex-wrap: wrap; justify-content: center; gap: 2px; }
+    pre, code { overflow-wrap: anywhere; }
+    img, svg, canvas, video { max-width: 100%; }
+    .page-title, .page-sub, .card-header, .card-title, .modal-title { overflow-wrap: anywhere; }
+    .page-header > div { min-width: 0; }
+    .nav-tabs, .nav-pills.flex-nowrap-scroll { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .nav-tabs .nav-link { white-space: nowrap; }
+    .btn-toolbar { gap: .5rem; }
+    .input-group { flex-wrap: wrap; }
+    .input-group > .form-control, .input-group > .form-select { min-width: 0; flex: 1 1 8rem; }
+    .stat-card .card-body > div:not(.stat-icon) { min-width: 0; }
+    .stat-value, .stat-label { overflow-wrap: break-word; }
+    .quick-tile > span:last-child { min-width: 0; }
+    .quick-tile .qt, .quick-tile .qs { overflow-wrap: break-word; }
+    .payroll-steps li { min-width: 0; overflow-wrap: anywhere; padding-left: 2px; padding-right: 2px; font-size: .72rem; }
+    .toast-top-center { width: 100%; }
+    #toast-container > div { width: calc(100vw - 1.5rem); max-width: 100%; }
+}
+
+/* ---- Phones ---- */
+@media (max-width: 575.98px) {
+    /* The search box takes its own row under the buttons. */
+    .topbar-search { order: 10; flex: 1 0 100%; max-width: none; }
+    .topbar .ms-auto { margin-left: auto; }
+    .stat-card .card-body { padding: .85rem .8rem; gap: .6rem !important; }
+    .quick-tile { padding: .85rem .7rem; gap: .55rem; }
+    .quick-tile .qi { width: 36px; height: 36px; font-size: 1.1rem; }
+    .quick-tile .qt { font-size: .9rem; }
+    .stat-icon { width: 36px; height: 36px; font-size: 1.05rem; }
+    .stat-card .card-body.d-flex { flex-direction: column; align-items: flex-start !important; }   /* icon above the figure: the money value gets the full tile width */
+
+    /* 16px fields stop iOS from zooming the page when a field is focused */
+    .form-control, .form-control-sm, .form-select, .form-select-sm, .select2-container .select2-selection, .select2-search__field { font-size: 16px; }
+
+    /* Dialogs: nearly full width, scroll inside */
+    .modal-dialog:not(.modal-fullscreen) { margin: .5rem; max-width: none; }
+    .modal-dialog .modal-content { max-height: calc(100vh - 1rem); max-height: calc(100dvh - 1rem); }
+    .modal-dialog:not(.modal-dialog-scrollable) .modal-content { display: flex; flex-direction: column; }
+    .modal-dialog:not(.modal-dialog-scrollable) .modal-content > form { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+    .modal-body { overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; }
+    .modal-footer { flex-wrap: wrap; gap: .5rem; }
+    .modal-footer > .btn { flex: 1 1 auto; margin: 0; }
+
+    /* Forms and action rows stack */
+    .page-actions .btn, .page-actions .dropdown, .page-actions form { flex: 1 1 auto; }
+    .page-actions .dropdown > .btn, .page-actions form > .btn { width: 100%; }
+    .card-header.d-flex { flex-wrap: wrap; gap: .5rem; }
+    .swal2-popup { width: calc(100vw - 1.5rem) !important; max-width: 32rem; }
+    .swal2-actions { flex-wrap: wrap; gap: .5rem; }
+    .swal2-styled { min-height: 44px; }
+    .fc .fc-toolbar { flex-wrap: wrap; gap: .5rem; justify-content: center; }
+    .fc .fc-toolbar-chunk { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem; }
+}
+
+/* ---- Tablet ---- */
+@media (min-width: 576px) and (max-width: 991.98px) {
+    .topbar-search { max-width: none; }
+}
+
+/* ---- Page scroll lock while the menu drawer is open ---- */
+html.mobile-menu-open, html.mobile-menu-open body { overflow: hidden; }
