@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\Specialty;
+use App\Services\PlaceholderDetector;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -40,6 +42,28 @@ class Organization extends Model
     public function isOnTrial(): bool
     {
         return $this->trial_ends_at !== null && $this->trial_ends_at->gte(today());
+    }
+
+    public function specialties(): HasMany
+    {
+        return $this->hasMany(OrganizationSpecialty::class);
+    }
+
+    /** unconfigured | pending_review | confirmed (a clinic created without a specialty is "unconfigured"). */
+    public function specialtyState(): string
+    {
+        return $this->specialty_state ?: 'unconfigured';
+    }
+
+    public function primarySpecialty(): ?Specialty
+    {
+        return $this->primary_specialty ? Specialty::tryFrom($this->primary_specialty) : null;
+    }
+
+    /** The untouched "My Clinic" created by migrations: stored flag AND a fresh look at its data (see PlaceholderDetector). */
+    public function isPlaceholder(): bool
+    {
+        return app(PlaceholderDetector::class)->isPlaceholder($this);
     }
 
     public function payments(): HasMany

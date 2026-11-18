@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Platform;
 
+use App\Enums\Specialty;
 use App\Models\Organization;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -23,6 +24,7 @@ class StoreOrganizationRequest extends FormRequest
             'phone' => ['nullable', 'regex:/^[6-9]\d{9}$/'],
             'password' => ['nullable', Password::min(8)],
             'subdomain' => ['nullable', 'regex:/^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$/', 'not_in:'.implode(',', Organization::RESERVED_SUBDOMAINS), Rule::unique('organizations', 'subdomain')],
+            'specialty' => ['nullable', Rule::enum(Specialty::class)],
             'max_branches' => ['required', 'integer', 'min:1', 'max:1000'],
             'trial_days' => ['nullable', 'integer', 'min:0', 'max:365'],
         ];

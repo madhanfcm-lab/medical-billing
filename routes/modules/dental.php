@@ -3,11 +3,13 @@
 use App\Http\Controllers\DentalAttachmentController;
 use App\Http\Controllers\DentalChartController;
 use App\Http\Controllers\DentalPlanController;
+use App\Http\Middleware\EnsureSpecialty;
 use Illuminate\Support\Facades\Route;
 
 // Dental treatment management (Phase 2). Everything hangs off a patient; the policy (DentalPlanPolicy) adds the
 // record-level rule on top of these permissions: a doctor only reaches patients they have treated.
-Route::middleware(['auth', 'active', 'verified.if.required', 'branch', 'subscription'])->group(function () {
+// EnsureSpecialty hides the whole module (404) from clinics that do not have Dental (PLAN 5.1: unreviewed clinics keep it).
+Route::middleware(['auth', 'active', 'verified.if.required', 'branch', 'subscription', EnsureSpecialty::class.':dental'])->group(function () {
     Route::get('/dental/plans', [DentalPlanController::class, 'index'])->name('dental.plans.index')->middleware('permission:dental.view');
 
     Route::prefix('patients/{patient}/dental')->name('dental.')->group(function () {

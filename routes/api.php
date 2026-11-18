@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\PatientController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\VisitController;
+use App\Http\Middleware\EnsureSpecialty;
 use App\Http\Middleware\ResolveTenantHost;
 use Illuminate\Support\Facades\Route;
 
@@ -59,7 +60,7 @@ Route::prefix('v1')->name('api.v1.')->middleware(['api.json', 'throttle:api', Re
                 Route::get('payments/{id}', [PaymentController::class, 'show'])->whereNumber('id')->name('payments.show');
             });
 
-            Route::middleware(['permission:dental.view', 'api.ability:treatments:read'])->group(function () {
+            Route::middleware(['permission:dental.view', 'api.ability:treatments:read', EnsureSpecialty::class.':dental'])->group(function () {
                 Route::get('treatment-plans', [DentalPlanController::class, 'index'])->name('treatment-plans.index');
                 Route::get('treatment-plans/{id}', [DentalPlanController::class, 'show'])->whereNumber('id')->name('treatment-plans.show');
             });

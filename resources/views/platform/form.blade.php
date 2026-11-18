@@ -32,6 +32,21 @@
     <span class="ms-auto fw-semibold">{{ money($organization->monthlyAmount()) }} <span class="text-muted fw-normal">{{ __('a month · :v1 × :v2', ['v1' => $organization->max_branches, 'v2' => money($organization->pricePerBranch())]) }}</span></span>
 </div>
 
+@if ($isPlaceholder)
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2" role="alert">
+        <span><span class="badge bg-warning text-dark me-1">{{ __('Setup pending') }}</span>{{ __('This is the empty starter clinic. It is not counted as a customer until it is set up.') }}</span>
+        <a href="{{ route('platform.organizations.setup', $organization) }}" class="btn btn-warning btn-sm">{{ __('Set up this clinic') }}</a>
+    </div>
+@endif
+<div class="card mb-3" style="max-width:760px"><div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+        <div class="fw-semibold">{{ __('Specialties') }}
+            @if ($specialtyState === 'pending_review')<span class="badge bg-warning text-dark ms-1">{{ __('Needs review') }}</span>@elseif ($specialtyState === 'unconfirmed' || $specialtyState === 'unconfigured')<span class="badge bg-secondary ms-1">{{ __('Not chosen yet') }}</span>@endif</div>
+        <div class="text-muted small">{{ $enabledSpecialties->isEmpty() ? __('None chosen yet: everything already available stays available.') : $enabledSpecialties->map->label()->implode(', ') }}</div>
+    </div>
+    <a href="{{ route('platform.organizations.specialties.edit', $organization) }}" class="btn btn-outline-secondary btn-sm">{{ __('Manage specialties') }}</a>
+</div></div>
+
 <div class="row g-3">
 <div class="col-xl-7">
 <form method="POST" action="{{ route('platform.organizations.update', $organization) }}" class="card" novalidate data-loading-form>
