@@ -67,8 +67,11 @@ class ModuleScaffoldTest extends TestCase
     public function test_a_module_can_register_routes_in_its_own_file(): void
     {
         $this->make(base_path('routes/modules/zz_test.php'), "<?php\nuse Illuminate\\Support\\Facades\\Route;\nRoute::middleware(['auth', 'active', 'branch'])->get('/zz-module-ping', fn () => 'pong')->name('zz.ping');");
-        $this->refreshApplication();   // routes are read when the application boots; the in-memory database starts empty again
-        $this->artisan('migrate');
+        // Routes are read when the application boots. Do NOT reboot the app here: on MySQL a rebooted app is outside the test's
+        // transaction and every row it writes would stay in the database. Load the module's route file onto the live router instead.
+        app('router')->middleware('web')->group(base_path('routes/modules/zz_test.php'));   // like routes/web.php does for every module file
+        app('router')->getRoutes()->refreshNameLookups();
+        app('router')->getRoutes()->refreshActionLookups();
         $this->seed(RolesAndPermissionsSeeder::class);
 
         $this->get('/zz-module-ping')->assertRedirect('/login');   // really registered, and behind login
@@ -101,8 +104,8 @@ class ModuleScaffoldTest extends TestCase
         $this->make(config_path('report_modules/zz_test.php'), '<?php return [\\App\\Reports\\ZzTestReport::class];');
         $this->make(app_path('Services/ZzTimelineSource.php'), "<?php namespace App\\Services; use App\\Models\\Patient; use Illuminate\\Support\\Collection; final class ZzTimelineSource implements \\App\\Contracts\\PatientTimelineSource { public function events(Patient \$patient, int \$limit): Collection { return collect([PatientTimeline::makeEvent('zz', now(), now(), 'Zz timeline event', null, null, 'info', 'bi-star', null)]); } }");
         $this->make(config_path('timeline_modules/zz_test.php'), '<?php return [\\App\\Services\\ZzTimelineSource::class];');
-        $this->refreshApplication();
-        $this->artisan('migrate');
+        // no application reboot here: the registry and the timeline read their config folders on every call, and on MySQL a rebooted
+        // application is outside the test's transaction (every row it writes would stay in the database)
         $this->seed(RolesAndPermissionsSeeder::class);
 
         $this->assertArrayHasKey('zz-test', ReportRegistry::all());

@@ -196,12 +196,20 @@ class InventoryStockService
     /** The (branch, item) balance row, created on first use and locked FOR UPDATE until the transaction ends. */
     public function lockStock(int $itemId, Branch $branch): InventoryStock
     {
-        DB::table('inventory_stocks')->insertOrIgnore([
-            'organization_id' => $branch->organization_id, 'branch_id' => $branch->id, 'item_id' => $itemId,
-            'quantity' => '0.000', 'value' => '0.00', 'created_at' => now(), 'updated_at' => now(),
-        ]);
+        // Lock first, create only when missing: creating before locking makes MySQL take a shared lock on an existing row, and two
+        // operations on the same stock then deadlock trying to upgrade it (found by the parallel MySQL check).
+        $find = fn () => InventoryStock::withoutGlobalScopes()->where('branch_id', $branch->id)->where('item_id', $itemId)->lockForUpdate()->first();
 
-        return InventoryStock::withoutGlobalScopes()->where('branch_id', $branch->id)->where('item_id', $itemId)->lockForUpdate()->firstOrFail();
+        $stock = $find();
+        if ($stock === null) {
+            DB::table('inventory_stocks')->insertOrIgnore([
+                'organization_id' => $branch->organization_id, 'branch_id' => $branch->id, 'item_id' => $itemId,
+                'quantity' => '0.000', 'value' => '0.00', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $stock = $find();
+        }
+
+        return $stock ?? throw new \RuntimeException('Could not lock the stock row.');
     }
 
     /** The branch an operation works in: the one given, else the one the person is working in. It must be an active branch of this organization. */

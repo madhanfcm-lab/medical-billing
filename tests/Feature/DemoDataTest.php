@@ -302,13 +302,18 @@ class DemoDataTest extends TestCase
     private function adminPages(): array
     {
         $plan = EmiPlan::firstOrFail();
+        // real ids, not 1: MySQL does not rewind AUTO_INCREMENT after a rolled-back test, SQLite does
+        [$p, $v, $i, $pay, $e, $sal] = [
+            Patient::orderBy('id')->value('id'), Visit::orderBy('id')->value('id'), Invoice::orderBy('id')->value('id'),
+            Payment::orderBy('id')->value('id'), Employee::orderBy('id')->value('id'), SalaryPayment::orderBy('id')->value('id'),
+        ];
 
         return [
-            '/dashboard', '/profile', '/patients', '/patients/create', '/patients/1', '/patients/1/edit', '/visits', '/visits/create', '/visits/1', '/visits/1/edit',
+            '/dashboard', '/profile', '/patients', '/patients/create', "/patients/$p", "/patients/$p/edit", '/visits', '/visits/create', "/visits/$v", "/visits/$v/edit",
             '/follow-ups', '/follow-ups?tab=missed', '/follow-ups/create', '/follow-ups/'.FollowUp::first()->id,
-            '/invoices', '/invoices/create', '/invoices/1', '/invoices/1/print', '/payments', '/payments/1/receipt',
+            '/invoices', '/invoices/create', "/invoices/$i", "/invoices/$i/print", '/payments', "/payments/$pay/receipt",
             '/emi-plans', '/emi-plans/create', '/emi-plans/'.$plan->id, '/emi-dues',
-            '/attendance', '/attendance/monthly', '/employees', '/employees/create', '/employees/1', '/employees/1/edit', '/salary-payments', '/salary-payments/create', '/salary-payments/1/edit',
+            '/attendance', '/attendance/monthly', '/employees', '/employees/create', "/employees/$e", "/employees/$e/edit", '/salary-payments', '/salary-payments/create', "/salary-payments/$sal/edit",
             '/reports', ...array_map(fn ($k) => "/reports/$k", array_keys(ReportRegistry::all())), '/audit-log',
             '/departments', '/departments/create', '/doctors', '/doctors/create', '/services', '/services/create', '/settings', '/users', '/users/create',
         ];
@@ -361,7 +366,7 @@ class DemoDataTest extends TestCase
 
         // receptionist: front desk, billing, EMI, follow-ups, attendance: but no admin areas
         $this->actingAs($rita);
-        foreach (['/dashboard', '/patients', '/patients/create', '/visits', '/invoices', '/invoices/create', '/invoices/1', '/payments', '/emi-plans', '/emi-plans/create', '/emi-dues', '/follow-ups', '/attendance', '/attendance/monthly'] as $url) {
+        foreach (['/dashboard', '/patients', '/patients/create', '/visits', '/invoices', '/invoices/create', '/invoices/'.Invoice::orderBy('id')->value('id'), '/payments', '/emi-plans', '/emi-plans/create', '/emi-dues', '/follow-ups', '/attendance', '/attendance/monthly'] as $url) {
             $this->get($url)->assertOk();
         }
         foreach (['/settings', '/users', '/doctors', '/services', '/departments', '/employees', '/salary-payments', '/reports', '/reports/invoices', '/audit-log'] as $url) {

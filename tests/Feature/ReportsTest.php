@@ -137,7 +137,9 @@ class ReportsTest extends TestCase
         $this->assertSame('4000.00', from_paise(to_paise($modes['UPI']['total'])));
 
         $staff = collect($this->section($r, 'By staff (collected by)')->rows)->keyBy('staff');
-        $this->assertSame(['Rita' => '7000.00', 'Raj' => '1000.00', 'Admin User' => '1000.00'], $staff->map(fn ($s) => from_paise(to_paise($s['total'])))->all());
+        $totals = $staff->map(fn ($s) => from_paise(to_paise($s['total'])))->all();
+        $this->assertSame('Rita', array_key_first($totals));   // the biggest collector is listed first
+        $this->assertEquals(['Rita' => '7000.00', 'Raj' => '1000.00', 'Admin User' => '1000.00'], $totals);   // equal totals may come in any order
         $this->assertSame(3, $staff['Rita']['n']);
     }
 

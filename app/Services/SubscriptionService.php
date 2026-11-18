@@ -76,8 +76,13 @@ class SubscriptionService
     public function nextInvoiceNumber(): string
     {
         $year = now()->year;
-        DB::table('platform_sequences')->insertOrIgnore(['type' => 'subscription', 'year' => $year, 'last_number' => 0]);
-        $row = DB::table('platform_sequences')->where('type', 'subscription')->where('year', $year)->lockForUpdate()->first();
+        // lock first, create only if missing (see NumberGenerator: creating before locking deadlocks on MySQL)
+        $find = fn () => DB::table('platform_sequences')->where('type', 'subscription')->where('year', $year)->lockForUpdate()->first();
+        $row = $find();
+        if ($row === null) {
+            DB::table('platform_sequences')->insertOrIgnore(['type' => 'subscription', 'year' => $year, 'last_number' => 0]);
+            $row = $find();
+        }
         DB::table('platform_sequences')->where('type', 'subscription')->where('year', $year)->update(['last_number' => $row->last_number + 1]);
 
         return sprintf('SUB-%d-%05d', $year, $row->last_number + 1);

@@ -21,11 +21,17 @@ class NumberGenerator
         $org = app(CurrentBranch::class)->organizationWriteId();   // every customer counts from 1 on its own
 
         return DB::transaction(function () use ($type, $prefix, $year, $org) {
-            DB::table('number_sequences')->insertOrIgnore(['organization_id' => $org, 'type' => $type, 'year' => $year, 'last_number' => 0]);
-
-            $row = DB::table('number_sequences')
+            // Lock the counter row FIRST and only create it when it is missing. Creating it before locking makes MySQL (InnoDB) take a
+            // shared lock on the existing row, and two requests that each hold one then deadlock trying to upgrade to an exclusive lock.
+            $find = fn () => DB::table('number_sequences')
                 ->where('organization_id', $org)->where('type', $type)->where('year', $year)
                 ->lockForUpdate()->first();
+
+            $row = $find();
+            if ($row === null) {
+                DB::table('number_sequences')->insertOrIgnore(['organization_id' => $org, 'type' => $type, 'year' => $year, 'last_number' => 0]);
+                $row = $find();
+            }
 
             $next = $row->last_number + 1;
             DB::table('number_sequences')->where('id', $row->id)->update(['last_number' => $next]);

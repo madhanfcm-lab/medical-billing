@@ -43,11 +43,11 @@ class DailyCollectionReport extends AbstractReport
         $count = $base()->count();
 
         // by mode
-        $byMode = $base()->selectRaw('mode, COUNT(*) as n, SUM(amount) as total')->groupBy('mode')->orderByDesc('total')->get()
+        $byMode = $base()->selectRaw('mode, COUNT(*) as n, SUM(amount) as total')->groupBy('mode')->orderByDesc('total')->orderBy('mode')->get()
             ->map(fn ($r) => ['mode' => PaymentMode::from($r->mode instanceof PaymentMode ? $r->mode->value : $r->mode)->label(), 'n' => $r->n, 'total' => $r->total])->all();
 
         // by staff
-        $staffRows = $base()->selectRaw('created_by, COUNT(*) as n, SUM(amount) as total')->groupBy('created_by')->orderByDesc('total')->get();
+        $staffRows = $base()->selectRaw('created_by, COUNT(*) as n, SUM(amount) as total')->groupBy('created_by')->orderByDesc('total')->orderBy('created_by')->get();
         $names = User::withTrashed()->whereIn('id', $staffRows->pluck('created_by')->filter())->pluck('name', 'id');
         $byStaff = $staffRows->map(fn ($r) => ['staff' => $names[$r->created_by] ?? 'System', 'n' => $r->n, 'total' => $r->total])->all();
 

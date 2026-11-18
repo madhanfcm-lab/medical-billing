@@ -31,6 +31,7 @@ class AppointmentService
      */
     public function book(array $data, bool $allowOverlap = false, ?array $newPatient = null): Appointment
     {
+        $data = $this->withSecondsOnTime($data);
         $appointment = DB::transaction(function () use ($data, $allowOverlap, $newPatient) {
             $this->lockDoctor((int) $data['doctor_id']);
             $this->guardAvailability($data, app(CurrentBranch::class)->writeId());
@@ -168,6 +169,8 @@ class AppointmentService
      */
     private function apply(Appointment $appointment, array $data, bool $allowOverlap, bool $requireOpen = false): array
     {
+        $data = $this->withSecondsOnTime($data);
+
         return DB::transaction(function () use ($appointment, $data, $allowOverlap, $requireOpen) {
             $this->lockDoctor((int) $data['doctor_id']);
 
@@ -192,6 +195,22 @@ class AppointmentService
 
             return [$appointment, $moved];
         });
+    }
+
+    /**
+     * Forms send "10:30" but MySQL hands a TIME column back as "10:30:00". Without one format the two never compare equal, so every edit
+     * of an appointment looked like a move (and un-confirmed it). Times are always kept as "HH:MM:SS".
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function withSecondsOnTime(array $data): array
+    {
+        if (isset($data['appointment_time']) && is_string($data['appointment_time']) && preg_match('/^\d{2}:\d{2}$/', $data['appointment_time'])) {
+            $data['appointment_time'] .= ':00';
+        }
+
+        return $data;
     }
 
     private function transition(Appointment $appointment, AppointmentAction $action, callable $apply): Appointment
