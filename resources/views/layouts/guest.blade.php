@@ -33,7 +33,6 @@
             <a href="{{ url('/') }}" class="btn btn-sm btn-outline-secondary" title="{{ __('Return to Harya Dental Public Website') }}">
                 <i class="bi bi-arrow-left me-1"></i>{{ __('Website') }}
             </a>
-            @include('partials.locale-switcher', ['btnClass' => 'btn-sm btn-light'])
             <div class="dropdown">
                 <button class="btn btn-sm btn-light btn-icon" id="guestThemePickerBtn" data-bs-toggle="dropdown" aria-expanded="false" title="{{ __('Switch appearance theme') }}" aria-label="{{ __('Theme appearance') }}">
                     <i class="bi bi-sun-fill theme-icon-active fs-6 text-warning"></i>

@@ -5,7 +5,7 @@
     var $ = window.jQuery;
 
     var rxFields = [
-        ['drug', window.t('Medicine'), 150], ['dosage', window.t('Dose'), 100], ['frequency', window.t('Frequency'), 100], ['duration', window.t('Duration'), 100], ['instructions', 'Instructions', 255]
+        ['drug', 'Medicine', 150], ['dosage', 'Dose', 100], ['frequency', 'Frequency', 100], ['duration', 'Duration', 100], ['instructions', 'Instructions', 255]
     ];
 
     function addRxRow($box, values) {

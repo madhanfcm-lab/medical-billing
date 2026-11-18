@@ -52,7 +52,6 @@
     <link href="{{ $themeService->fontsUrl($theme) }}" rel="stylesheet" id="theme-font">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css" rel="stylesheet">
-    @include('partials.i18n-head')
     <link href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}" rel="stylesheet">
     <style id="theme-vars">{!! $themeService->css($theme) !!}</style>
     <script>document.documentElement.className = 'js';</script>
@@ -117,7 +116,6 @@
                 @endforeach
             </nav>
             <div class="header-cta">
-                @include('partials.locale-switcher-site')
                 @if ($theme['show_toggle'])
                     <div class="theme-switch" data-theme-switch>
                         <button type="button" class="theme-btn glass glass-dark" data-zone="modals" aria-haspopup="menu" aria-expanded="false" aria-label="{{ __('Colour theme: light, dark or system') }}" data-theme-btn><i class="bi bi-sun-fill ic-sun" aria-hidden="true"></i><i class="bi bi-moon-stars-fill ic-moon" aria-hidden="true"></i></button>

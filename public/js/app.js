@@ -7,7 +7,7 @@ $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('cont
 toastr.options = { closeButton: true, progressBar: true, positionClass: 'toast-top-center', timeOut: 4000 };
 
 /** SweetAlert2 confirmation. Resolves true when the user confirms. */
-window.confirmAction = function ({ title = window.t('Are you sure?'), text = '', confirmText = window.t('Yes'), icon = 'warning' } = {}) {
+window.confirmAction = function ({ title = 'Are you sure?', text = '', confirmText = 'Yes', icon = 'warning' } = {}) {
     return Swal.fire({ title, text, icon, showCancelButton: true, confirmButtonText: confirmText,
         confirmButtonColor: '#0f8b8d', cancelButtonColor: '#6c757d', reverseButtons: true, focusCancel: true })
         .then(r => r.isConfirmed);
@@ -51,7 +51,7 @@ $(document).on('blur', 'form[data-loading-form] .form-control, form[data-loading
 /** Any <button class="js-action" data-url data-method data-title data-text>: confirm, then submit via the hidden form. */
 $(document).on('click', '.js-action', function () {
     const $b = $(this);
-    confirmAction({ title: $b.data('title'), text: $b.data('text'), confirmText: $b.data('confirm') || window.t('Yes, continue') }).then(ok => {
+    confirmAction({ title: $b.data('title'), text: $b.data('text'), confirmText: $b.data('confirm') || 'Yes, continue' }).then(ok => {
         if (!ok) return;
         $('#actionForm').attr('action', $b.data('url')).find('[name=_method]').val($b.data('method') || 'POST').end().trigger('submit');
     });
@@ -76,9 +76,9 @@ window.patientNoResults = function (registerUrl) {
     return function (params) {
         // Select2 does not hand the typed text to this callback, so read it from the open search box
         const term = ($('.select2-container--open .select2-search__field').val() || '').trim();
-        if (!registerUrl) return window.t('No patient found');
-        return $(`<div class="pt-empty"><div class="text-muted mb-1">${window.t('No patient found for')} “${esc(term)}”.</div>
-            <a href="${registerUrl}?q=${encodeURIComponent(term)}"><i class="bi bi-person-plus me-1"></i>${window.t('Register')} “${esc(term)}” ${window.t('as a new patient')}</a></div>`);
+        if (!registerUrl) return 'No patient found';
+        return $(`<div class="pt-empty"><div class="text-muted mb-1">No patient found for “${esc(term)}”.</div>
+            <a href="${registerUrl}?q=${encodeURIComponent(term)}"><i class="bi bi-person-plus me-1"></i>Register “${esc(term)}” as a new patient</a></div>`);
     };
 };
 
@@ -87,9 +87,9 @@ window.initPatientSelect = function (root) {
     $(root || document).find('.js-patient-select').each(function () {
         const $s = $(this);
         $s.select2({
-            theme: 'bootstrap-5', width: '100%', placeholder: $s.data('placeholder') || window.t('Click to see patients, or type a name, phone or ID…'), dropdownParent: $s.closest('.modal').length ? $s.closest('.modal') : $(document.body),
+            theme: 'bootstrap-5', width: '100%', placeholder: $s.data('placeholder') || 'Click to see patients, or type a name, phone or ID…', dropdownParent: $s.closest('.modal').length ? $s.closest('.modal') : $(document.body),
             minimumInputLength: 0, allowClear: true, templateResult: window.patientResult,
-            language: { noResults: window.patientNoResults($s.data('register-url')), searching: () => window.t('Looking…'), loadingMore: () => window.t('Loading more patients…') },
+            language: { noResults: window.patientNoResults($s.data('register-url')), searching: () => 'Looking…', loadingMore: () => 'Loading more patients…' },
             ajax: { url: $s.data('url'), dataType: 'json', delay: 200, data: p => ({ q: p.term || '', page: p.page || 1 }), processResults: d => ({ results: d.results, pagination: d.pagination }) },
         });
     });
@@ -117,15 +117,15 @@ initPatientSelect();
     };
     const load = (reset) => {
         const my = ++token; if (reset) { page = 1; $res.empty(); $more.addClass('d-none'); }
-        $status.text(window.t('Looking…'));
+        $status.text('Looking…');
         $.getJSON(cfg.url, { q: term, page }).done(d => {
             if (my !== token) return;
             $res.append(d.results.map(row).join(''));
             const none = !$res.children().length;
-            $status.html(none ? (term ? `${window.t('No patient found for')} “${esc(term)}”.` : window.t('No patients yet.')) : '');
+            $status.html(none ? (term ? `No patient found for “${esc(term)}”.` : 'No patients yet.') : '');
             $more.toggleClass('d-none', !(d.pagination && d.pagination.more));
-            $('#gsRegister').html(cfg.register && term ? `<a href="${cfg.register}?q=${encodeURIComponent(term)}" data-modal-form><i class="bi bi-person-plus me-1"></i>${window.t('Register')} “${esc(term)}” ${window.t('as a new patient')}</a>` : (cfg.register ? `<a href="${cfg.register}" data-modal-form><i class="bi bi-person-plus me-1"></i>Register a new patient</a>` : ''));
-        }).fail(() => { if (my === token) $status.text(window.t('Could not search. Please try again.')); });
+            $('#gsRegister').html(cfg.register && term ? `<a href="${cfg.register}?q=${encodeURIComponent(term)}" data-modal-form><i class="bi bi-person-plus me-1"></i>Register “${esc(term)}” as a new patient</a>` : (cfg.register ? `<a href="${cfg.register}" data-modal-form><i class="bi bi-person-plus me-1"></i>Register a new patient</a>` : ''));
+        }).fail(() => { if (my === token) $status.text('Could not search. Please try again.'); });
     };
     const open = (seed) => {
         if (typeof seed === 'string') $in.val(seed);
@@ -211,7 +211,7 @@ initPatientSelect();
                 if (my !== slotReq) return;
                 if (!d.restricted) { box.addClass('d-none'); return; }   // no working hours set: any time is allowed
                 box.removeClass('d-none');
-                $('#baSlotsHint').text(d.slots.length ? window.t('Free times for this doctor') + ' (' + d.minutes + ' ' + window.t('min') + '):' : window.t('The doctor has no free time on this day. Pick another day.'));
+                $('#baSlotsHint').text(d.slots.length ? `Free times for this doctor (${d.minutes} min):` : 'The doctor has no free time on this day. Pick another day.');
                 $('#baSlots').html(d.slots.map(s => '<button type="button" class="btn btn-sm btn-outline-primary js-ba-slot' + (s === $('#ba_time').val() ? ' active' : '') + '" data-time="' + s + '">' + s + '</button>').join(''));
             })
             .catch(() => box.addClass('d-none'));
@@ -250,13 +250,13 @@ initPatientSelect();
                     });
                     return;
                 }
-                if (status >= 400 || !data.success) { $('#baError').removeClass('d-none').text(data.message || window.t('Something went wrong. Please try again.')); return; }
+                if (status >= 400 || !data.success) { $('#baError').removeClass('d-none').text(data.message || 'Something went wrong. Please try again.'); return; }
                 bootstrap.Modal.getOrCreateInstance(el).hide();
                 // a page can take over (the calendar redraws itself); otherwise refresh, and the message shows after it
                 if (typeof window.onAppointmentBooked === 'function') window.onAppointmentBooked(data, { enquiry: $('#ba_enquiry').val() });
                 else window.location.reload();
             })
-            .catch(() => $('#baError').removeClass('d-none').text(window.t('Could not reach the server. Please try again.')))
+            .catch(() => $('#baError').removeClass('d-none').text('Could not reach the server. Please try again.'))
             .finally(() => $b.prop('disabled', false).html('<i class="bi bi-calendar-check me-1"></i>Book appointment'));
     });
 })();
@@ -301,11 +301,11 @@ initPatientSelect();
                     Object.entries(data.errors).forEach(([k, v]) => { const slot = $f.find('[data-err="' + k + '"]'); if (slot.length) slot.text(v[0]); else $('#fuError').removeClass('d-none').text(v[0]); });
                     return;
                 }
-                if (status >= 400 || !data.success) { $('#fuError').removeClass('d-none').text(data.message || window.t('Something went wrong. Please try again.')); return; }
+                if (status >= 400 || !data.success) { $('#fuError').removeClass('d-none').text(data.message || 'Something went wrong. Please try again.'); return; }
                 bootstrap.Modal.getOrCreateInstance(el).hide();
                 window.location.reload();
             })
-            .catch(() => $('#fuError').removeClass('d-none').text(window.t('Could not reach the server. Please try again.')))
+            .catch(() => $('#fuError').removeClass('d-none').text('Could not reach the server. Please try again.'))
             .finally(() => $b.prop('disabled', false).html('<i class="bi bi-calendar-check me-1"></i>Schedule follow-up'));
     });
 })();
@@ -359,10 +359,10 @@ initPatientSelect();
                     if (first) first[0].scrollIntoView({ block: 'center' });
                     return;
                 }
-                if (status >= 400 || !data.success) return fail(data.message || window.t('Something went wrong. Please try again.'));
+                if (status >= 400 || !data.success) return fail(data.message || 'Something went wrong. Please try again.');
                 window.location = data.url;
             })
-            .catch(() => { delete form.dataset.confirmed; unload($f); fail(window.t('Could not reach the server. Please try again.')); });
+            .catch(() => { delete form.dataset.confirmed; unload($f); fail('Could not reach the server. Please try again.'); });
     });
 })();
 
@@ -387,8 +387,8 @@ $('#sidebar').on('click', 'a.nav-item-link', function (e) {
     const paint = () => {
         const on = document.documentElement.classList.contains('sidebar-pinned');
         $pin.find('i').attr('class', 'bi ' + (on ? 'bi-pin-angle-fill' : 'bi-pin-angle'));
-        $pin.find('span').text(on ? window.t('Unpin menu') : window.t('Pin menu open'));
-        $pin.attr('title', on ? window.t('Let the menu hide again') : window.t('Keep the menu open'));
+        $pin.find('span').text(on ? 'Unpin menu' : 'Pin menu open');
+        $pin.attr('title', on ? 'Let the menu hide again' : 'Keep the menu open');
     };
     $pin.on('click', function () {
         const on = document.documentElement.classList.toggle('sidebar-pinned');
@@ -456,7 +456,7 @@ $('#sidebarToggle, #sidebarBackdrop').on('click', function () {
                     $(el).trigger('change');
                 },
                 onReady(selected, str, fp) {
-                    fp.altInput.placeholder = el.placeholder || (el.id === 'fFrom' ? window.t('From date') : (el.id === 'fTo' ? window.t('To date') : window.t('Select date')));
+                    fp.altInput.placeholder = el.placeholder || (el.id === 'fFrom' ? 'From date' : (el.id === 'fTo' ? 'To date' : 'Select date'));
                     fp.altInput.autocomplete = 'off';
                     fp.altInput.setAttribute('readonly', 'readonly');
                     fp.altInput.style.cursor = 'pointer';
@@ -495,7 +495,7 @@ $('#sidebarToggle, #sidebarBackdrop').on('click', function () {
                 allowInput: false, clickOpens: true, defaultDate: el.value || null, altInputClass: el.className + ' js-flatpickr-alt',
                 onChange() { $(el).trigger('change'); },
                 onReady(selected, str, fp) {
-                    fp.altInput.placeholder = el.placeholder || window.t('Select time');
+                    fp.altInput.placeholder = el.placeholder || 'Select time';
                     fp.altInput.autocomplete = 'off';
                     fp.altInput.setAttribute('readonly', 'readonly');
                     fp.altInput.style.cursor = 'pointer';

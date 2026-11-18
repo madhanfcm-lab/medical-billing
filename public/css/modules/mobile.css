@@ -8,7 +8,6 @@
     .topbar .ms-auto { gap: .35rem !important; }
     .topbar > .ms-auto .text-muted.small.d-md-inline { display: none !important; }       /* date: the page already shows it */
     .topbar .user-btn .d-md-block { display: none !important; }                           /* user name beside the avatar */
-    .topbar .i18n-switcher .d-md-inline { display: none !important; }                     /* language name: icon only */
     .topbar .branch-btn { max-width: 11rem; }
     .topbar .branch-btn .fw-semibold { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 7rem; }
 

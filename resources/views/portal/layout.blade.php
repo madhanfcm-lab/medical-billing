@@ -17,7 +17,6 @@
     @include('website.partials.theme-head')
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}" rel="stylesheet">
-    @include('partials.i18n-head')
     @include('website.partials.theme-style')
 </head>
 <body class="portal">
@@ -27,7 +26,6 @@
     @endif
     <header class="header"><div class="wrap">
         <a href="{{ route('home') }}" class="brand" aria-label="{{ $clinic }}">@include('website.partials.logo')</a>
-        @include('partials.locale-switcher-site')
         @if ($account)
             <nav class="portal-nav" aria-label="{{ __('Portal') }}">
                 <a href="{{ route('portal.home') }}" @if (request()->routeIs('portal.home')) aria-current="page" @endif>{{ __('Overview') }}</a>

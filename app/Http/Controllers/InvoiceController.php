@@ -12,7 +12,7 @@ use App\Models\Patient;
 use App\Models\Service;
 use App\Models\Visit;
 use App\Services\InvoiceService;
-use App\Support\Locales;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -120,7 +120,7 @@ class InvoiceController extends Controller
     {
         $this->authorize('view', $invoice);
 
-        return Locales::pdfView('invoices.document', ['invoice' => $this->loadForDocument($invoice), 'pdf' => true])
+        return Pdf::loadView('invoices.document', ['invoice' => $this->loadForDocument($invoice), 'pdf' => true])
             ->setPaper('a4')
             ->download($invoice->invoice_number.'.pdf');
     }

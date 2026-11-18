@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Enums\Role;
 use App\Models\Employee;
 use App\Models\User;
-use App\Support\Locales;
 use Illuminate\Support\Carbon;
 
 class EmployeeService
@@ -28,7 +27,7 @@ class EmployeeService
             'branch_id' => $user->branches()->orderBy('branches.id')->value('branches.id'), // else the branch being worked in
             'employee_code' => Employee::suggestCode(),
             'name' => $user->name,
-            'designation' => filled($data['designation'] ?? null) ? $data['designation'] : Locales::inEnglish(fn () => Role::tryFrom((string) $user->role_name)?->label()),
+            'designation' => filled($data['designation'] ?? null) ? $data['designation'] : Role::tryFrom((string) $user->role_name)?->label(),
             'phone' => $user->phone,
             'joining_date' => $joined->gt(today()) ? today() : $joined,
             'is_active' => $user->is_active,

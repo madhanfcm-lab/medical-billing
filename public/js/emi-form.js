@@ -40,8 +40,8 @@ window.EmiPreview = (function () {
             const byMonths = $by() === 'months';
             const amount = opts.amount();
             const value = byMonths ? q('[name=months]').val() : q('[name=monthly_amount]').val();
-            if (!(amount > 0)) return message(opts.emptyMessage || window.t('Enter the total amount first.'));
-            if (!value || !q('[name=start_date]').val() || !q('[name=due_day]').val()) return message(window.t('Fill in the instalment details to see the schedule.'));
+            if (!(amount > 0)) return message(opts.emptyMessage || 'Enter the total amount first.');
+            if (!value || !q('[name=start_date]').val() || !q('[name=due_day]').val()) return message('Fill in the instalment details to see the schedule.');
 
             if (xhr) xhr.abort();
             xhr = $.ajax({
@@ -51,7 +51,7 @@ window.EmiPreview = (function () {
             }).done(render).fail((r, status) => {
                 if (status === 'abort') return;
                 const errors = r.responseJSON && r.responseJSON.errors;
-                message(errors ? Object.values(errors)[0][0] : window.t('Could not calculate the schedule.'));
+                message(errors ? Object.values(errors)[0][0] : 'Could not calculate the schedule.');
             });
         }
         const later = () => { clearTimeout(timer); timer = setTimeout(refresh, 350); };

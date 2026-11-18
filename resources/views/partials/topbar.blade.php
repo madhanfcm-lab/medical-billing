@@ -52,7 +52,6 @@
 
         <span class="text-muted small d-none d-md-inline px-2"><i class="bi bi-calendar3 me-1"></i>{{ now()->translatedFormat('D, d-m-Y') }}</span>
 
-        @include('partials.locale-switcher')
         <a href="{{ url('/') }}" target="_blank" class="btn btn-light btn-icon" title="{{ __('View Public Website') }}"><i class="bi bi-globe"></i></a>
 
         <div class="dropdown">

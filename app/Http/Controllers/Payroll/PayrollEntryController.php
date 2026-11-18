@@ -12,7 +12,7 @@ use App\Http\Requests\Payroll\ReverseRequest;
 use App\Models\PayrollEntry;
 use App\Models\PayrollEntryLine;
 use App\Services\PayrollService;
-use App\Support\Locales;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -80,7 +80,7 @@ class PayrollEntryController extends Controller
         $this->authorize('view', $entry);
         $entry = $this->forDocument($entry);
 
-        return Locales::pdfView('payroll.payslip', ['entry' => $entry, 'pdf' => true])
+        return Pdf::loadView('payroll.payslip', ['entry' => $entry, 'pdf' => true])
             ->setPaper('a4')
             ->download('payslip-'.Str::slug($entry->employee->employee_code).'-'.$entry->period_month->format('Y-m').'.pdf');
     }

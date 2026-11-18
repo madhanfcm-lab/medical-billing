@@ -11,7 +11,7 @@ use App\Reports\Report;
 use App\Reports\ReportFilters;
 use App\Reports\ReportRegistry;
 use App\Support\CurrentBranch;
-use App\Support\Locales;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -60,7 +60,7 @@ class ReportController extends Controller
         $def = $this->find($report);
         $result = $def->run(ReportFilters::for($def, $request->validated()));
 
-        return Locales::pdfView('reports.pdf', ['result' => $result, 'printedBy' => $request->user()->name])
+        return Pdf::loadView('reports.pdf', ['result' => $result, 'printedBy' => $request->user()->name])
             ->setPaper('a4', 'landscape')
             ->download($this->filename($def).'.pdf');
     }
