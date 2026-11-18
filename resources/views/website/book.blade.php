@@ -1,6 +1,6 @@
 @extends('website.layout')
-@section('title', 'Book an appointment | '.$clinic.', '.$site->area())
-@section('description', 'Request an appointment at '.$clinic.' in '.$site->text('location').' in four quick steps: choose a branch, a treatment, a time and leave your number. We call to confirm.')
+@section('title', 'Book an appointment | '.$clinic.$site->commaArea())
+@section('description', 'Request an appointment at '.$clinic.$site->inLocation().' in four quick steps: choose a branch, a treatment, a time and leave your number. We call to confirm.')
 @php
     $options = $site->treatments()->pluck('title')->values();
     $pickBranch = (int) request('branch');
@@ -39,7 +39,7 @@
                     <div class="fgrid">
                         <div class="field"><label for="book-name">{{ __('Your name') }} <em>*</em></label><input class="input" id="book-name" name="name" autocomplete="name" placeholder="{{ __('Full name') }}" required><div class="err-msg" data-err="name"></div></div>
                         <div class="field"><label for="book-phone">{{ __('Mobile number') }} <em>*</em></label><div class="phone"><span>+91</span><input class="input" id="book-phone" name="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="{{ __('10-digit number') }}" required></div><div class="err-msg" data-err="phone"></div></div>
-                        <div class="field full"><label for="book-msg">{{ __('Anything we should know?') }} <span class="opt">{{ __('(optional)') }}</span></label><textarea class="textarea" id="book-msg" name="message" rows="3" maxlength="1000" placeholder="{{ __('e.g. pain in the upper right tooth') }}"></textarea></div>
+                        <div class="field full"><label for="book-msg">{{ __('Anything we should know?') }} <span class="opt">{{ __('(optional)') }}</span></label><textarea class="textarea" id="book-msg" name="message" rows="3" maxlength="1000" placeholder="{{ $site->term('message_hint') }}"></textarea></div>
                     </div>
                     <div class="summary" data-summary aria-live="polite"></div>
                     <label class="consent" for="book-consent"><input type="checkbox" id="book-consent" name="consent" value="1" required><span>{{ __('I agree that :v1 may use these details to contact me about this appointment request.', ['v1' => $clinic]) }} <a href="{{ route('site.privacy') }}" target="_blank">{{ __('Privacy') }}</a></span></label>
@@ -66,7 +66,7 @@
             <ul class="perks light">
                 <li><i class="bi bi-telephone-inbound-fill"></i><span><b>{{ __('We call to confirm') }}</b>{{ __('A real person rings you to agree the day and time.') }}</span></li>
                 <li><i class="bi bi-shield-check"></i><span><b>{{ __('Nothing to pay online') }}</b>{{ __('You pay at the clinic, after your treatment.') }}</span></li>
-                <li><i class="bi bi-lightning-charge-fill"></i><span><b>{{ __('Toothache or emergency?') }}</b>{{ __('Please call us instead for the quickest help.') }}</span></li>
+                <li><i class="bi bi-lightning-charge-fill"></i><span><b>{{ $site->term('urgent_title') }}</b>{{ $site->term('urgent_text') }}</span></li>
             </ul>
             @if ($phone)<div class="callbox"><small>{{ __('Prefer to talk? Call us') }}</small><a href="tel:+{{ $phoneDigits }}">{{ $phone }}</a></div>@endif
         </aside>

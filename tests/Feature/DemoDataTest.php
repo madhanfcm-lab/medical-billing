@@ -47,7 +47,7 @@ class DemoDataTest extends TestCase
 
     public function test_seeding_builds_the_expected_clinic(): void
     {
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoDataSeeder::class);
         app(CurrentBranch::class)->set(null, Branch::main());   // the first customer, all its branches (the demo also has a second customer)
 
         $this->assertSame(12, Patient::where('branch_id', Branch::main()->id)->count());
@@ -69,7 +69,7 @@ class DemoDataTest extends TestCase
 
     public function test_the_braces_plan_is_the_textbook_example(): void
     {
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoDataSeeder::class);
         $plan = EmiPlan::with('installments')->firstOrFail();
 
         $this->assertSame('Braces (orthodontics)', $plan->treatment_name);
@@ -92,7 +92,7 @@ class DemoDataTest extends TestCase
 
     public function test_every_rupee_adds_up(): void
     {
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoDataSeeder::class);
         app(CurrentBranch::class)->set(null, Branch::main());   // the first customer, all its branches (the demo also has a second customer)
 
         foreach (Invoice::with('payments')->get() as $inv) {
@@ -119,7 +119,7 @@ class DemoDataTest extends TestCase
 
     public function test_invoice_and_receipt_numbers_have_no_gaps(): void
     {
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoDataSeeder::class);
         app(CurrentBranch::class)->set(null, Branch::main());   // the first customer, all its branches (the demo also has a second customer)
         $year = now()->year;
 
@@ -131,7 +131,7 @@ class DemoDataTest extends TestCase
 
     public function test_a_mix_of_invoice_states_is_present(): void
     {
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoDataSeeder::class);
         $byStatus = Invoice::selectRaw('status, count(*) c')->groupBy('status')->pluck('c', 'status');
 
         foreach (['paid', 'partially_paid', 'unpaid', 'cancelled'] as $s) {
@@ -146,7 +146,7 @@ class DemoDataTest extends TestCase
 
     public function test_follow_ups_cover_every_status(): void
     {
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoDataSeeder::class);
         $by = FollowUp::selectRaw('status, count(*) c')->groupBy('status')->pluck('c', 'status');
 
         $this->assertSame(1, $by[FollowUpStatus::Completed->value]);
@@ -160,7 +160,7 @@ class DemoDataTest extends TestCase
 
     public function test_attendance_is_unique_per_employee_per_day_and_salary_is_entered(): void
     {
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoDataSeeder::class);
 
         $this->assertSame(50, Attendance::count());                           // 5 staff x 10 days
         $this->assertSame(50, Attendance::selectRaw('employee_id, attendance_date')->distinct()->get()->count());
@@ -175,7 +175,7 @@ class DemoDataTest extends TestCase
 
     public function test_the_audit_trail_was_written_while_seeding(): void
     {
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoDataSeeder::class);
         $admin = User::where('email', 'admin@clinic.test')->first();
 
         $this->assertGreaterThan(50, ActivityLog::count());
@@ -188,7 +188,7 @@ class DemoDataTest extends TestCase
 
     public function test_dashboard_numbers_and_chart_series_match_the_data(): void
     {
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoDataSeeder::class);
         $d = app(DashboardService::class)->summary();
 
         $todayPaid = Payment::whereDate('payment_date', today())->get()->sum(fn ($p) => to_paise($p->amount));
@@ -232,17 +232,17 @@ class DemoDataTest extends TestCase
 
     public function test_seeding_twice_does_not_duplicate_or_crash(): void
     {
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoDataSeeder::class);
         $counts = [Patient::count(), Invoice::count(), Payment::count(), User::count()];
 
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoDataSeeder::class);
 
         $this->assertSame($counts, [Patient::count(), Invoice::count(), Payment::count(), User::count()]);
     }
 
     public function test_seeded_logins_work_with_the_documented_passwords(): void
     {
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoDataSeeder::class);
 
         foreach (['admin@clinic.test' => AdminUserSeeder::DEMO_PASSWORD, 'rita@clinic.test' => DemoDataSeeder::DEMO_PASSWORD, 'dr.rao@clinic.test' => DemoDataSeeder::DEMO_PASSWORD] as $email => $password) {
             auth()->logout();
@@ -321,7 +321,7 @@ class DemoDataTest extends TestCase
 
     public function test_every_screen_renders_for_the_admin_and_loads_scripts_in_a_working_order(): void
     {
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoDataSeeder::class);
         $this->actingAs(User::where('email', 'admin@clinic.test')->first());
 
         foreach ($this->adminPages() as $url) {
@@ -360,7 +360,7 @@ class DemoDataTest extends TestCase
 
     public function test_role_matrix_over_the_seeded_system(): void
     {
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoDataSeeder::class);
         $rita = User::where('email', 'rita@clinic.test')->first();
         $rao = User::where('email', 'dr.rao@clinic.test')->first();
 
@@ -392,7 +392,7 @@ class DemoDataTest extends TestCase
 
     public function test_every_report_and_export_works_on_the_demo_clinic(): void
     {
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoDataSeeder::class);
         $this->actingAs(User::where('email', 'admin@clinic.test')->first());
 
         foreach (array_keys(ReportRegistry::all()) as $key) {

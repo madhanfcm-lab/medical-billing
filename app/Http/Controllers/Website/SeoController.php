@@ -20,7 +20,7 @@ class SeoController extends Controller
 
         $check = fn (string $group, string $label, bool $ok, string $fix, ?string $url = null, bool $important = false) => compact('group', 'label', 'ok', 'fix', 'url', 'important');
         $checks = [
-            $check('Basics', 'Your town is set', filled($site->setting('site_location')), 'Say where you are (Website → Content). People search “dentist in your town”.', route('website.content'), true),
+            $check('Basics', 'Your town is set', filled($site->setting('site_location')), 'Say where you are (Website → Content). People search for “a doctor in your town”.', route('website.content'), true),
             $check('Basics', 'Home page title and description written', filled($site->setting('site_seo_title')) && filled($site->setting('site_seo_description')), 'Write them under “Search engines” on Website → Content.', route('website.content'), true),
             $check('Basics', 'Your own home page photo', $site->heroImage() !== null, 'Upload a real photo of the clinic or team (Website → Content). It is the first thing visitors see.', route('website.content')),
             $check('Basics', 'Search Console connected', filled($site->setting('site_google_verification')), 'Verify the site in Google Search Console and paste the code, then submit '.url('/sitemap.xml').'.', route('website.content'), true),

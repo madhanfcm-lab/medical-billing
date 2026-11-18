@@ -8,12 +8,14 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
 /**
- * Creates the first admin. Credentials come from ADMIN_EMAIL / ADMIN_PASSWORD (via config/clinic.php).
- * With no ADMIN_PASSWORD: local and testing get a well-known demo password; production gets a random one,
- * printed once, so a known default never reaches a live system.
+ * Creates the first clinic admin, but ONLY when ADMIN_EMAIL is set (config/clinic.php). A fresh install has no default login:
+ * nobody can sign in with a well-known address or password. The password is ADMIN_PASSWORD, or, when that is blank, a random one
+ * that is printed once (in every environment) and never stored anywhere else.
+ * The platform owner is separate: SUPER_ADMIN_EMAIL here, or `php artisan clinic:make-owner`.
  */
 class AdminUserSeeder extends Seeder
 {
+    /** The password of the demo logins. Only DemoDataSeeder uses it (an explicit demo), never a normal install. */
     public const DEMO_PASSWORD = 'Admin@12345';
 
     public function run(): void
@@ -21,6 +23,21 @@ class AdminUserSeeder extends Seeder
         $this->superAdmin();
 
         $email = config('clinic.admin.email');
+        if (blank($email)) {
+            $this->command?->info('No clinic admin created: set ADMIN_EMAIL (and optionally ADMIN_PASSWORD) in .env to create one, or create the first clinic from the platform owner screen.');
+
+            return;
+        }
+
+        $this->createAdmin((string) $email, config('clinic.admin.password') ?: null);
+    }
+
+    /**
+     * Creates (or re-roles) the clinic admin with this e-mail. Never touches an existing user's password.
+     * With no password a random one is generated and printed once.
+     */
+    public function createAdmin(string $email, ?string $password): void
+    {
         $existing = User::withTrashed()->where('email', $email)->first();
 
         if ($existing) {
@@ -29,7 +46,8 @@ class AdminUserSeeder extends Seeder
             return;
         }
 
-        $password = config('clinic.admin.password') ?: (app()->isProduction() ? Str::password(16, symbols: false) : self::DEMO_PASSWORD);
+        $generated = blank($password);
+        $password = $generated ? Str::password(16, symbols: false) : $password;
 
         $admin = User::create([
             'name' => config('clinic.admin.name'),
@@ -39,7 +57,7 @@ class AdminUserSeeder extends Seeder
         ]);
         $admin->syncRoles([Role::Admin->value]);
 
-        if (app()->isProduction() && ! config('clinic.admin.password')) {
+        if ($generated) {
             $this->command?->warn("Admin created: {$email} / {$password}  (shown once. Log in and change it.)");
         }
     }

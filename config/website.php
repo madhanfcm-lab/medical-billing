@@ -2,20 +2,21 @@
 
 /*
 |--------------------------------------------------------------------------
-| Public website: starter text
+| Public website: neutral, specialty-free starter wording
 |--------------------------------------------------------------------------
-| What the clinic enters in the system (Website, Branches, Doctors) always wins. This file only holds general wording
-| that is used until the clinic writes its own, and the lists the enquiry form offers. It contains nothing about the
-| clinic itself (no phone numbers, hours, ratings, years or reviews): those come from the clinic, so nothing invented is
-| ever shown.
+| What the clinic enters in the system (Website, Branches, Doctors) always wins. Everything specific to a medical specialty
+| (hero text, treatments, FAQs, schema.org type) lives in config/specialty_presets/<specialty>.php and is chosen from the
+| clinic's primary specialty by App\Services\WebsiteContent. This file only holds the wording that is true for any clinic,
+| the lists the enquiry form offers and the fall-backs a specialty preset may leave out. It contains nothing about a
+| particular clinic or town (no names, phone numbers, hours, ratings, years or reviews), so nothing invented is ever shown.
 */
 
 return [
     'defaults' => [
-        'location' => 'Kundrathur, Chennai',
-        'tagline' => 'Healthy teeth. A smile you’ll love to share.',
-        'intro' => 'Gentle, honest dental care for the whole family: from check-ups and root canals to implants, braces and smile makeovers.',
-        'about' => "We believe good dentistry starts with listening. We take the time to understand what is bothering you, explain what we find in plain language, and agree a plan and a cost with you before we begin.\n\nFrom a routine check-up to a full smile makeover, our aim is simple: treatment that is comfortable, clearly explained and built to last.",
+        'location' => '',
+        'tagline' => 'Care that starts with listening.',
+        'intro' => 'Honest, caring healthcare for the whole family. Book an appointment online or call us, and we will arrange a time that suits you.',
+        'about' => "We believe good care starts with listening. We take the time to understand what is bothering you, explain what we find in plain language, and agree a plan and a cost with you before we begin.\n\nOur aim is simple: care that is comfortable, clearly explained and built around you.",
     ],
 
     // The time windows offered in the enquiry form, and the time each one is saved as.
@@ -25,95 +26,72 @@ return [
         'Evening (05:00 PM - 09:00 PM)' => '17:30',
     ],
 
+    // schema.org type used in the JSON-LD when a specialty preset does not name one.
+    'schema_type' => 'MedicalClinic',
+
     /*
-    | Starter treatment pages, used until the clinic writes its own under Website → Treatments (there is a button that copies
-    | these in to edit). Photos are added per treatment under Website → Treatments.
+    | Wording that changes with the specialty (a preset overrides any of these in its 'website.terms'). Views read them through
+    | WebsiteContent::term(), so a physiotherapy clinic never sees "dentist" and a dental clinic never sees "doctor".
     */
-    'treatments' => [
-        [
-            'title' => 'Check-ups & cleaning', 'category' => 'General', 'icon' => 'bi-search-heart', 'tag' => 'Start here',
-            'text' => 'A thorough examination, scaling and polishing, and honest advice on what your teeth actually need.',
-            'body' => "A regular check-up is the simplest way to keep your teeth for life. We examine your teeth, gums and bite, take X-rays only when they are needed, and clean away the plaque and tartar that brushing cannot reach.\n\nYou leave knowing exactly where you stand, what (if anything) needs treatment, and what it will cost.",
-            'benefits' => ['Problems found early, when they are small and simpler to treat', 'Professional scaling and polishing', 'Honest advice on brushing, diet and habits', 'A clear plan and cost before any treatment'],
-            'faqs' => [
-                ['q' => 'How often should I have a check-up?', 'a' => 'Most people benefit from a check-up and clean every six months. We will suggest a schedule that suits your mouth.'],
-                ['q' => 'Does scaling damage my teeth?', 'a' => 'No. Scaling removes plaque and tartar and does not harm the enamel. Mild sensitivity afterwards is common and temporary.'],
-            ],
-        ],
-        [
-            'title' => 'Root canal treatment', 'category' => 'Restorative', 'icon' => 'bi-heart-pulse', 'tag' => 'Pain relief',
-            'text' => 'Save a painful tooth instead of losing it, with careful anaesthesia and modern instruments.',
-            'body' => "When the nerve inside a tooth is infected or damaged, a root canal removes the infection, cleans and seals the inside of the tooth, and saves it from extraction.\n\nWith modern anaesthesia and instruments it is usually no more uncomfortable than having a filling. Most root-treated teeth are then protected with a crown.",
-            'benefits' => ['Relieves the toothache', 'Saves your natural tooth', 'Stops infection spreading', 'Comfortable, with local anaesthesia'],
-            'faqs' => [
-                ['q' => 'Is a root canal painful?', 'a' => 'The tooth is numbed first, so you should feel pressure but not pain. Some soreness for a few days afterwards is normal and settles with simple medicines.'],
-                ['q' => 'Will I need a crown afterwards?', 'a' => 'Often yes, because a root-treated tooth can be more brittle. We will tell you if yours needs one.'],
-            ],
-        ],
-        [
-            'title' => 'Dental implants', 'category' => 'Restorative', 'icon' => 'bi-shield-plus', 'tag' => 'Instalments available',
-            'text' => 'A fixed, natural-looking replacement for missing teeth, planned and explained step by step.',
-            'body' => "An implant is a small titanium post placed in the jawbone to hold a replacement tooth. It looks and feels like a natural tooth and does not rely on the teeth beside it.\n\nWe assess your bone and gums with an examination and X-rays, explain the options and the cost, and plan each step with you.",
-            'benefits' => ['A fixed, natural-looking replacement', 'Protects the neighbouring teeth', 'Helps keep the jawbone healthy', 'Can replace one tooth or several'],
-            'faqs' => [
-                ['q' => 'Am I suitable for an implant?', 'a' => 'Most adults with healthy gums and enough bone are. We check with an examination and X-rays first.'],
-                ['q' => 'How long does it take?', 'a' => 'Often a few months from placement to the final tooth, because the implant needs time to fuse with the bone. We will give you a timeline.'],
-            ],
-        ],
-        [
-            'title' => 'Braces & clear aligners', 'category' => 'Orthodontics', 'icon' => 'bi-emoji-smile', 'tag' => 'Instalments available',
-            'text' => 'Straighter teeth with metal, ceramic or clear aligners, chosen to suit your age, budget and lifestyle.',
-            'body' => "Straight teeth are easier to clean and bite comfortably, and many people simply like how they look. We offer metal and ceramic braces and clear aligners, and will recommend what suits your teeth, age, lifestyle and budget.\n\nThe cost can be spread into monthly instalments.",
-            'benefits' => ['Straighter teeth and a better bite', 'A choice of braces or discreet clear aligners', 'Suitable for teenagers and adults', 'Instalment plans available'],
-            'faqs' => [
-                ['q' => 'How long does treatment take?', 'a' => 'From several months to a couple of years, depending on how much movement is needed. We will estimate after examining you.'],
-                ['q' => 'Will I need a retainer afterwards?', 'a' => 'Yes. Retainers keep your teeth in their new position.'],
-            ],
-        ],
-        [
-            'title' => 'Whitening & smile design', 'category' => 'Cosmetic', 'icon' => 'bi-stars', 'tag' => 'Cosmetic',
-            'text' => 'Brighter, more even teeth with whitening, bonding and zirconia smile designing.',
-            'body' => "Over the years teeth pick up stains from tea, coffee, tobacco, chipping, or misalignment. At Harya Multi-speciality Dental Clinic, our smile makeover procedures—including full Smile Designing with high-strength Zirconia Crowns, porcelain veneers, and professional laser whitening—restore both dazzling aesthetics and natural chewing function.\n\nEvery smile design is custom planned by our specialists to match your facial symmetry and natural tooth shade.",
-            'benefits' => ['Smile Designing with aesthetic Zirconia crowns', 'Professional whitening and stain removal', 'Natural-looking bonding and veneers', 'Custom planned by Dr. Surya & Dr. Harini'],
-            'faqs' => [
-                ['q' => 'What is smile designing with zirconia crowns?', 'a' => 'It is a personalized cosmetic restoration that replaces worn, chipped or stained teeth with durable, tooth-colored zirconia crowns to give you a radiant, symmetrical smile.'],
-                ['q' => 'Will whitening make my teeth sensitive?', 'a' => 'Some people notice temporary sensitivity. We protect your gums with barriers and use gentle clinical products so you stay comfortable.'],
-            ],
-        ],
-        [
-            'title' => 'Kids dentistry', 'category' => 'Kids', 'icon' => 'bi-balloon-heart', 'tag' => 'For children',
-            'text' => 'Gentle, patient care for children: prevention, fluoride, and a first visit that is not scary.',
-            'body' => "Healthy baby teeth set the foundation for a lifetime of healthy teeth. We take time to make a child's first visits relaxed, explain things simply, and focus on prevention: cleaning, fluoride, sealants and advice for parents.",
-            'benefits' => ['A gentle, patient approach', 'Prevention: fluoride and sealants', 'Advice on brushing, diet and habits such as thumb-sucking', 'Early checks for crowding'],
-            'faqs' => [
-                ['q' => 'When should my child first see a dentist?', 'a' => 'Ideally when the first teeth appear, or by their first birthday.'],
-                ['q' => 'Are baby teeth worth treating?', 'a' => 'Yes. They hold space for the adult teeth, and decay in them can cause pain and infection.'],
-            ],
-        ],
+    'terms' => [
+        'clinic' => 'clinic',                       // "Dental clinic in ..." (capitalised where it starts a heading)
+        'care' => 'healthcare',                     // "Complete healthcare, under one roof"
+        'practitioner' => 'doctor',
+        'practitioners' => 'doctors',
+        'examine' => 'you',                         // "will examine you"
+        'body' => 'your health',                    // "understanding your health"
+        'badge' => 'Caring for the whole family',   // small badge above the home page heading
+        'blog' => 'Health',                         // "Health blog", "Health articles"
+        'blog_topics' => 'common health questions', // blog description
+        'visit_note' => 'Bring any previous reports or prescriptions, and a list of the medicines you take.',
+        'urgent_title' => 'Urgent problem?',
+        'urgent_text' => 'Please call us instead for the quickest help.',
+        'urgent_strip' => 'Call us if something cannot wait',
+        'message_hint' => 'e.g. what is troubling you, and since when',
+        'whatsapp_hello' => 'Hello, I would like to book an appointment.',
+        'results_title' => 'Patient results',       // the before/after section on the home page
+        'cta_title' => 'one visit.',                // "Your health starts with one visit."
+        'cta_lead' => 'Your health starts with',
+        'pay_title' => 'Instalments for bigger work',
+        'pay_text' => 'Ask the front desk if the cost of a longer treatment can be split',
+        'cost_lead' => 'The cost depends on your situation and the plan your doctor recommends.',
+        'about_title' => 'Care that starts with',
+        'about_word' => 'listening',
+        'tech_note' => 'Technology supports your doctor\'s judgement; it does not guarantee a result.',
+        'seo_noun' => 'Clinic',                     // "Clinic in Anna Nagar | Name"
+        'resources_first' => 'Your doctor will listen to your concern, examine you and may recommend tests. They will explain what they find, the options and the cost before any treatment begins.',
+        'resources_bring' => 'Bring any previous reports, scans or prescriptions.',
+        'resources_extra' => '',
+        'resources_after' => 'Your doctor will explain aftercare. If you have severe pain, swelling or bleeding that does not stop, please call the clinic straight away.',
+        'article_note' => 'This article is written for general patient education. It is not a substitute for an in-person examination or diagnosis. If you are unwell, please',
+        'article_cta' => 'with our doctors.',
+        'article_pill' => 'Health',
+        'article_ask' => 'Have a question about your health?',
+        'article_ask_text' => 'Book a consultation and we will take the time to answer it.',
+        'location_services' => 'Consultations, treatment and follow-up care. Book online.',
     ],
 
-    // Other treatments: shown as chips and offered in the enquiry form.
-    'more_treatments' => ['Wisdom tooth removal', 'Crowns & bridges', 'Dentures', 'Gum care', 'Emergency toothache care'],
+    // Fall-backs used when the specialty preset has no list of its own.
+    'treatments' => [],
+    'more_treatments' => [],
 
     // Reasons to choose the clinic. Edit to match what is true for you.
     'why' => [
         ['icon' => 'bi-chat-heart', 'title' => 'Explained before we start', 'text' => 'We tell you what is wrong, the options and the cost before any treatment begins.'],
-        ['icon' => 'bi-droplet-half', 'title' => 'Careful sterilisation', 'text' => 'Instruments are sterilised and kept sealed, then opened in front of you.'],
-        ['icon' => 'bi-credit-card-2-front', 'title' => 'Instalments for bigger work', 'text' => 'Braces, aligners and implants can be split into monthly payments.'],
-        ['icon' => 'bi-heart-pulse', 'title' => 'Urgent pain, same day', 'text' => 'Call us for a toothache, a broken tooth or bleeding gums and we will fit you in.'],
+        ['icon' => 'bi-shield-check', 'title' => 'Careful hygiene', 'text' => 'Rooms and equipment are cleaned and prepared between every patient.'],
+        ['icon' => 'bi-receipt', 'title' => 'A clear estimate first', 'text' => 'You know the likely cost before you decide.'],
+        ['icon' => 'bi-calendar2-check', 'title' => 'Appointments that run to time', 'text' => 'Book online or call, and we will find a time that suits you.'],
     ],
 
     'steps' => [
         ['title' => 'Tell us what you need', 'text' => 'Send an enquiry online, or call or WhatsApp us. We ring you back to find a time that suits you.'],
-        ['title' => 'Examination and a clear plan', 'text' => 'The dentist examines you, takes any X-rays needed, and explains the options and the cost.'],
-        ['title' => 'Comfortable treatment', 'text' => 'Treatment is done gently, with aftercare advice and a reminder for your next visit.'],
+        ['title' => 'Examination and a clear plan', 'text' => 'The doctor examines you, arranges any tests needed, and explains the options and the cost.'],
+        ['title' => 'Treatment and follow-up', 'text' => 'Treatment is done carefully, with aftercare advice and a reminder for your next visit.'],
     ],
 
     'faqs' => [
-        ['q' => 'Will treatment hurt?', 'a' => 'We use local anaesthesia and modern instruments to keep treatment comfortable. Tell us if you are anxious and we will go at your pace.'],
-        ['q' => 'Can I pay for braces or implants in instalments?', 'a' => 'Yes. We can split the cost of braces, clear aligners and implants into monthly instalments. Ask at the desk for a plan that suits you.'],
-        ['q' => 'What should I bring on my first visit?', 'a' => 'Just yourself. If you have old dental X-rays, prescriptions or a list of medicines you take, bring them. Please tell us about any allergies.'],
-        ['q' => 'What if I have a sudden toothache?', 'a' => 'Call or WhatsApp the nearest branch. We keep time for urgent pain, broken teeth and bleeding gums.'],
         ['q' => 'Do I need an appointment?', 'a' => 'An appointment avoids waiting, so we recommend one. Send an enquiry here or call us and we will find a time.'],
+        ['q' => 'What should I bring on my first visit?', 'a' => 'Just yourself. If you have old reports, prescriptions or a list of medicines you take, bring them. Please tell us about any allergies.'],
+        ['q' => 'Is my enquiry a confirmed booking?', 'a' => 'No. An online enquiry is a request. We call you to agree a time, and the appointment is confirmed only then.'],
     ],
 ];

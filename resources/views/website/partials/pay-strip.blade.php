@@ -1,10 +1,10 @@
 {{-- Payment and care promises: only what the clinic's own wording already says, plus insurance when the clinic switches it on. --}}
 @php
     $items = array_values(array_filter([
-        ['bi-credit-card-2-front', 'EMI for bigger treatments', 'Braces, aligners and implants in monthly payments'],
+        ['bi-credit-card-2-front', $site->term('pay_title'), $site->term('pay_text')],
         $site->acceptsInsurance() ? ['bi-shield-check', 'Insurance accepted', 'Ask the front desk about your plan'] : null,
         ['bi-receipt', 'Clear estimate first', 'Options and cost explained before treatment'],
-        ['bi-heart-pulse', 'Same-day urgent care', 'Call us for a toothache or broken tooth'],
+        ['bi-heart-pulse', 'Same-day urgent care', $site->term('urgent_strip')],
     ]));
 @endphp
 <section class="paystrip" aria-label="{{ __('Payment and care') }}">

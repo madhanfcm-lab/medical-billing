@@ -31,6 +31,7 @@ class WebsiteTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Organization::query()->update(['primary_specialty' => 'dental', 'specialty_state' => 'confirmed']);   // these tests describe a dental clinic's starter site
         $this->seed(RolesAndPermissionsSeeder::class);
         Branch::query()->delete();   // the system's default branch: these tests set up their own
         $this->main = Branch::create(['name' => 'Kundrathur Main Branch', 'code' => 'KUN', 'address' => '51A Main Road, Kundrathur', 'phone' => '+91 90000 00001', 'is_active' => true,

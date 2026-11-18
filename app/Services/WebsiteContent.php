@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Specialty;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\Organization;
@@ -29,9 +30,92 @@ class WebsiteContent
     /** @var array<string, mixed> */
     private array $memo = [];
 
-    public function __construct()
+    /** @param  int|null  $organizationId  null for the public site (resolved from the address); the admin screens pass their own clinic */
+    public function __construct(?int $organizationId = null)
     {
-        $this->orgId = app(TenantHost::class)->organization()?->id ?? (int) Organization::query()->orderBy('id')->value('id');
+        $this->orgId = $organizationId ?? app(TenantHost::class)->organization()?->id ?? (int) Organization::query()->orderBy('id')->value('id');
+    }
+
+    // ---- specialty wording ----------------------------------------------------------------------------------------------
+
+    /**
+     * Whose starter content this clinic's website uses: its primary specialty. A clinic with none yet gets the neutral General Medicine
+     * wording. An existing clinic that is still waiting for its specialty review and has Dental switched on keeps showing the dental
+     * starter text its public site has always shown (nothing public changes before a super admin has decided).
+     */
+    public function specialty(): Specialty
+    {
+        return $this->memo['specialty'] ??= $this->resolveSpecialty();
+    }
+
+    private function resolveSpecialty(): Specialty
+    {
+        $org = Organization::query()->find($this->orgId);
+        if ($org === null) {
+            return Specialty::GeneralMedicine;
+        }
+        if ($org->specialtyState() === SpecialtyService::STATE_PENDING && app(SpecialtyService::class)->isEnabled($org, Specialty::Dental)) {
+            return Specialty::Dental;
+        }
+
+        return $org->primarySpecialty() ?? Specialty::GeneralMedicine;
+    }
+
+    /** The specialty preset's website block (config/specialty_presets/<specialty>.php), or []. @return array<string, mixed> */
+    public function preset(): array
+    {
+        return (array) config('specialty_presets.'.$this->specialty()->value.'.website', []);
+    }
+
+    /** A list or block of starter wording: the specialty's own, else the neutral one in config/website.php. */
+    public function copy(string $key): mixed
+    {
+        return $this->preset()[$key] ?? config('website.'.$key);
+    }
+
+    /** One wording term ("dentist", "dental clinic"...): the specialty's own, else the neutral one. */
+    public function term(string $key): string
+    {
+        return (string) (($this->preset()['terms'] ?? [])[$key] ?? config('website.terms.'.$key, ''));
+    }
+
+    /** The schema.org type for the JSON-LD (Dentist, Physiotherapy, Optician, Dermatology, MedicalClinic...). */
+    public function schemaType(): string
+    {
+        return (string) ($this->preset()['schema_type'] ?? config('website.schema_type', 'MedicalClinic'));
+    }
+
+    /** " in Chennai" when the clinic has said where it is, else "": so no heading ever says "in " with nothing after it. */
+    public function inLocation(): string
+    {
+        return $this->text('location') !== '' ? ' in '.$this->text('location') : '';
+    }
+
+    /** " in Kundrathur" (the town part only), or "". */
+    public function inArea(): string
+    {
+        return $this->area() !== '' ? ' in '.$this->area() : '';
+    }
+
+    /** ", Kundrathur" (the town part only), or "": for titles like "Book an appointment | Name, Town". */
+    public function commaArea(): string
+    {
+        return $this->area() !== '' ? ', '.$this->area() : '';
+    }
+
+    /** A term split in two for headings that set the last words in the serif face: ["Smile", "transformations"]. @return array{0: string, 1: string} */
+    public function termSplit(string $key): array
+    {
+        $text = $this->term($key);
+        $first = Str::before($text, ' ');
+
+        return $first === $text ? ['', $text] : [$first, Str::after($text, ' ')];
+    }
+
+    /** The starter treatment pages of the clinic's specialty (what the "load starter treatments" button copies). @return list<array<string, mixed>> */
+    public function starterTreatments(): array
+    {
+        return array_values((array) $this->copy('treatments'));
     }
 
     public function organizationId(): int
@@ -49,7 +133,7 @@ class WebsiteContent
     /** Text for a setting, or the standard wording from config/website.php until the clinic writes its own. */
     public function text(string $key): string
     {
-        return (string) ($this->setting('site_'.$key) ?? config('website.defaults.'.$key));
+        return (string) ($this->setting('site_'.$key) ?? $this->preset()[$key] ?? config('website.defaults.'.$key));
     }
 
     public function name(): string
@@ -92,7 +176,7 @@ class WebsiteContent
             ]);
         }
 
-        return collect(config('website.treatments'))->map(fn (array $t) => (object) [
+        return collect($this->starterTreatments())->map(fn (array $t) => (object) [
             'slug' => Str::slug($t['title']), 'title' => $t['title'], 'icon' => $t['icon'], 'tag' => $t['tag'] ?? null, 'summary' => $t['text'], 'body' => $t['body'] ?? null,
             'category' => $t['category'] ?? null, 'benefits' => $t['benefits'] ?? [], 'image' => null, 'seo_title' => null, 'seo_description' => null, 'updated_at' => null,
         ]);

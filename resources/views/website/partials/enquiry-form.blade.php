@@ -2,7 +2,7 @@
 @php
     $uid = $uid ?? 'f';
     $treatment = $treatment ?? '';
-    $options = collect($site->treatments())->pluck('title')->merge(config('website.more_treatments'))->unique()->values();
+    $options = collect($site->treatments())->pluck('title')->merge($site->copy('more_treatments'))->unique()->values();
 @endphp
 <div data-enquiry-wrap>
     <form action="{{ route('public.enquiry') }}" method="POST" data-enquiry-form novalidate>
@@ -23,7 +23,7 @@
             <div class="field"><label for="{{ $uid }}-date">{{ __('Preferred date') }}</label><input class="input" id="{{ $uid }}-date" name="preferred_date" type="date" min="{{ today()->toDateString() }}" value="{{ old('preferred_date') }}"><div class="err-msg" data-err="preferred_date">{{ $errors->first('preferred_date') }}</div></div>
             <div class="field"><label for="{{ $uid }}-slot">{{ __('Preferred time') }}</label>
                 <select class="select" id="{{ $uid }}-slot" name="time_slot"><option value="">{{ __('Any time') }}</option>@foreach (array_keys(config('website.time_slots')) as $slot)<option value="{{ $slot }}">{{ preg_replace('/\b0(\d)/', '$1', str_replace([':00', ' - '], ['', ' – '], $slot)) }}</option>@endforeach</select></div>
-            <div class="field full"><label for="{{ $uid }}-msg">{{ __('Anything we should know?') }} <span style="font-weight:500;color:var(--muted)">{{ __('(optional)') }}</span></label><textarea class="textarea" id="{{ $uid }}-msg" name="message" rows="3" maxlength="1000" placeholder="{{ __('e.g. pain in the upper right tooth, sensitivity to cold…') }}">{{ old('message') }}</textarea></div>
+            <div class="field full"><label for="{{ $uid }}-msg">{{ __('Anything we should know?') }} <span style="font-weight:500;color:var(--muted)">{{ __('(optional)') }}</span></label><textarea class="textarea" id="{{ $uid }}-msg" name="message" rows="3" maxlength="1000" placeholder="{{ $site->term('message_hint') }}">{{ old('message') }}</textarea></div>
             <div class="hp" aria-hidden="true"><label>{{ __('Company') }} <input type="text" name="company" tabindex="-1" autocomplete="off"></label></div>
         </div>
         <label class="consent" for="{{ $uid }}-consent"><input type="checkbox" id="{{ $uid }}-consent" name="consent" value="1" required @checked(old('consent'))><span>{{ __('I agree that :v1 may use these details to contact me about this appointment request.', ['v1' => $clinic]) }} <a href="{{ route('site.privacy') }}" target="_blank">{{ __('Privacy') }}</a></span></label>
