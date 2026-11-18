@@ -1,6 +1,6 @@
 # Multi-specialty transformation: audit, analysis and plan (Stage 1)
 
-Status: **revision 2 (owner conditions added). Plan only: no code changed, database not reset. Waiting for final approval.** Verified baseline on commit `bdc8377`: 1,028 tests pass on SQLite, and 1,028 pass on MySQL (`docs/mysql-validation.md`).
+Status: **revision 3 (owner corrections 1-5 applied). Plan only: no code changed, database not reset, no agent started. Waiting for final approval.** Verified baseline on commit `bdc8377`: 1,028 tests pass on SQLite, and 1,028 pass on MySQL (`docs/mysql-validation.md`).
 The request was reviewed line by line instead of executed blindly: each part below is marked **DO**, **DO (changed)** or **SKIP / DEFER** with the reason.
 
 ## 1. What the audit found
@@ -11,7 +11,7 @@ The request was reviewed line by line instead of executed blindly: each part bel
 | Environment | `APP_ENV=local`, `DB_HOST=127.0.0.1`, database `clinic_billing`, URL `localhost` (a local MySQL server that also hosts unrelated databases: a database-scoped `migrate:fresh` only affects `clinic_billing`) |
 | Specialty support | **none**: `organizations` has no specialty; only `doctors.specialization` (free text). Dental is gated by permission only, in 4 places: `routes/modules/dental.php`, `routes/api.php` (treatment-plans), `config/nav/dental.php`, the Dental button on `patients/show`. Gating is therefore cheap and low-risk. |
 | Dental assumptions outside the dental module | ~225 mentions: public website starter content (`config/website.php`: 6 dental treatments, "Dentistry that starts with listening"), schema.org type `Dentist` in the JSON-LD, `HaryaTeamSeeder` (a real clinic's team), default expense category "Dental materials", ~35 website/admin views, `config/gst_states.php` example text |
-| Languages (Phase 9) | `lang/ta`, `lang/hi` (+ 2,140-line JSON each), `SetLocale`, `LocaleController`, `Locales`, `TranslationScanner`, `i18n:coverage`, `config/i18n.php`, `routes/modules/i18n.php`, 2 switcher partials, font partial, `I18nTest`, a migration adding `users.locale` and `patient_accounts.locale`, `Locales::pdfView` in 6 places; **3,863 `__()` wrappers in views, 513 in PHP, 57 `window.t()` in JS** |
+| Languages (Phase 9) | `lang/ta`, `lang/hi` (+ 2,140-line JSON each), `SetLocale`, `LocaleController`, `Locales`, `TranslationScanner`, `i18n:coverage`, `config/i18n.php`, `routes/modules/i18n.php`, 2 switcher partials, font partial, `I18nTest`, a migration adding `users.locale` and `patient_accounts.locale`, `Locales::pdfView` in 6 places; **3,863 `__()` wrappers in views, 513 in PHP, and 71 `window.t()` calls in JS (62 distinct strings; an earlier draft said 57, which was a miscount: corrected in section 15)** |
 | Themes | **two separate systems**: staff app has 5 (`light, dark, navy, emerald, ambient`, 25 `[data-theme]` CSS blocks, `theme.js`, a topbar picker); the public website has its own engine (`ThemeService`, 4 presets, tones, glass, radius, fonts, motion, Appearance screen, `config/theme.php`, `ThemeTest`) |
 | Inventory vs finance | ledger rows already store `unit_cost`, a signed `value_change` and `balance_after` (so historical valuation is intact); valuation is moving weighted average per item per branch; transfers move value at cost. **But inventory does not appear in profit and loss at all**: purchases and consumption are invisible to P&L, and the Phase 6 note leaves the expense-or-asset rule undecided. No purchase returns. |
 | Fresh install | **every `migrate` inserts a placeholder organization "My Clinic" and "Main Branch"** (migrations 2026_10_25/26); 27 tests and the console fallbacks (`CurrentBranch`, `Branch::main()`) depend on it. `DatabaseSeeder` also loads the demo clinic whenever the environment is not production. |
@@ -25,9 +25,9 @@ The request was reviewed line by line instead of executed blindly: each part bel
 | Part | Verdict | Notes |
 | --- | --- | --- |
 | 1-2 Understand and preserve everything | **DO** | audit done; regression gate = 1,028 tests on SQLite + MySQL after every stage |
-| 3-5 Multi-specialty (shared core + optional modules) | **DO (changed)** | Specialty registry (enum + organization primary/additional specialties + enabled modules), enforced server-side in routes, API, nav and views; super admin controls it. **Depth is calibrated**: dental stays as is; General Medicine, Physiotherapy, Eye care and Dermatology get a **template-driven consultation engine** (structured fields per specialty on the shared visit workflow, with progress tracking where it matters: physiotherapy sessions and pain scores) instead of four separate bespoke modules. ENT, Orthopaedics, Paediatrics, Gynaecology and Custom get the shared workflow plus specialty presets (services, departments, website wording), and the registry lets a real module be added later. No hospital-management claims. |
-| 6 Inventory accounting | **DO (changed)** | Keep **moving weighted average** (reason: consumables, no lot-level selling price, already implemented, tested and historically stable; FIFO needs lot costing everywhere and adds risk for no benefit here; batch tracking stays for expiry). Purchases are inventory **asset** (never an expense). **Consumption, damage, expiry and downward corrections become an automatic "Inventory consumed" expense** computed from the ledger's `value_change` and shown in P&L and the analytics contributor; transfers never create expense; add **purchase returns** (a ledger reversal, reducing stock and value); add an **inventory reconciliation report** (opening + purchases - returns - consumption +/- adjustments = closing, per branch and organisation). Default expense category "Dental materials" is replaced with "Clinical supplies (not tracked in stock)" plus an on-screen warning to avoid double entry. **Not done**: reducing a supplier "liability": the app has no accounts-payable module, so a return reduces stock and value only (a supplier credit-note reference is stored for information). |
-| 7 English only | **DO** | remove all locale machinery, Tamil/Hindi files, the locale columns (new reversible migration; the old migration file is kept), the font partial, the coverage command and its test. **Keep the `__()` wrappers** (they return the English text; removing 4,400 calls is churn with regression risk and no user benefit). PDFs stop using `Locales::pdfView`. INR, GST, Indian dates, Asia/Kolkata stay. |
+| 3-5 Multi-specialty (shared core + optional modules) | **DO (changed)** | Specialty registry (enum + organization primary/additional specialties + enabled modules; **existing organizations are backfilled from their real dental usage, not blindly as Dental**, section 5.1), enforced server-side in routes, API, nav and views; super admin controls it. **Depth is calibrated**: dental stays as is; General Medicine, Physiotherapy, Eye care and Dermatology get a **template-driven consultation engine** (structured fields per specialty on the shared visit workflow, with progress tracking where it matters: physiotherapy sessions and pain scores) instead of four separate bespoke modules. ENT, Orthopaedics, Paediatrics, Gynaecology and Custom get the shared workflow plus specialty presets (services, departments, website wording), and the registry lets a real module be added later. No hospital-management claims. |
+| 6 Inventory accounting | **DO (changed)** | Keep **moving weighted average** (reason: consumables, no lot-level selling price, already implemented, tested and historically stable; FIFO needs lot costing everywhere and adds risk for no benefit here; batch tracking stays for expiry). Purchases are inventory **asset** (never an expense). **Consumption, damage, expiry and downward corrections become an automatic "Inventory consumed" cost, shown on the billed (accrual) basis only, never as a cash payment** (section 6); transfers never create expense; add **purchase returns** (valued at the current moving average, see section 6); add an **inventory reconciliation report** (opening + purchases - returns - consumption +/- adjustments = closing, per branch and organisation). Default expense category "Dental materials" is replaced with "Clinical supplies (not tracked in stock)" plus an on-screen warning to avoid double entry. **Not done**: reducing a supplier "liability": the app has no accounts-payable module, so a return reduces stock and value only (a supplier credit-note reference is stored for information). |
+| 7 English only | **DO** | remove all locale machinery, Tamil/Hindi files, the locale columns (new reversible migration; the old migration file is kept), the font partial, the coverage command and its test. **Keep the `__()` wrappers** (they return the English text; removing 4,400 calls is churn with regression risk and no user benefit). PDFs stop using `Locales::pdfView`. The JavaScript helper is **not** swapped for an identity function: every call is reviewed and replaced by its English text (section 15). INR, GST, Indian dates, Asia/Kolkata stay. |
 | 8 Two themes | **DO** | one token-based system with exactly Light and Dark and a persistent switcher; delete navy/emerald/ambient and the website theme engine (`ThemeService`, presets, Appearance screen, `config/theme.php`, `ThemeTest`). The website follows the same light/dark. Clinic **logo and one brand accent colour** stay as *branding* (not a theme): see decision 3. |
 | 9 Premium UI/UX | **DO (changed)** | a **polish pass on the existing design system**, not a redesign: labelled, grouped, specialty-aware sidebar (~50 entries down to about 25-30 visible per role), empty-state audit, a first-run "Setup guide" checklist, dashboard blocks by role/specialty, consistent forms, another mobile/tablet overflow measurement. **Skipped**: a notification bell (no notification system exists; the dashboard "Needs attention" already covers overdue EMI, missed follow-ups, dues and, after this work, low stock). |
 | 10 Fresh local database | **DO, last** | the local identity is verified from `.env`. Order: finish and test the code first; then (a) save a restorable dump to a git-ignored folder, (b) `migrate:fresh` on `clinic_billing` only, (c) system seeders only (permissions, super-admin mechanism), **no demo data**: `DatabaseSeeder` stops loading `DemoDataSeeder` and `HaryaTeamSeeder` (classes stay for explicit use and tests). See decision 1 about the placeholder organization. Uploaded files: list first, delete nothing blindly. |
@@ -37,19 +37,29 @@ The request was reviewed line by line instead of executed blindly: each part bel
 | 15 Deployment preparation | **DO** | `docs/DEPLOYMENT.md` (checklist, backup/restore, rollback, scheduler, queue, HTTPS, storage, Razorpay, subdomains), `.env.example`, README and PROJECT_DOCUMENTATION; **no deployment** |
 | 16 Execution strategy | **DO** | waves of agents in isolated git worktrees (the method that worked for phases 2-10), me as integrator, every stage a separate commit |
 
-## 3. Owner conditions (revision 2) and how each is met
+## 3. Owner conditions (revisions 2 and 3) and how each is met
 
 | # | Condition | How it is met |
 | --- | --- | --- |
-| 1 | Placeholder clinic | see section 4 |
-| 2 | Specialties | see section 5 (implementation levels are labelled honestly in the UI and docs) |
-| 3 | Inventory accounting | design documented in section 6 **before** any inventory code is written; tests in section 12 |
-| 4 | English and themes | all `__()` wrappers stay; language selection, translations, locale columns and the font loader go; exactly Light and Dark remain; clinic logo + one configurable brand accent colour stay |
-| 5 | UI/UX | labelled, grouped, collapsible, specialty-aware sidebar; keep the components that are already good; consistent role-based pass for reception, doctor, clinic admin and super admin; no full redesign |
-| 6 | Agent coordination | section 8 |
+| 1 | Placeholder clinic | section 4 |
+| 2 | Specialties | section 5 (labelled honestly); **existing-organization backfill: section 5.1** |
+| 3 | Inventory accounting | section 6 (valuation rule, P&L treatment, tests) |
+| 4 | English and themes | section 15 (JavaScript) and section 9b (destructive migrations); all `__()` wrappers stay; exactly Light and Dark; logo and one brand accent stay |
+| 5 | UI/UX | labelled, grouped, collapsible, specialty-aware sidebar; no full redesign |
+| 6 | Agent coordination | section 7 (one owner per file) and section 8 |
 | 7 | Database reset | section 11 |
 | 8 | Testing | section 12 |
-| 9 | Approval gate | section 13 |
+| 9 | Approval gate | section 14 |
+
+**Revision 3 corrections:**
+
+| # | Correction | Where |
+| --- | --- | --- |
+| R1 | Do not classify every existing organization as Dental | 5.1: usage-based backfill with exact logic |
+| R2 | Purchase-return valuation under mixed receipts; P&L cash vs billed; distinguish purchases, asset, consumption, cash | 6.1 to 6.4 and the added tests in 12 |
+| R3 | Destructive migrations identified, data loss and rollback limits stated | 9 and 9b |
+| R4 | One owner per file | 7 |
+| R5 | `window.t()` reviewed, not swapped blindly | 15 |
 
 ## 4. Placeholder clinic: how it is handled
 
@@ -83,57 +93,136 @@ Separation rule: **specialty-specific fields live only in a specialty's own temp
 Nothing in the product or documentation will describe a "Basic template" specialty as fully implemented, and the system is not described as a hospital management system.
 Templates are config definitions (field type, label, unit, range, validation) validated server-side; data is stored as JSON with a template version so old records stay readable when a template changes.
 
+### 5.1 Existing organizations: usage-based backfill (replaces "everyone becomes Dental")
+
+**Facts from the code (no database was queried):** permissions are global spatie roles (no teams), so `dental.view` says nothing about one organization: it cannot tell a dental clinic from any other, and is **not used as a signal**. `doctors` and `departments` are organization-scoped models (`BelongsToOrganization`), and dental data is organization-scoped (`dental_findings`, `dental_plans`, `dental_notes`, `dental_attachments` and `dental_plan_items` via its plan all carry `organization_id`/a plan link), so real usage **is** measurable per organization. Today every organization sees the Dental menu, patient button, routes and API.
+
+**Principle:** an organization keeps Dental if it has used it or looks like a dental practice; nothing an organization has actually used is ever hidden; an organization with no dental footprint gets a neutral default and is **flagged for review**, not silently changed.
+
+**Exact backfill logic** (one migration, `2027_01_02_100001`, plain `DB::table` queries, no models, idempotent: it only touches organizations that have no `primary_specialty` yet; it never deletes):
+
+```
+for each organization O (ordered by id):
+  # S1  real dental records, including voided/cancelled ones (they are clinical history)
+  dental_records = EXISTS dental_findings   WHERE organization_id = O
+                OR EXISTS dental_plans      WHERE organization_id = O
+                OR EXISTS dental_notes      WHERE organization_id = O
+                OR EXISTS dental_attachments WHERE organization_id = O
+  # S2  configuration that identifies a dental practice (case-insensitive substring)
+  terms = dental, dentist, orthodont, endodont, periodont, prosthodont, pedodont, oral, maxillofacial, implant, tooth, teeth
+  dental_config = EXISTS doctors     WHERE organization_id = O AND specialization LIKE any(terms)
+               OR EXISTS departments WHERE organization_id = O AND name           LIKE any(terms)
+  # S3  the untouched placeholder (section 4): nothing to infer
+  untouched = O has no patients, visits, invoices, appointments and no non-super-admin users
+
+  if dental_records:   primary = dental ; source = backfill_usage     ; dental enabled
+  elif dental_config:  primary = dental ; source = backfill_config    ; dental enabled
+  elif untouched:      primary = NULL   ; source = backfill_untouched ; nothing enabled (the placeholder is configured at setup)
+  else:                primary = general_medicine ; source = backfill_default ; dental NOT enabled
+```
+
+- `organization_specialties` gets a `source` column (`backfill_usage | backfill_config | backfill_untouched | backfill_default | chosen`) so every automatic decision stays traceable and is shown on the super-admin screen. A super admin choosing a specialty sets `chosen`.
+- **No module disappears that was used.** The only organizations that lose Dental visibility are those with zero dental records **and** no dental-looking doctor or department: they never used it. Even then it is one click to enable, and the **`specialty:backfill-report`** command (read-only) prints per organization which rule fired and which `backfill_default` organizations to review. **The deployment checklist requires the super admin to review that list before go-live.**
+- Where a doctor's free-text specialization hints at another specialty (for example "physiotherapist"), no other specialty is auto-enabled: those templates are new, so nothing existing is hidden; the super admin enables them deliberately.
+- Behaviour for an organization with no enabled specialty (`primary = NULL`): the shared core only (patients, billing, appointments, visits, inventory, staff, reports); the dashboard shows the setup prompt.
+- **Tests (fixtures for every branch):** org with only a voided finding → dental/usage; org with a dental plan → dental/usage; org with a doctor "Orthodontist" and no records → dental/config; org with a department "Dental" → dental/config; org with patients, invoices and a doctor "Physician" and no dental → general_medicine/default and Dental routes 404/403; the untouched placeholder → NULL; a second org with dental records next to a non-dental org (tenant isolation: one org's records never enable the other); the migration run twice changes nothing; `down()` removes the pivot rows and column; an org that already has a primary specialty is never overwritten.
+- The existing Phase 2 dental tests and the other tests that use the placeholder organization gain an explicit `enableSpecialty(dental)` test helper in their setup; their assertions are untouched.
+- **Decision I need from you (section 14):** whether `backfill_default` organizations should instead keep Dental enabled alongside General Medicine until the super admin reviews them (zero risk of hiding, but gating is weaker for them). My recommendation: hide, with the report and the review step, because those organizations never used it.
+
 ## 6. Inventory accounting design (documented before implementation)
 
-**Principle:** inventory is an **asset**. Purchases never hit the P&L while the goods are in stock. Cost reaches the P&L only when stock leaves for a cost reason (consumed, damaged, expired, lost, counted short). **Valuation: moving weighted average per item per branch** (already implemented: receipts add value at cost; every outflow takes the current average; an outflow that empties stock takes all remaining value so no paisa is lost; transfers move value at cost). Every ledger row keeps `unit_cost`, a signed `value_change` and `balance_after`, and rows are append-only, so history never changes.
+**Principle:** inventory is an **asset**. Purchases never hit the P&L while the goods are in stock. Cost reaches the P&L only when stock leaves for a cost reason (consumed, damaged, expired, lost, counted short). Four things are always kept apart: **(1) purchases** (stock received, memo), **(2) the inventory asset** (stock value at closing, memo), **(3) the consumption cost** (an accrual cost, billed basis only) and **(4) cash payments** (the existing approved expenses). **Valuation: moving weighted average per item per branch** (already implemented; quantities are stored in thousandths, money in integer paise). Every ledger row keeps `unit_cost`, a signed `value_change` and `balance_after`; rows are append-only, so history never changes.
 
-| Event | Ledger movement | Inventory asset (stock value) | P&L | Other / notes |
+### 6.1 Exact quantity and value calculation (mixed receipts)
+
+State per item and branch: quantity `Q` (milli-units) and value `V` (paise); average = V / Q. Receipts are **blended into one pool**; individual receipts are not tracked as separate cost layers (batch numbers exist for expiry, not for cost).
+
+| Operation | Quantity | Value moved | New state |
+| --- | --- | --- | --- |
+| Receipt of `q` at cost `c` | +q | +round(q x c) | Q+q, V+value |
+| Any outflow of `q` (usage, write-off, adjustment out, count short, **purchase return**, transfer out) | -q | **if q = Q: all of V** (so no paisa is stranded); otherwise `round_half_up(V x q / Q)`, integer arithmetic, same helper as today | Q-q, V-value |
+| Usage reversal of a past usage row | +q (that row's q) | +that row's **original `value_change`** (linked, once only) | Q+q, V+value: the average blends |
+| Transfer A to B of `q` | A: -q, B: +q | A's outflow value (rule above); **the same value** enters B | B's average blends |
+
+**Purchase return rule (the correction):** the stock leaves at the **current moving average**, not at the cost of the receipt being returned, because after mixing there is no single "that purchase's stock" to take out: valuing it at the receipt cost would leave the average wrong for everything that remains. Therefore:
+- **Quantity returned** `r` must satisfy `r <= quantity received on that purchase line - already returned on that line` **and** `r <= Q` (stock that was consumed cannot be returned; the screen says how much can still be returned and why).
+- **Carrying value removed** = outflow rule above for `r` (that is `round(V x r / Q)`, or all of `V` if `r = Q`).
+- **Supplier credit value** = `r x purchase line cost` (what the supplier credits; informational: there is no accounts-payable module).
+- **Price difference** = supplier credit value - carrying value removed. It is **not** hidden: it is posted as the explicit P&L item "Purchase return price difference" (positive = gain, negative = loss) in the Inventory block. If equal, the return has no P&L effect at all.
+- The ledger row is `purchase_return` (-r, -carrying value) and stores the credit value and difference in its context columns (new migration), linked to the return document.
+
+**Worked example (all paise, milli-units omitted for readability):**
+1. Buy 10 @ 100 -> Q=10, V=1,000. Buy 10 @ 120 -> Q=20, V=2,200 (average 110).
+2. Consume 5 -> value out 5 x 110 = 550 -> Q=15, V=1,650 (average still 110). Consumption cost = 550.
+3. Return 4 from the second purchase (cost 120): carrying out = 4 x 110 = 440 -> Q=11, V=1,210. Credit = 4 x 120 = 480. Price difference = +40 (gain).
+4. Reverse the usage of step 2 (original value 550, quantity 5): Q=16, V=1,760 (average 110). Consumption cost becomes 0 and the reversal is the same 550.
+5. Transfer 6 to branch B: out at 110 = 660 -> A: Q=10, V=1,100; B: Q=6, V=660. Organization total value unchanged at 1,760; no P&L effect.
+6. Complete depletion at A: consume 10 -> q = Q so value out = all remaining 1,100 -> Q=0, V=0 exactly.
+Each step is a test with these exact numbers (section 12).
+
+### 6.2 Event table
+
+| Event | Ledger movement | Inventory asset | P&L (billed basis) | Notes |
 | --- | --- | --- | --- | --- |
-| Purchase **received** | `receipt` (+qty, +value at purchase cost) | **increases** | **none** | cash paid is not an expense; shown as a memo "purchases in period" |
-| Purchase **ordered, not yet received** | none | none | none | can be cancelled (reason); nothing to reverse |
-| Purchase **return** to supplier (new) | `purchase_return` (-qty, -value at the **purchase line's cost**) | **decreases** | **none** (it only undoes the purchase) | cannot return more than is on hand (consumed stock cannot be returned); supplier credit-note reference stored for information only (no accounts-payable module exists) |
-| **Consumption** (treatment use) | `usage` (-qty, -value at current average) | decreases | **expense: "Inventory consumed"** = the value removed | |
-| **Reversal of a usage entered by mistake** (new) | `usage_reversal` (+qty, +value at the **original usage cost**, linked to the original row; once only) | increases | **reduces** the consumed expense by the same value | original row is never edited or deleted |
-| **Write-off**: damaged | `damaged` (-) | decreases | expense: "Write-offs" | reason required |
-| **Write-off**: expired | `expired` (-) | decreases | expense: "Write-offs" | expired lots can only be written off |
-| **Adjustment in** (opening stock, found, gifted) | `adjustment_in` (+ at the cost given) | increases | **none** | reason required; reconciliation shows it as "opening / other additions" so it is never mistaken for a purchase; gifts are not treated as income |
-| **Adjustment out** (lost, removed by hand) | `adjustment_out` (-) | decreases | expense: "Write-offs" | reason required |
-| **Count correction, short** | `correction_out` (-) | decreases | expense: "Count differences" | |
-| **Count correction, over** | `correction_in` (+) | increases | **reduces** "Count differences" | |
-| **Branch transfer** | `transfer_out` at branch A, `transfer_in` at branch B, same value (linked rows, one transaction) | A decreases, B increases, **organization total unchanged** | **none, at any level** | per-branch asset values move; no artificial expense |
-| **Cancelled transaction** | never an edit or delete: unreceived purchase = cancel, no entry; received purchase = purchase return; usage = `usage_reversal`; transfer = an opposite transfer; adjustment = an opposite adjustment (each with a reason, each audited) | per the reversal | per the reversal | every reversal is a new, linked, audited ledger row |
+| Purchase **received** | `receipt` (+qty, +value at cost) | increases | **none** | memo "stock purchased in period"; cash paid is not a cost of this period |
+| Purchase **ordered, not received** | none | none | none | cancellable with a reason |
+| Purchase **return** | `purchase_return` at **current average** (6.1) | decreases | only the **price difference** (6.1) | limited by the line and by stock on hand |
+| **Consumption** | `usage` at current average | decreases | **cost: "Inventory consumed"** | |
+| **Usage reversal** | `usage_reversal` (+ at the original value), linked, once | increases | **reduces** "Inventory consumed" by the same value | original row never edited |
+| Write-off: damaged / expired | `damaged` / `expired` | decreases | cost: "Write-offs" | reason required; expired lots only written off |
+| **Adjustment in** (opening, found) | `adjustment_in` at given cost | increases | none | reconciliation shows it as "opening / other additions" |
+| **Adjustment out** | `adjustment_out` | decreases | cost: "Write-offs" | reason required |
+| **Count correction** short / over | `correction_out` / `correction_in` | decreases / increases | cost / reduces: "Count differences" | |
+| **Branch transfer** | `transfer_out` + `transfer_in`, same value, one transaction | per branch moves, **organization total unchanged** | **none at any level** | |
+| **Cancellation** | never an edit or delete: reversal rows (see above) | per the reversal | per the reversal | each audited with a reason |
 
-**P&L change:** one automatic block "Inventory": consumed + write-offs + count differences (net), computed from the ledger by `occurred_on`, per branch and for the organization (the organization figure is exactly the sum of the branches). It appears identically in the cash and the billed columns, with a memo showing purchases paid in the period and the change in stock value, so the owner can see both the cash view and the cost view. Existing clinics will see profit change by the inventory they actually consumed: that is the intended correction and it is displayed as its own line, never merged silently.
-**Preventing double counting:** (1) a purchase never creates an expense (a test asserts it); (2) P&L expenses = approved manual expenses (costs *not* tracked in stock) + the inventory block; (3) the default expense category "Dental materials" becomes "Clinical supplies (not tracked in stock)" and the expense form warns when it is chosen; (4) the P&L figures are derived from ledgers, never stored; (5) transfers net to zero at organization level (a test asserts it).
-**Reconciliation report (per branch and organization, any date range):** opening value + receipts + adjustments in/found + corrections over + reversals - purchase returns - consumption - write-offs - corrections short - adjustments out = closing value, and the closing value must equal the stock table; a mismatch is flagged. A test asserts the equality after a long mixed sequence.
-**MySQL safety:** every new write path locks first and creates only when missing (the pattern fixed in the MySQL validation); parallel-process checks are repeated for returns, reversals and usage.
+### 6.3 What the existing P&L columns mean, and the clarified treatment
 
-## 7. Shared files and who owns them
+Today (`ProfitLossService`): both columns subtract the **same** approved manual expenses (by `expense_date`); they differ on the **revenue** side only.
+- **Cash column ("Net operating result", headline):** revenue = money **received** (payments by `payment_date`) minus approved expenses.
+- **Billed column (accrual):** revenue = **invoiced** (grand total of non-cancelled invoices by `invoice_date`) minus the same approved expenses. Billed money may not be received yet.
+- Memo lines (outstanding, pending expenses, salary paid) are never netted. Inventory is currently invisible in both.
 
-Rule: **one owner per file per wave; anything else is a one-line request to the owner.** Agents work in separate git worktrees, use the drop-in files of `docs/MODULE_CONTRACT.md`, and never touch the real database.
+**Clarified treatment (what changes and what does not):**
+- **The cash column is not changed.** Consumption is not a payment, so it is **never** subtracted there. Cash definition stays: money received minus approved expenses paid.
+- **The billed (accrual) column gains one block "Inventory cost"**: consumed (net of reversals) + write-offs + count differences (net) + purchase-return price difference, taken from the ledger by `occurred_on`. This is a cost of goods used in the period, matched to the revenue billed in the period. Billed net = billed revenue - approved expenses - inventory cost.
+- **New memo lines (never netted):** "Stock purchased in the period (value received)", "Opening and closing stock value", "Purchase returns (credit value)". Purchase **payments** are not tracked in the app, so the report states plainly that supplier payments are outside the cash column; if a clinic records a supplier payment as a manual expense it appears (as today) in both columns and the form warns about the double-count risk with the "Inventory consumed" cost.
+- The organization figure is exactly the sum of its branches; the figures are derived from ledgers, never stored.
+- Existing clinics will see billed profit fall by the stock they actually used. That is the intended correction and it is its own labelled line.
 
-| Shared file | Owner | Others |
+### 6.4 Preventing double counting and reconciliation
+(1) a purchase never creates an expense or a cost; (2) P&L costs = approved manual expenses (costs **not** tracked in stock) + the Inventory block (billed basis only); (3) the default expense category "Dental materials" becomes "Clinical supplies (not tracked in stock)" and the expense form warns when chosen; (4) every figure is derived from the ledger; (5) transfers net to zero at organization level.
+**Reconciliation report (per branch and organization, any date range):** opening value + receipts + adjustments in + corrections over + usage reversals - purchase returns (carrying value) - consumption - write-offs - corrections short - adjustments out = closing value, and closing value must equal the stock table; any mismatch is flagged.
+**MySQL safety:** every new write path locks first and creates only when missing (the pattern from the MySQL validation); parallel-process checks are repeated for returns, reversals and usage.
+
+## 7. File ownership (one owner per file; resolved before any agent starts)
+
+**Rules.** (1) Every shared file below has **exactly one owner for the whole programme**. (2) Any other agent that needs a change in it sends the owner a one-line request through me; the owner applies it and mentions it in its report. (3) Where the owner differs by wave, the later owner starts only after the earlier one is merged and finished, so two live agents never hold the same file. (4) New behaviour is delivered as new files wherever possible (drop-in contract, `docs/MODULE_CONTRACT.md`). (5) Agents work in separate worktrees and never touch the real database. (6) I (integrator) own `routes/web.php`, `bootstrap/app.php`, `bootstrap/providers.php` and `app/Providers/*`: agents ask, I edit at merge.
+
+| Shared file / area | Owner | Notes for the others |
 | --- | --- | --- |
-| `resources/views/partials/topbar.blade.php`, `assets-head`, `assets-scripts`, `layouts/guest`, `portal/layout`, `portal/login`, `errors/404|500`, `profile/edit`, `website/layout`, `website/partials/theme-*`, `bootstrap/app.php` (middleware list) | **A-1** | nobody else touches them in wave A |
-| `resources/views/partials/sidebar.blade.php`, `config/nav/*`, `routes/modules/dental.php`, `routes/api.php` (dental gating), `patients/show.blade.php` (Dental button), `Organization` model, `OrganizationService`, platform org create/edit views and requests | **A-2** | A-1 may only delete the `website.appearance*` token in the sidebar website group: it tells me instead and I apply it at merge |
-| `ProfitLossService`, `ExpenseMetrics`, `ExpenseCategoryService`, `ExpensesContributor`, inventory services/models/views/reports, expense form and P&L views | **A-3** | dashboard blocks are NOT edited by A-3: it exposes `InventoryAlertService::summary()` only |
-| `visits/show.blade.php` (one panel include), consultation module files | **B-1** | |
-| website controllers/services/views, `config/website.php`, `config/specialty_presets/*`, seeders (`DatabaseSeeder`, `AdminUserSeeder`, `HaryaTeamSeeder`, `DemoDataSeeder`), `OrganizationService` additions, `Platform/OrganizationController` and views, setup-guide partial `dashboard/_setup-guide.blade.php` | **B-2** | the dashboard page itself is C-1's |
-| sidebar, topbar, layouts, `dashboard/index.blade.php`, `public/css/app.css`, `mobile.css`, empty states | **C-1** | wave C only |
-| `docs/DEPLOYMENT.md`, `.env.example`, README, PROJECT_DOCUMENTATION | **C-2** (and me at the end) | |
-| `routes/web.php` | **nobody edits it**: routes go in `routes/modules/*.php`; A-1 asks me to remove the appearance routes at merge | |
-| `public/css/app.css` | A-1 deletes the theme blocks in wave A; no one else edits it until C-1 | |
+| `app/Services/OrganizationService.php`, `app/Models/Organization.php`, `Platform/OrganizationController`, platform organization views and form requests (create, edit, specialty screen, "Set up this clinic", placeholder badge and counts), the `organizations.setup_state` migration and the backfill migration | **A-2** (all waves) | **B-2 does not edit them.** A-2 defines the contract `App\Contracts\AppliesSpecialtyPresets::apply(Organization, Specialty): void` (default no-op binding). B-2 implements it in its **own** class `App\Services\SpecialtyPresetApplier` and files `config/specialty_presets/*`; I bind it at merge. B-2 may send A-2 requests (for example "show applied presets on the edit screen") |
+| Specialty registry: `app/Enums/Specialty.php`, `config/specialties.php`, `EnsureSpecialty` middleware (used by class name, so no alias edit is needed), the `@specialty` directive in its own `SpecialtyServiceProvider` (I add one line to `bootstrap/providers.php`), `routes/modules/dental.php`, the dental block of `routes/api.php`, `config/nav/*`, `patients/show.blade.php` (Dental button) | **A-2** | nobody else |
+| `resources/views/partials/sidebar.blade.php` | **A-2** in wave A (specialty gating and removal of the `website.appearance*` entry that A-1 reports to me); **C-1** in wave C | C-1 starts after A-2 is merged |
+| `topbar.blade.php`, `assets-head`, `assets-scripts`, `layouts/guest`, `portal/layout`, `portal/login`, `errors/404|500`, `profile/edit`, `website/layout`, `website/partials/theme-*`, `partials/i18n-*`, `public/js/theme.js`, `public/js/app.js`, `public/js/invoice-form.js`, `emi-form.js`, `modules/*.js`, `appointments/calendar.blade.php` (JS strings and locale only), locale and theme controllers/middleware/services/config/tests, `User` and `PatientAccount` models (locale fields only), `public/css/app.css` theme blocks | **A-1** in wave A | `app.css` and `topbar`/layouts pass to **C-1** in wave C, after A-1 is merged; `bootstrap/app.php` edits (remove `SetLocale`) are mine, requested by A-1 |
+| `ProfitLossService`, `ExpenseMetrics`, `ExpenseCategoryService`, `ExpensesContributor`, inventory services, models, views and reports, expense form and P&L views, the inventory-return migrations | **A-3** | exposes `InventoryAlertService::summary()` for the dashboard; does not edit the dashboard |
+| `visits/show.blade.php` (one panel include), consultation module files, consultation and therapy migrations | **B-1** | |
+| Website controllers, services and views, `config/website.php`, `config/specialty_presets/*`, `SpecialtyPresetApplier`, seeders (`DatabaseSeeder`, `AdminUserSeeder`, `HaryaTeamSeeder`, `DemoDataSeeder`), `dashboard/_setup-guide.blade.php` (new partial) | **B-2** | `dashboard/index.blade.php` is C-1's: B-2 provides the partial, C-1 includes it |
+| `dashboard/index.blade.php`, `public/css/app.css` (after A-1), `mobile.css`, empty states, layout polish, sidebar (wave C), the composite-index migration | **C-1** (wave C only) | |
+| `docs/DEPLOYMENT.md`, `.env.example`, README, PROJECT_DOCUMENTATION | **C-2**; I add the final results at the end | |
+| `docs/transformation/PLAN.md`, `docs/mysql-validation.md` additions | me | |
+| Existing tests | the agent owning the feature under test edits the test only for setup (never weakening an assertion); deleted tests are listed in the report | |
 
 ## 8. Waves, agents and gates
 
 | Wave | Agent | Responsibility | Depends on |
 | --- | --- | --- | --- |
-| **A** (parallel) | **A-1 Cleanup** | (1) English only: remove locale machinery, Tamil/Hindi files, locale columns, font loader, coverage command and test; keep `__()` and make `window.t` an identity helper; PDFs stop using `Locales::pdfView`. (2) Two themes: one token system with Light and Dark and a persistent switcher; delete navy/emerald/ambient and the website theme engine and Appearance screen; keep logo and one `brand_accent` setting; website follows light/dark. Two separate commits. | none |
-| A | **A-2 Specialties** | `Specialty` enum, `organization_specialties` + primary specialty (existing orgs become Dental), `specialty` middleware, `@specialty`, gating in routes, API, sidebar and Dental button, super-admin screen, `config/specialties.php` (registry only), tests | none |
-| A | **A-3 Inventory accounting** | everything in section 6: purchase returns, usage reversal, P&L inventory block, reconciliation report, category rename + warning, simpler stock screens, tests | none |
+| **A** (parallel) | **A-1 Cleanup** | (1) English only: remove locale machinery, Tamil/Hindi files, locale columns (destructive: section 9b), font loader, coverage command and test; keep `__()`; PDFs stop using `Locales::pdfView`. (2) JavaScript strings replaced by reviewed English text (section 15), not an identity helper. (3) Two themes: one token system with Light and Dark and a persistent switcher; delete navy/emerald/ambient and the website theme engine and Appearance screen; keep logo and one `brand_accent` setting; website follows light/dark. Two separate commits. | none |
+| A | **A-2 Specialties** | `Specialty` enum, `organization_specialties` + primary specialty, the **usage-based backfill (5.1)**, `specialty` middleware, `@specialty`, gating in routes, API, sidebar and Dental button, **all organization service/controller/views/requests work incl. `setup_state`, the "Set up this clinic" action and the preset contract (section 7)**, `config/specialties.php`, tests | none |
+| A | **A-3 Inventory accounting** | everything in section 6: purchase returns valued by 6.1, usage reversal, billed-basis inventory cost block and memo lines, reconciliation report, category rename + warning, simpler stock screens, tests | none |
 | gate A | me | merge A-1, A-2, A-3 one at a time; full suite after each; resolve shared hunks; MySQL run of the touched classes; **no wave B until green** | |
 | **B** (parallel) | **B-1 Consultations** | template-driven consultation engine, templates for General Medicine, Physiotherapy (+ plan and sessions), Eye, Dermatology, basic template for the others, API untouched | A-2 |
-| B | **B-2 Website + onboarding** | specialty-configurable public website (copy, treatments, JSON-LD type), `config/specialty_presets/*`, onboarding (specialty -> presets seeded), placeholder handling (section 4), setup guide partial, seeders cleanup | A-2 |
+| B | **B-2 Website + onboarding** | specialty-configurable public website (copy, treatments, JSON-LD type), `config/specialty_presets/*`, onboarding (specialty -> presets seeded), setup guide partial, seeders cleanup, the `SpecialtyPresetApplier` behind A-2's contract (placeholder handling itself is A-2's) | A-2 |
 | gate B | me | merge, full suite, MySQL touched classes, parallel-process checks for the new stock paths | |
 | **C** | **C-1 UI polish** | labelled, grouped, collapsible, specialty- and role-aware sidebar; dashboard blocks (setup guide, low stock, needs attention) by role; empty-state and form audit; mobile and tablet overflow re-measurement | A, B |
 | C | **C-2 Deployment docs** | `docs/DEPLOYMENT.md`, `.env.example`, backup/restore, rollback, scheduler, queue, HTTPS, storage, Razorpay, subdomains | A, B |
@@ -141,21 +230,41 @@ Rule: **one owner per file per wave; anything else is a one-line request to the 
 
 Every agent reports in the standard format, lists every shared file it touched, and commits in its worktree. I read each diff stat and report, merge in the order above, and **do not start the next wave while anything fails**.
 
-## 9. Expected migrations (all additive and reversible; old migration files are kept)
+## 9. Expected migrations (old migration files are never modified; destructive ones are marked and described in 9b)
 
-| Prefix | Migration | Agent |
-| --- | --- | --- |
-| `2027_01_01_100001` | drop `users.locale` and `patient_accounts.locale` | A-1 |
-| `2027_01_01_100002` | replace the website theme settings with one `brand_accent` setting (copies the old accent, deletes the old theme keys) | A-1 |
-| `2027_01_02_100001` | `organization_specialties`, `organizations.primary_specialty`; existing organizations backfilled as Dental | A-2 |
-| `2027_01_05_100001` | `inventory_purchase_returns` and `inventory_purchase_return_items` | A-3 |
-| `2027_01_05_100002` | `inventory_movements.return_id` (nullable FK) and an index `(organization_id, occurred_on, type)` for P&L aggregation | A-3 |
-| `2027_01_05_100003` | rename the untouched default category "Dental materials" to "Clinical supplies (not tracked in stock)" (data, idempotent) | A-3 |
-| `2027_01_04_100001` | `visit_consultations` (visit, patient, doctor, specialty, template key and version, JSON data, status) | B-1 |
-| `2027_01_04_100002` | `therapy_plans`, `therapy_sessions` | B-1 |
-| `2027_01_03_100001` | `organizations.setup_state` (+ marks the untouched placeholder) | B-2 |
-| `2027_01_06_100001` | composite indexes, only if `EXPLAIN` on MySQL justifies them | C-1 |
+| Prefix | Migration | Agent | Kind |
+| --- | --- | --- | --- |
+| `2027_01_01_100001` | drop `users.locale` and `patient_accounts.locale` | A-1 | **DESTRUCTIVE (data)**, see 9b |
+| `2027_01_01_100002` | add the `brand_accent` setting per organization, **copied** from `site_theme.accent` (validated hex, else the default). The old `site_theme` and `site_theme_history` rows are **kept, no longer read** | A-1 | data copy, non-destructive |
+| `2027_01_02_100001` | `organization_specialties` (with `source`), `organizations.primary_specialty`, usage-based backfill (5.1) | A-2 | additive; backfill writes data |
+| `2027_01_03_100001` | `organizations.setup_state` (+ marks the untouched placeholder) | A-2 | additive; data update |
+| `2027_01_05_100001` | `inventory_purchase_returns` and `inventory_purchase_return_items` | A-3 | additive |
+| `2027_01_05_100002` | `inventory_movements.return_id` (nullable FK), credit-value and price-difference columns, index `(organization_id, occurred_on, type)` | A-3 | additive |
+| `2027_01_05_100003` | rename the untouched default category "Dental materials" to "Clinical supplies (not tracked in stock)" | A-3 | **data update**, see 9b |
+| `2027_01_04_100001` | `visit_consultations` | B-1 | additive |
+| `2027_01_04_100002` | `therapy_plans`, `therapy_sessions` | B-1 | additive |
+| `2027_01_06_100001` | composite indexes, only if MySQL `EXPLAIN` justifies them | C-1 | additive |
 New ledger movement types (`purchase_return`, `usage_reversal`) need no migration (the type column is a string).
+
+## 9b. Destructive migrations: complete list, data lost, rollback limits
+
+**Audit result:** of the 54 existing migrations, only **one** changes structure destructively in `up()`: `2026_10_25_100300_allow_shared_patient_phone` (drops the unique index on `patients.phone`; no data is lost; its `down()` re-adds the unique index and **fails if two patients share a phone**, which is the normal case after the app has run). Every other `down()` drops tables or columns it created (standard, loses that data). None of these files is modified.
+
+| Migration | What is lost or changed | Preserved | Rollback limit (stated, not hidden) |
+| --- | --- | --- | --- |
+| **A-1** `drop users.locale, patient_accounts.locale` | each login's remembered language (`en`/`ta`/`hi`). No business data. | n/a (English only afterwards) | `down()` re-adds both columns **empty**: the old values are **not recoverable** by rolling back. Real recovery = restore the pre-migration backup. **Schema reversible, data not.** |
+| **A-1** brand accent | **nothing is deleted**: only a copy; the old `site_theme` (preset, base colours, tone, glass, radius, fonts, motion, `accent_dark`) and `site_theme_history` (up to 10 earlier versions) stay in `settings`, unread | the accent colour (as `brand_accent`), the logo and every other branding setting, untouched | `down()` deletes only `brand_accent`. Fully reversible. A later optional command (`settings:purge-legacy-theme`, **not run by default and not part of this programme**) would delete the old rows and is destructive; it needs your explicit approval |
+| **A-3** category rename | the **label** of an untouched default category (matched by exact old name; a category you edited is not touched); expenses keep their category id | all expense rows | `down()` renames back only where the name still equals the new one; if you renamed it meanwhile, it is left alone (ambiguous) |
+| **A-2** specialty migration | no data lost on `up()` (inserts only) | all | `down()` drops `organization_specialties` and `primary_specialty`: **specialty choices made after the migration are lost**; recovery = backup |
+| **A-2** `setup_state` | an `UPDATE` marking the placeholder | all | `down()` drops the column: the flag is lost (harmless) |
+| **A-3, B-1** new tables (`inventory_purchase_returns*`, `visit_consultations`, `therapy_*`) | none on `up()` | all | `down()` drops them: **everything recorded after go-live in those tables is lost**. After real use, rollback means restoring a backup, never `migrate:rollback` |
+
+**Verification on a disposable database (before merge and again at the end), never the application database:**
+1. Create `zz_clinic_migration_check_<timestamp>` (identity confirmed before and after, then dropped); the app's `.env` is not changed (connection overridden in the process environment only).
+2. **Fresh path:** migrate everything, assert the schema.
+3. **Upgrade path:** migrate to the pre-programme set, load fixtures (users and patient accounts with locales, organizations with `site_theme` including a custom accent, dental and non-dental organizations, the placeholder, default and edited expense categories), migrate to latest, assert: accent copied exactly for each organization, old theme rows still present, backfill result per organization as in 5.1, no row lost in the business tables (row counts before/after), category rename only where untouched.
+4. **Rollback path:** `migrate:rollback` the programme's batches and migrate again; assert it matches the stated limits above (locale columns come back empty, `brand_accent` removed, specialty rows removed, new tables dropped).
+5. Results go into `docs/transformation/MIGRATIONS_CHECK.md`. No destructive migration is described as "fully reversible".
 
 ## 10. Affected modules
 
@@ -174,7 +283,7 @@ Platform (customers, create/edit clinic, placeholder), organizations and setting
 
 - Keep all 1,028 existing tests; none deleted or weakened; the placeholder-dependent tests keep working.
 - After every merged agent: full SQLite suite. After each wave: MySQL run of the touched classes and the parallel-process checks. At the end: full MySQL suite on a throwaway database.
-- New tests: specialty gating (web and API, per specialty and for a multi-specialty clinic), cross-tenant and cross-branch checks for every new table, consultation templates validation per specialty, therapy session progress, inventory accounting (every row of the section 6 table, no double counting, transfers net to zero, returns and reversals, reconciliation equality after a long mixed sequence, per-branch sum = organization total), P&L numbers on a worked example, placeholder handling and "Set up this clinic", onboarding presets, English-only (no locale routes, no language controls), exactly two themes with persistence, and a mobile overflow measurement table.
+- New tests: specialty gating (web and API, per specialty and for a multi-specialty clinic), cross-tenant and cross-branch checks for every new table, consultation templates validation per specialty, therapy session progress, inventory accounting (every row of the section 6.2 table, no double counting, per-branch sum = organization total, P&L numbers on the worked example), **plus these dedicated cases using the exact numbers of 6.1:** multiple purchases at different costs (blended average 110); partial consumption (value 550, average unchanged); partial purchase return (carrying 440, credit 480, price difference +40, return refused above the line or above stock); a return after some stock has been consumed (refused above stock on hand, allowed within it); complete stock depletion (last outflow takes all remaining value, value exactly 0, also through a return of the full remainder); usage reversal (restores the original value once, a second reversal refused, average blends as computed); branch transfer (organization total unchanged, no P&L effect, destination average blends); the reconciliation equality after a long mixed sequence on both branches; **cash column unchanged by consumption** and billed column carrying the inventory cost; the existing-organization specialty backfill cases of 5.1; the migration upgrade/rollback checks of 9b; the JavaScript string checks of 15; placeholder handling and "Set up this clinic", onboarding presets, English-only (no locale routes, no language controls), exactly two themes with persistence, and a mobile overflow measurement table.
 
 ## 13. Risks
 
@@ -191,7 +300,31 @@ Platform (customers, create/edit clinic, placeholder), organizations and setting
 | Database reset is irreversible without the backup | loss of local data | protocol in section 11; backup verified by a trial restore |
 | UI polish touching 200+ views | regressions | CSS-first, surgical view edits, overflow measurement, full suite |
 | `AdminUserSeeder` change | someone expects `admin@clinic.test` | documented; set `ADMIN_EMAIL` to restore; tests set it explicitly |
+| Backfill hides Dental from an organization that uses it in some way I did not detect | support issue | signals are real records first, then configuration; read-only `specialty:backfill-report`; review step before go-live; one-click enable |
+| Purchase-return price difference surprises users | confusion | it is its own labelled line with an on-screen explanation and the worked example in the docs |
+| Destructive locale-column migration | irrecoverable language choices | documented in 9b; no business value; backup protocol; verified on a disposable database |
 
 ## 14. Approval gate
 
-**No implementation has started.** Awaiting your final approval of this revision (sections 4-13). On approval I start wave A (three agents) and report at each gate.
+**No implementation has started** (no agent running, no code changed, database untouched). Awaiting your final approval of revision 3.
+Three small choices where I recommend a default; tell me if you want otherwise (silence on approval = my recommendation):
+1. Organizations with **no dental records and no dental-looking doctor/department** get General Medicine with Dental off, flagged for review (alternative: keep Dental on until reviewed).
+2. The old website theme rows are **kept unread** (copy-only migration); deleting them is a separate command that needs your approval later (alternative: delete in the migration).
+3. The two `locale` columns **are dropped** with the 9b limits (alternative: keep them unused and drop nothing).
+
+## 15. JavaScript English-only cleanup (replaces "make `window.t` an identity helper")
+
+**What I measured (read-only scan of `resources/` and `public/js/`, excluding vendor files):**
+- **71 `window.t()` calls, 62 distinct strings** (the earlier "57" was a miscount; the plan figure is corrected).
+- **All 71 arguments are quoted English sentences.** None is a translation key (no `a.b.c` or `UPPER_SNAKE` ids), none is computed or a template literal, none contains non-English characters. The Tamil/Hindi dictionary `lang/*/ui_js.php` is keyed by exactly those 62 English strings (62 keys, 0 unmatched in either direction). So replacing each call by its own text is lossless.
+- Files: `public/js/app.js` (33 calls), `appointments/calendar.blade.php` (14), `invoice-form.js` (10), `modules/dental.js` (5), `records.js` (4), `emi-form.js` (3), `inventory.js`, `payroll.js` (1 each). Other locale hooks in JS: `window.I18N.fullcalendar` (calendar locale), `I18N.dt` (DataTables language) and `I18N.select2`, all set only when a non-English language was active.
+- **Sentences assembled from fragments (the risky ones, reviewed by hand):** patient-search empty state in `app.js` (`No patient found for` + term, `Register` + term + `as a new patient`), the global-search status (`app.js` 125-127), the slot hint (`Free times for this doctor` + `(` + minutes + `min` + `):`), `Procedure` + number (`dental.js`), `Usual cost` + value (`inventory.js`), and the calendar "doctor is busy" dialog (`calendar.blade.php`, message + `Move it any...`).
+
+**Approach (no blind swap):**
+1. **Freeze first:** a small test records the 62 strings as a manifest (so nothing is silently dropped).
+2. **Replace each of the 71 calls by its English literal** with a script that handles escaped quotes, then **read the full diff** (it is one mechanical edit per call).
+3. **Review the fragment-assembled sentences above** one by one and fix spacing, punctuation and word order so each reads as natural English on its own (for example one template string per sentence instead of three joined fragments).
+4. **Remove the machinery:** delete the `window.t` helper and `partials/i18n-js.blade.php`; the calendar uses `locale: 'en'`; DataTables and Select2 already default to English, so their language overrides go.
+5. **Acceptance tests:** a PHP test fails the build if `window.t(` or `I18N` remains in any first-party JS or view; the manifest test confirms every one of the 62 strings still appears in the JS (as a literal); each affected screen is loaded in a browser (step 6).
+6. **Browser check** (mandatory, with screenshots) for every affected screen: appointment calendar (buttons, empty state, shaded-time note, drag conflict dialog, offline error), invoice form (validation messages, confirm dialog, service search), EMI form, patient search and the "register as new patient" link, global search, booking and follow-up modals (error text), date/time pickers' placeholders, dental chart empty states and "Void this entry", prescription table headers, payroll reverse dialog, inventory usual-cost hint, confirm dialogs ("Are you sure?"). Console must be free of errors.
+All existing user-facing functionality stays: nothing but the wording source changes.
