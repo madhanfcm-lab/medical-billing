@@ -3,7 +3,7 @@
 @section('description', \Illuminate\Support\Str::limit(trim($d->name.($d->qualifications ? ' ('.$d->qualifications.')' : '').($d->specialization ? ', '.$d->specialization : '').' at '.$clinic.', '.$site->text('location').'. '.($d->bio ?? '')), 158))
 @if ($d->photo_path)@section('og_image', \App\Support\SiteImages::url($d->photo_path))@endif
 @push('head')
-<script type="application/ld+json">{!! json_encode(array_filter(['@context' => 'https://schema.org', '@type' => 'Person', 'name' => $d->name, 'jobTitle' => $d->specialization, 'description' => $d->bio, 'image' => $d->photo_path ? \App\Support\SiteImages::url($d->photo_path) : null, 'url' => url()->current(), 'worksFor' => ['@type' => 'Dentist', 'name' => $clinic, 'url' => url('/')]]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+<script type="application/ld+json">{!! json_encode(array_filter(['@context' => 'https://schema.org', '@type' => 'Person', 'name' => $d->name, 'jobTitle' => $d->specialization, 'description' => $d->bio, 'image' => $d->photo_path ? \App\Support\SiteImages::url($d->photo_path) : null, 'url' => url()->current(), 'worksFor' => ['@type' => $site->schemaType(), 'name' => $clinic, 'url' => url('/')]]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endpush
 @section('content')
 @include('website.partials.page-hero', ['current' => $d->name, 'trail' => ['Our Doctors' => route('site.doctors')], 'heading' => e($d->name), 'lead' => $d->specialization])
@@ -18,6 +18,6 @@
         <div class="actions"><a class="btn btn-gold" href="{{ route('site.contact') }}#enquiry"><i class="bi bi-calendar2-check-fill"></i>{{ __('Request an appointment') }}</a>@if ($phone)<a class="btn btn-line" href="tel:+{{ $phoneDigits }}"><i class="bi bi-telephone-fill"></i>{{ $phone }}</a>@endif</div>
     </div>
 </div></section>
-@if ($others->isNotEmpty())<section class="section ivory"><div class="wrap"><div class="head"><h2>{{ __('Our other dentists') }}</h2></div><div class="team few">@foreach ($others as $i => $o)@include('website.partials.doctor-card', ['d' => $o, 'i' => $i])@endforeach</div></div></section>@endif
+@if ($others->isNotEmpty())<section class="section ivory"><div class="wrap"><div class="head"><h2>{{ __('Our other :v1', ['v1' => $site->term('practitioners')]) }}</h2></div><div class="team few">@foreach ($others as $i => $o)@include('website.partials.doctor-card', ['d' => $o, 'i' => $i])@endforeach</div></div></section>@endif
 @include('website.partials.enquiry-section')
 @endsection

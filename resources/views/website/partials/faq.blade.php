@@ -1,4 +1,4 @@
-@php $faqs = $faqs ?? config('website.faqs'); @endphp
+@php $faqs = $faqs ?? $site->copy('faqs'); @endphp
 <section class="section {{ $tone ?? 'ivory' }}" id="faq">
     <div class="wrap">
         <div class="head center reveal"><span class="eyebrow">{{ __('Questions') }}</span><h2>{{ $heading ?? 'Good to' }} <span class="serif">{{ $accent ?? 'know' }}</span></h2></div>

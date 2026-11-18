@@ -2,7 +2,7 @@
     <li class="nav-item"><a class="nav-link {{ request()->routeIs('website.content*') ? 'active' : '' }}" href="{{ route('website.content') }}"><i class="bi bi-pencil-square me-1"></i>{{ __('Content') }}</a></li>
     <li class="nav-item"><a class="nav-link {{ request()->routeIs('website.treatments.*') ? 'active' : '' }}" href="{{ route('website.treatments.index') }}"><i class="bi bi-list-stars me-1"></i>{{ __('Treatments') }}</a></li>
     <li class="nav-item"><a class="nav-link {{ request()->routeIs('website.gallery.*') ? 'active' : '' }}" href="{{ route('website.gallery.index') }}"><i class="bi bi-images me-1"></i>{{ __('Gallery') }}</a></li>
-    <li class="nav-item"><a class="nav-link {{ request()->routeIs('website.cases.*') ? 'active' : '' }}" href="{{ route('website.cases.index') }}"><i class="bi bi-emoji-smile me-1"></i>{{ __('Smiles') }}</a></li>
+    <li class="nav-item"><a class="nav-link {{ request()->routeIs('website.cases.*') ? 'active' : '' }}" href="{{ route('website.cases.index') }}"><i class="bi bi-emoji-smile me-1"></i>{{ __('Results') }}</a></li>
     <li class="nav-item"><a class="nav-link {{ request()->routeIs('website.articles.*') ? 'active' : '' }}" href="{{ route('website.articles.index') }}"><i class="bi bi-journal-text me-1"></i>{{ __('Articles') }}</a></li>
     <li class="nav-item"><a class="nav-link {{ request()->routeIs('website.visitors') ? 'active' : '' }}" href="{{ route('website.visitors') }}"><i class="bi bi-graph-up-arrow me-1"></i>{{ __('Visitors') }}</a></li>
     <li class="nav-item"><a class="nav-link {{ request()->routeIs('website.seo') ? 'active' : '' }}" href="{{ route('website.seo') }}"><i class="bi bi-search me-1"></i>{{ __('SEO check') }}</a></li>

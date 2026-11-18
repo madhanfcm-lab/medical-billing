@@ -1,6 +1,6 @@
 @extends('website.layout')
 @section('title', 'Contact & locations | '.$clinic)
-@section('description', 'Find '.$clinic.' in '.$site->text('location').': addresses, phone numbers, opening hours and directions.')
+@section('description', 'Find '.$clinic.$site->inLocation().': addresses, phone numbers, opening hours and directions.')
 @section('content')
 @include('website.partials.page-hero', ['current' => 'Contact', 'heading' => __('Visit us, <span class="serif">or get in touch</span>'), 'lead' => 'Call, message us on WhatsApp, or send an enquiry and we will ring you back.'])
 <h2 class="sr-only">{{ __('Our branches') }}</h2>

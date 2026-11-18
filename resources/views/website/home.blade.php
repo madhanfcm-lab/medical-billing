@@ -1,4 +1,5 @@
 @extends('website.layout')
+@section('title', $site->setting('site_seo_title') ?: $site->term('seo_noun').$site->inLocation().' | '.$clinic)
 @php
     $n = count($cards);
     $branchWord = $n > 1 ? ucfirst(\App\Services\WebsiteContent::word($n)).' branches' : 'Our clinic';
@@ -7,7 +8,7 @@
     $about = preg_split('/\R{2,}/', trim($site->text('about')));
     $reviewUrl = $site->googleUrl();
     $team = $site->doctors();
-    $steps = config('website.steps');
+    $steps = $site->copy('steps');
     $years = $site->setting('site_established') ? max(0, now()->year - (int) $site->setting('site_established')) : 0;
     $heroImg = $site->heroImage();   // uploaded under Website → Content; no picture means no hero photo
     $aboutImg = $site->aboutImage() ?? ($photos->first() ? \App\Support\SiteImages::url($photos->first()->path) : null);
@@ -18,7 +19,7 @@
         $site->patientsTreated() ? ['v' => $site->patientsTreated(), 'l' => 'Patients treated', 'plus' => true] : null,
         $years >= 1 ? ['v' => $years, 'l' => $years === 1 ? 'Year of care' : 'Years of care'] : null,
         $rating ? ['v' => (float) $rating['v'], 'dec' => 1, 'l' => 'Google rating ('.$rating['n'].' reviews)', 'star' => true] : null,
-        $n ? ['v' => $n, 'l' => $n === 1 ? 'Branch' : 'Branches in '.$site->area()] : null,
+        $n ? ['v' => $n, 'l' => $n === 1 ? 'Branch' : 'Branches'.$site->inArea()] : null,
     ]));
 @endphp
 @push('head')@if ($heroImg)<link rel="preload" as="image" href="{{ $heroImg }}" fetchpriority="high">@endif @endpush
@@ -26,8 +27,8 @@
 <section class="hero">
     <div class="wrap hero-wrap {{ $heroImg ? '' : 'no-photo' }}">
         <div class="hero-copy">
-            <span class="hero-badge"><i class="bi bi-shield-check"></i> {{ __(':v1 · Multi-Speciality Dental Hospital', ['v1' => $clinic]) }}</span>
-            <h1>{{ __('Dental clinic in :v1', ['v1' => $site->text('location')]) }}</h1>
+            <span class="hero-badge"><i class="bi bi-shield-check"></i> {{ $clinic }} · {{ $site->term('badge') }}</span>
+            <h1>{{ ucfirst($site->term('clinic')).$site->inLocation() }}</h1>
             <p class="tagline">{{ $site->text('tagline') }}</p>
             <p class="lead">{{ $site->text('intro') }}</p>
             <div class="actions">
@@ -50,7 +51,7 @@
                 <img class="hero-bg" src="{{ $heroImg }}" alt="{{ $clinic }}" width="900" height="900" fetchpriority="high" decoding="async">
                 @if ($rating)<div class="hero-flag top glass glass-dark glass-img" data-zone="badges"><i class="bi bi-star-fill"></i><span><b>{{ __(':v1 Google rating', ['v1' => number_format((float) $rating['v'], 1)]) }}</b>{{ __(':v1 reviews', ['v1' => $rating['n']]) }}</span></div>@endif
                 @if ($years >= 1)<div class="hero-flag mid glass glass-dark glass-img" data-zone="badges"><i class="bi bi-award-fill"></i><span><b>{{ $years }} {{ \Illuminate\Support\Str::plural('year', $years) }}</b>{{ __('of care') }}</span></div>@endif
-                <div class="hero-flag bottom glass glass-dark glass-img" data-zone="badges"><i class="bi bi-buildings-fill"></i><span><b>{{ $n > 1 ? $n.' branches' : 'Our clinic' }}</b>in {{ $site->area() }}</span></div>
+                <div class="hero-flag bottom glass glass-dark glass-img" data-zone="badges"><i class="bi bi-buildings-fill"></i><span><b>{{ $n > 1 ? $n.' branches' : 'Our clinic' }}</b>{{ trim($site->inArea()) }}</span></div>
             </div>
         </div>
         @endif
@@ -80,7 +81,7 @@
             <div class="head" style="margin:16px 0 22px"><h2>{{ __('Care you can trust,') }} <span class="serif">{{ __('close to home') }}</span></h2></div>
             <div class="prose"><p>{{ $about[0] }}</p>@if (isset($about[1]))<p>{{ $about[1] }}</p>@endif</div>
             @if (count($stats) > 1)<dl class="stats">@foreach ($stats as $s)<div><dt><span data-count="{{ $s['v'] }}" @if (! empty($s['dec'])) data-decimals="{{ $s['dec'] }}" @endif>{{ ! empty($s['dec']) ? number_format($s['v'], $s['dec']) : number_format($s['v']) }}</span>@if (! empty($s['plus']))+@endif @if (! empty($s['star']))<span class="star">★</span>@endif</dt><dd>{{ $s['l'] }}</dd></div>@endforeach</dl>@endif
-            <ul class="ticks">@foreach (collect(config('website.why'))->take(3) as $w)<li><i class="bi bi-check2"></i>{{ $w['title'] }}</li>@endforeach</ul>
+            <ul class="ticks">@foreach (collect($site->copy('why'))->take(3) as $w)<li><i class="bi bi-check2"></i>{{ $w['title'] }}</li>@endforeach</ul>
             <div class="actions"><a href="{{ route('site.about') }}" class="btn btn-brand">{{ __('Our story') }} <i class="bi bi-arrow-right"></i></a><a href="#enquiry" class="btn btn-line">{{ __('Book an Appointment') }}</a></div>
         </div>
     </div>
@@ -88,16 +89,16 @@
 
 <section class="section sage" id="treatments">
     <div class="wrap">
-        <div class="head-row"><div class="head"><span class="eyebrow">{{ __('Treatments') }}</span><h2>{{ __('Complete dental care,') }} <span class="serif">{{ __('under one roof') }}</span></h2></div><a href="{{ route('site.treatments') }}" class="btn btn-line">{{ __('All treatments') }} <i class="bi bi-arrow-right"></i></a></div>
+        <div class="head-row"><div class="head"><span class="eyebrow">{{ __('Treatments') }}</span><h2>{{ __('Complete :v1,', ['v1' => $site->term('care')]) }} <span class="serif">{{ __('under one roof') }}</span></h2></div><a href="{{ route('site.treatments') }}" class="btn btn-line">{{ __('All treatments') }} <i class="bi bi-arrow-right"></i></a></div>
         <div class="cards">@foreach ($treatments as $i => $t)@include('website.partials.treatment-card', ['t' => $t, 'i' => $i])@endforeach</div>
-        <div class="pills"><span class="lbl">{{ __('Also available:') }}</span>@foreach (config('website.more_treatments') as $m)<span class="pill"><i class="bi bi-check2-circle"></i>{{ $m }}</span>@endforeach</div>
+        <div class="pills"><span class="lbl">{{ __('Also available:') }}</span>@foreach ($site->copy('more_treatments') as $m)<span class="pill"><i class="bi bi-check2-circle"></i>{{ $m }}</span>@endforeach</div>
     </div>
 </section>
 
 @if ($site->cases()->isNotEmpty())
 <section class="section" id="smiles">
     <div class="wrap">
-        <div class="head center"><span class="eyebrow">{{ __('Real results') }}</span><h2>{{ __('Smile') }} <span class="serif">{{ __('transformations') }}</span></h2><p>{!! __('Drag the handle to compare before and after. Shown with each patient\'s written consent. Results differ from person to person.') !!}</p></div>
+        <div class="head center"><span class="eyebrow">{{ __('Real results') }}</span><h2>{{ $site->termSplit('results_title')[0] }} <span class="serif">{{ $site->termSplit('results_title')[1] }}</span></h2><p>{!! __('Drag the handle to compare before and after. Shown with each patient\'s written consent. Results differ from person to person.') !!}</p></div>
         <div class="cases cases-{{ min($site->cases()->count(), 3) }}">@foreach ($site->cases()->take(3) as $c)
             <figure class="ba" data-ba style="--pos: 50%">
                 <img class="ba-after" src="{{ \App\Support\SiteImages::url($c->after_path) }}" alt="After: {{ $c->title }}" width="800" height="600" loading="lazy" decoding="async">
@@ -113,15 +114,15 @@
 
 <section class="section ivory" id="why">
     <div class="wrap">
-        <div class="head center"><span class="eyebrow">{{ __('Why :v1', ['v1' => \Illuminate\Support\Str::before($clinic, ' ')]) }}</span><h2>{{ __('Care that feels') }} <span class="serif">{{ __('unhurried') }}</span></h2><p>{{ __('We want you to leave understanding your teeth, comfortable with the plan, and clear about the cost.') }}</p></div>
-        <div class="why">@foreach (config('website.why') as $i => $y)<div class="why-item"><div class="ic"><i class="bi {{ $y['icon'] }}"></i></div><h3>{{ $y['title'] }}</h3><p>{{ $y['text'] }}</p></div>@endforeach</div>
+        <div class="head center"><span class="eyebrow">{{ __('Why :v1', ['v1' => \Illuminate\Support\Str::before($clinic, ' ')]) }}</span><h2>{{ __('Care that feels') }} <span class="serif">{{ __('unhurried') }}</span></h2><p>{{ __('We want you to leave understanding :v1, comfortable with the plan, and clear about the cost.', ['v1' => $site->term('body')]) }}</p></div>
+        <div class="why">@foreach ($site->copy('why') as $i => $y)<div class="why-item"><div class="ic"><i class="bi {{ $y['icon'] }}"></i></div><h3>{{ $y['title'] }}</h3><p>{{ $y['text'] }}</p></div>@endforeach</div>
     </div>
 </section>
 
 @if ($team->isNotEmpty())
 <section class="section" id="team">
     <div class="wrap">
-        <div class="head-row"><div class="head"><span class="eyebrow">{{ __('Our doctors') }}</span><h2>{{ __('The dentists who will') }} <span class="serif">{{ __('look after you') }}</span></h2></div><a href="{{ route('site.doctors') }}" class="btn btn-line">{{ __('Meet the team') }} <i class="bi bi-arrow-right"></i></a></div>
+        <div class="head-row"><div class="head"><span class="eyebrow">{{ __('Our doctors') }}</span><h2>{{ __('The :v1 who will', ['v1' => $site->term('practitioners')]) }} <span class="serif">{{ __('look after you') }}</span></h2></div><a href="{{ route('site.doctors') }}" class="btn btn-line">{{ __('Meet the team') }} <i class="bi bi-arrow-right"></i></a></div>
         <div class="team {{ $team->count() < 3 ? 'few' : '' }}">@foreach ($team as $i => $d)@include('website.partials.doctor-card', ['d' => $d, 'i' => $i])@endforeach</div>
     </div>
 </section>
@@ -190,7 +191,7 @@
 
 @if ($site->articles()->isNotEmpty())
 <section class="section sage"><div class="wrap">
-    <div class="head-row"><div class="head"><span class="eyebrow">{{ __('Dental insights') }}</span><h2>{{ __('From our') }} <span class="serif">{{ __('blog') }}</span></h2></div><a href="{{ route('site.blog') }}" class="btn btn-line">{{ __('All articles') }} <i class="bi bi-arrow-right"></i></a></div>
+    <div class="head-row"><div class="head"><span class="eyebrow">{{ __(':v1 insights', ['v1' => $site->term('blog')]) }}</span><h2>{{ __('From our') }} <span class="serif">{{ __('blog') }}</span></h2></div><a href="{{ route('site.blog') }}" class="btn btn-line">{{ __('All articles') }} <i class="bi bi-arrow-right"></i></a></div>
     <div class="posts">@foreach ($site->articles(3) as $a)@include('website.partials.post-card', ['a' => $a])@endforeach</div>
 </div></section>
 @endif

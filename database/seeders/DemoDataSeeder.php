@@ -45,6 +45,8 @@ class DemoDataSeeder extends Seeder
 {
     public const DEMO_PASSWORD = 'Demo@12345';
 
+    public const DEMO_ADMIN_EMAIL = 'admin@clinic.test';
+
     /** @var array<string, Doctor> */
     private array $doctors = [];
 
@@ -64,8 +66,10 @@ class DemoDataSeeder extends Seeder
             return;
         }
 
-        $this->call([RolesAndPermissionsSeeder::class, AdminUserSeeder::class]);
-        $admin = User::where('email', config('clinic.admin.email'))->firstOrFail();
+        $this->call(RolesAndPermissionsSeeder::class);
+        // The demo needs a login to show things off: the configured admin, else the well-known demo one (a demo is explicit, never a default install).
+        (new AdminUserSeeder)->createAdmin($this->adminEmail(), config('clinic.admin.password') ?: AdminUserSeeder::DEMO_PASSWORD);
+        $admin = User::where('email', $this->adminEmail())->firstOrFail();
         Auth::login($admin);   // so created_by and the audit log name a real person
 
         DB::transaction(function () {
@@ -84,7 +88,13 @@ class DemoDataSeeder extends Seeder
         });
 
         Auth::logout();
-        $this->command?->info('Demo data loaded. Log in as admin@clinic.test / receptionist rita@clinic.test / doctor dr.rao@clinic.test.');
+        $this->command?->info('Demo data loaded. Log in as '.$this->adminEmail().' / receptionist rita@clinic.test / doctor dr.rao@clinic.test.');
+    }
+
+    /** ADMIN_EMAIL when set, else the demo admin. */
+    private function adminEmail(): string
+    {
+        return config('clinic.admin.email') ?: self::DEMO_ADMIN_EMAIL;
     }
 
     private function settings(): void
@@ -112,7 +122,7 @@ class DemoDataSeeder extends Seeder
         // A second branch, so the branch switcher and per-branch data can be tried straight away.
         $main = Branch::main();
         $this->second = Branch::create(['name' => 'Kothrud Branch', 'code' => 'KOT', 'address' => "12, Karve Road, Kothrud\nPune, Maharashtra 411038", 'phone' => '020 2555 0177', 'is_active' => true]);
-        User::where('email', config('clinic.admin.email'))->first()?->branches()->syncWithoutDetaching([$main->id]);
+        User::where('email', $this->adminEmail())->first()?->branches()->syncWithoutDetaching([$main->id]);
         User::where('email', 'rita@clinic.test')->first()->branches()->sync([$main->id, $this->second->id]);
         User::where('email', 'dr.rao@clinic.test')->first()->branches()->sync([$main->id, $this->second->id]);
     }

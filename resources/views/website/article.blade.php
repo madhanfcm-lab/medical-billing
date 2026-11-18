@@ -13,7 +13,7 @@
     <div class="wrap">
         <div class="article">
             <div class="article-pills">
-                <span class="article-pill"><i class="bi bi-journal-medical"></i> {{ __('Dental Health') }}</span>
+                <span class="article-pill"><i class="bi bi-journal-medical"></i> {{ $site->term('article_pill') }}</span>
                 <span class="article-pill"><i class="bi bi-calendar3"></i> {{ $article->published_at->translatedFormat('d M Y') }}</span>
                 <span class="article-pill"><i class="bi bi-clock"></i> {{ __(':v1 min read', ['v1' => $article->reading_minutes]) }}</span>
                 @if ($article->author)
@@ -44,7 +44,7 @@
                     <i class="bi bi-info-circle-fill" style="font-size:1.35rem;color:var(--gold-dark);flex-shrink:0;margin-top:2px"></i>
                     <div>
                         <strong style="color:var(--ink);display:block;margin-bottom:4px;font-size:1.02rem">{{ __('Clinical Educational Guidance') }}</strong>
-                        {{ __('This article is written for general patient education. It is not a substitute for an in-person examination, radiographic assessment, or clinical diagnosis. If you are experiencing pain, sensitivity, or dental trauma, please') }} <a href="{{ route('site.contact') }}#enquiry">{{ __('book a visit') }}</a> {{ __('with our dental specialists.') }}
+                        {{ $site->term('article_note') }} <a href="{{ route('site.contact') }}#enquiry">{{ __('book a visit') }}</a> {{ $site->term('article_cta') }}
                     </div>
                 </div>
             </div>
@@ -56,14 +56,14 @@
                 </div>
                 <div class="article-author-info">
                     <b>{{ $article->author ?: $clinic.' Clinical Team' }}</b>
-                    <span>{{ __('Consultation & Specialized Care · Kundrathur, Chennai') }}</span>
+                    <span>{{ __('Consultation & Specialized Care') }}{{ $site->text('location') !== '' ? ' · '.$site->text('location') : '' }}</span>
                 </div>
             </div>
 
             <div style="background:linear-gradient(135deg, var(--teal-900), var(--teal-950)); color:#fff; border-radius:var(--r-lg); padding:32px; margin-top:36px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:20px; box-shadow:var(--shadow-md); border:1px solid rgba(255,255,255,0.08)">
                 <div style="max-width:440px">
-                    <h3 style="color:#fff; font-size:1.35rem; margin-bottom:6px">{{ __('Have questions about your teeth or gums?') }}</h3>
-                    <p style="color:var(--teal-100); font-size:.92rem; margin:0; line-height:1.5">{{ __('Schedule a comprehensive check-up with Dr. Surya and Dr. Harini at our Kundrathur clinic.') }}</p>
+                    <h3 style="color:#fff; font-size:1.35rem; margin-bottom:6px">{{ $site->term('article_ask') }}</h3>
+                    <p style="color:var(--teal-100); font-size:.92rem; margin:0; line-height:1.5">{{ $site->term('article_ask_text') }}</p>
                 </div>
                 <div style="display:flex; gap:12px; flex-wrap:wrap">
                     <a href="#enquiry" class="btn btn-gold"><i class="bi bi-calendar2-check-fill"></i> {{ __('Request Appointment') }}</a>

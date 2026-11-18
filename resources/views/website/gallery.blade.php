@@ -1,6 +1,6 @@
 @extends('website.layout')
 @section('title', 'Gallery | '.$clinic)
-@section('description', 'Photos of '.$clinic.' in '.$site->text('location').'.')
+@section('description', 'Photos of '.$clinic.$site->inLocation().'.')
 @section('content')
 @include('website.partials.page-hero', ['current' => 'Gallery', 'heading' => __('A look <span class="serif">inside</span>'), 'lead' => 'Our clinic, our team and our work.'])
 <section class="section ivory">

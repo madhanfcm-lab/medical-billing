@@ -9,7 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Website → Smiles: before-and-after cases for the home page slider. Each needs the patient's written consent. */
+/** Website → Results: before-and-after cases for the home page slider. Each needs the patient's written consent. */
 class CaseController extends Controller
 {
     public function index(): View
@@ -28,7 +28,7 @@ class CaseController extends Controller
         $case = new WebsiteCase($data + ['before_path' => SiteImages::store($request->file('before'), 1400), 'after_path' => SiteImages::store($request->file('after'), 1400)]);
         $case->save();
 
-        return redirect()->route('website.cases.index')->with('success', __('Smile added to the website.'));
+        return redirect()->route('website.cases.index')->with('success', __('Result added to the website.'));
     }
 
     public function edit(WebsiteCase $case): View
@@ -47,7 +47,7 @@ class CaseController extends Controller
         }
         $case->update($data);
 
-        return redirect()->route('website.cases.index')->with('success', __('Smile updated.'));
+        return redirect()->route('website.cases.index')->with('success', __('Result updated.'));
     }
 
     public function destroy(WebsiteCase $case): RedirectResponse
@@ -56,7 +56,7 @@ class CaseController extends Controller
         SiteImages::delete($case->after_path);
         $case->delete();
 
-        return redirect()->route('website.cases.index')->with('success', __('Smile removed.'));
+        return redirect()->route('website.cases.index')->with('success', __('Result removed.'));
     }
 
     /** @return array<string, mixed> */
@@ -71,7 +71,7 @@ class CaseController extends Controller
             'before' => [$creating ? 'required' : 'nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:8192'],
             'after' => [$creating ? 'required' : 'nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:8192'],
         ], [
-            'consent_given.accepted' => 'Tick the box to confirm you have the patient\'s written consent. Without it the smile cannot be shown.',
+            'consent_given.accepted' => 'Tick the box to confirm you have the patient\'s written consent. Without it the result cannot be shown.',
             'before.required' => 'Add the “before” photo.', 'after.required' => 'Add the “after” photo.',
         ]);
 

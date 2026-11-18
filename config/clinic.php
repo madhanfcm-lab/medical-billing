@@ -2,12 +2,13 @@
 
 return [
     /*
-    | First admin account created by the AdminUserSeeder. Read through config() (not env()) so it still
+    | First clinic admin, created by the AdminUserSeeder ONLY when ADMIN_EMAIL is set: a fresh install has no default login.
+    | With no ADMIN_PASSWORD a random one is generated and printed once. Read through config() (not env()) so it still
     | works when the configuration is cached in production.
     */
     'admin' => [
         'name' => env('ADMIN_NAME', 'Administrator'),
-        'email' => env('ADMIN_EMAIL', 'admin@clinic.test'),
+        'email' => env('ADMIN_EMAIL'),
         'password' => env('ADMIN_PASSWORD'),
     ],
 

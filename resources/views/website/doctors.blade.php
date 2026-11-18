@@ -1,10 +1,10 @@
 @extends('website.layout')
-@section('title', 'Our dentists | '.$clinic)
-@section('description', 'Meet the dentists at '.$clinic.' in '.$site->text('location').'.')
+@section('title', 'Our '.$site->term('practitioners').' | '.$clinic)
+@section('description', 'Meet the '.$site->term('practitioners').' at '.$clinic.$site->inLocation().'.')
 @php $doctors = $site->doctors(); @endphp
 @section('content')
-@include('website.partials.page-hero', ['current' => 'Our team', 'heading' => __('Meet <span class="serif">our dentists</span>'), 'lead' => 'The people who will examine you, explain your options and look after your treatment.'])
-<h2 class="sr-only">{{ __('Our dentists') }}</h2>
+@include('website.partials.page-hero', ['current' => 'Our team', 'heading' => __('Meet <span class="serif">our :v1</span>', ['v1' => e($site->term('practitioners'))]), 'lead' => 'The people who will examine you, explain your options and look after your treatment.'])
+<h2 class="sr-only">{{ __('Our :v1', ['v1' => $site->term('practitioners')]) }}</h2>
 <section class="section ivory">
     <div class="wrap">
         @if ($doctors->isEmpty())

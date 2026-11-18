@@ -41,7 +41,7 @@ class PublicWebsiteController extends Controller
     {
         $site = new WebsiteContent;   // one per request: it never carries one clinic's data into another's page
         $treatment = $site->treatment($slug) ?? abort(404);
-        $faqs = collect(config('website.treatments'))->firstWhere('title', $treatment->title)['faqs'] ?? [];
+        $faqs = collect($site->starterTreatments())->firstWhere('title', $treatment->title)['faqs'] ?? [];
 
         return view('website.treatment', ['site' => $site, 'treatment' => $treatment, 'faqs' => $faqs, 'related' => $site->treatments()->reject(fn ($t) => $t->slug === $slug)->take(3)]);
     }

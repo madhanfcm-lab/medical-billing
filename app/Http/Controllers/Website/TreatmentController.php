@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Website;
 
 use App\Http\Controllers\Controller;
 use App\Models\WebsiteTreatment;
+use App\Services\WebsiteContent;
+use App\Support\CurrentBranch;
 use App\Support\SiteImages;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,11 +16,13 @@ use Illuminate\View\View;
 class TreatmentController extends Controller
 {
     public const ICONS = ['bi-search-heart' => 'Check-up', 'bi-heart-pulse' => 'Pain / heart-beat', 'bi-shield-plus' => 'Implant / protection', 'bi-emoji-smile' => 'Smile', 'bi-stars' => 'Whitening', 'bi-balloon-heart' => 'Children',
-        'bi-tools' => 'Tools', 'bi-activity' => 'Activity', 'bi-bandaid' => 'Care', 'bi-capsule' => 'Medicine', 'bi-lightning-charge' => 'Laser', 'bi-gem' => 'Cosmetic', 'bi-person-hearts' => 'Family', 'bi-droplet-half' => 'Hygiene'];
+        'bi-tools' => 'Tools', 'bi-activity' => 'Activity', 'bi-bandaid' => 'Care', 'bi-capsule' => 'Medicine', 'bi-lightning-charge' => 'Laser', 'bi-gem' => 'Cosmetic', 'bi-person-hearts' => 'Family', 'bi-droplet-half' => 'Hygiene',
+        'bi-thermometer-half' => 'Fever / illness', 'bi-eye' => 'Eye', 'bi-eyeglasses' => 'Spectacles', 'bi-binoculars' => 'Examination', 'bi-ear' => 'Ear', 'bi-wind' => 'Nose / breathing', 'bi-mic' => 'Voice / throat',
+        'bi-person-standing' => 'Back / posture', 'bi-graph-up-arrow' => 'Growth / progress', 'bi-shield-check' => 'Prevention', 'bi-calendar2-heart' => 'Women\'s health', 'bi-clipboard2-pulse' => 'Check-up', 'bi-emoji-neutral' => 'Skin', 'bi-scissors' => 'Hair', 'bi-bicycle' => 'Sports'];
 
     public function index(): View
     {
-        return view('website-admin.treatments.index', ['treatments' => WebsiteTreatment::query()->ordered()->get(), 'starters' => count(config('website.treatments'))]);
+        return view('website-admin.treatments.index', ['treatments' => WebsiteTreatment::query()->ordered()->get(), 'starters' => count($this->site()->starterTreatments())]);
     }
 
     public function create(): View
@@ -55,6 +59,12 @@ class TreatmentController extends Controller
         return redirect()->route('website.treatments.index')->with('success', __('Treatment removed from the website.'));
     }
 
+    /** The starter wording of the signed-in clinic's specialty (WebsiteContent for the clinic being managed, not the public address). */
+    private function site(): WebsiteContent
+    {
+        return new WebsiteContent(app(CurrentBranch::class)->organizationWriteId());
+    }
+
     /** Copy the starter treatments in so they can be edited (only when there are none yet). */
     public function loadStarters(): RedirectResponse
     {
@@ -62,7 +72,7 @@ class TreatmentController extends Controller
             return back()->with('error', __('You already have treatment pages.'));
         }
 
-        foreach (config('website.treatments') as $i => $t) {
+        foreach ($this->site()->starterTreatments() as $i => $t) {
             WebsiteTreatment::create([
                 'slug' => Str::slug($t['title']), 'title' => $t['title'], 'icon' => $t['icon'], 'tag' => $t['tag'] ?? null, 'category' => $t['category'] ?? null, 'summary' => $t['text'],
                 'body' => $t['body'] ?? null, 'benefits' => $t['benefits'] ?? [], 'sort_order' => $i + 1, 'is_active' => true,
