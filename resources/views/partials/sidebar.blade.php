@@ -8,6 +8,7 @@
             ['Customers', 'bi-building', 'platform.organizations.index', 'platform.organizations.*', 'platform'],
             ['Payments received', 'bi-cash-coin', 'platform.payments.index', 'platform.payments.*', 'platform'],
             ['Activity', 'bi-clock-history', 'platform.activity.index', 'platform.activity.*', 'platform'],
+            ['Demo requests', 'bi-megaphone', 'platform.demo-requests.index', 'platform.demo-requests.*', 'platform'],
         ]],
         ['title' => null, 'items' => [
             ['Dashboard', 'bi-grid-1x2', 'dashboard', 'dashboard', 'dashboard.view'],
@@ -72,7 +73,7 @@
     // Only what this person may open, in this clinic's specialties.
     $user = auth()->user();
     foreach ($groups as $gi => $g) {
-        $groups[$gi]['visible'] = array_values(array_filter($g['items'], fn ($i) => $user->can($i[4]) && Route::has($i[2]) && (! isset($i[5]) || $specialtyGate->allowsCurrent($i[5]))));
+        $groups[$gi]['visible'] = array_values(array_filter($g['items'], fn ($i) => (request()->attributes->get('host_surface') !== 'admin' || str_starts_with($i[2], 'platform.')) && $user->can($i[4]) && Route::has($i[2]) && (! isset($i[5]) || $specialtyGate->allowsCurrent($i[5]))));
     }
     $totalEntries = array_sum(array_map(fn ($g) => count($g['visible']), $groups));
     // Short menus (receptionist, doctor) show everything open. A long menu keeps only the daily groups open, plus the group holding the current page.

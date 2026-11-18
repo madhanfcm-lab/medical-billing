@@ -27,7 +27,8 @@ class ResolveClinicPath
     {
         $this->forget();   // belt and braces: an earlier request in the same process must not leave its clinic behind
 
-        if (! config('clinic.path_sites')) {
+        // The product's own website (marketing host) has its own pages: a clinic named /features must not take them over.
+        if (! config('clinic.path_sites') || $request->attributes->get('host_surface') === 'marketing') {
             return $next($request);
         }
 

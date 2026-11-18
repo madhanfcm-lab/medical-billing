@@ -8,6 +8,7 @@ use App\Http\Middleware\NoIndexPrivateAreas;
 use App\Http\Middleware\ResolveBranch;
 use App\Http\Middleware\ResolveClinicPath;
 use App\Http\Middleware\ResolveTenantHost;
+use App\Http\Middleware\SeparateHosts;
 use App\Http\Middleware\TrackWebsiteVisit;
 use App\Support\ApiExceptionRenderer;
 use Illuminate\Foundation\Application;
@@ -29,6 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['webhooks/razorpay', 'track']);
         // A clinic's name at the start of the path (yourapp.com/harya) is read before routing.
         $middleware->prepend(ResolveClinicPath::class);
+        // Host separation (config/hosts.php) comes before everything else, so it also runs before sessions.
+        $middleware->prepend(SeparateHosts::class);
         $middleware->web(append: [ResolveTenantHost::class, NoIndexPrivateAreas::class]);
 
         $middleware->redirectGuestsTo(fn ($request) => $request->is('patient', 'patient/*') ? route('portal.login') : route('login'));

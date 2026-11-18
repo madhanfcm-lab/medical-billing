@@ -13,7 +13,7 @@ class NoIndexPrivateAreas
     {
         $response = $next($request);
         $name = (string) $request->route()?->getName();
-        if ($name !== 'home' && ! str_starts_with($name, 'site.') && ! str_starts_with($name, 'public.')) {
+        if ($name !== 'home' && ! str_starts_with($name, 'site.') && ! str_starts_with($name, 'public.') && ! str_starts_with($name, 'marketing.')) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         }
 

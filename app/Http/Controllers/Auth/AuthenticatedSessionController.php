@@ -28,7 +28,10 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        // On the admin host the clinic dashboard does not exist: the platform owner lands on the customers list.
+        $home = $request->attributes->get('host_surface') === 'admin' ? route('platform.organizations.index', absolute: false) : route('dashboard', absolute: false);
+
+        return redirect()->intended($home);
     }
 
     /**

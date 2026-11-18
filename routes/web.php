@@ -50,6 +50,9 @@ use App\Http\Controllers\WebsiteTrackController;
 use App\Http\Middleware\RootSiteGate;
 use Illuminate\Support\Facades\Route;
 
+// The product website and the roots of the app and admin hosts (host-bound routes: they come first).
+require __DIR__.'/marketing.php';
+
 /*
 |--------------------------------------------------------------------------
 | Public Dental Clinic Website (Harya Dental Care, Kundrathur)
