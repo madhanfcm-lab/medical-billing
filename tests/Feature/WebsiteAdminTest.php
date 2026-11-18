@@ -29,6 +29,7 @@ class WebsiteAdminTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Organization::query()->update(['primary_specialty' => 'dental', 'specialty_state' => 'confirmed']);   // these tests describe a dental clinic's starter site
         $this->seed(RolesAndPermissionsSeeder::class);
         Storage::fake('public');
         $this->admin = User::factory()->create()->assignRole('admin');
@@ -133,13 +134,13 @@ class WebsiteAdminTest extends TestCase
         $this->actingAs($this->admin)->get('/website/treatments')->assertSee('No treatment pages of your own yet')->assertSee('standard treatments');
 
         $this->post('/website/treatments/load-starters')->assertRedirect(route('website.treatments.index'));
-        $this->assertSame(count(config('website.treatments')), WebsiteTreatment::count());
+        $this->assertSame(count(config('specialty_presets.dental.website.treatments')), WebsiteTreatment::count());
         $first = WebsiteTreatment::orderBy('sort_order')->first();
         $this->assertSame('check-ups-cleaning', $first->slug);
         $this->assertNotEmpty($first->benefits);
 
         $this->post('/website/treatments/load-starters')->assertSessionHas('error');
-        $this->assertSame(count(config('website.treatments')), WebsiteTreatment::count());
+        $this->assertSame(count(config('specialty_presets.dental.website.treatments')), WebsiteTreatment::count());
     }
 
     public function test_treatments_are_added_edited_and_removed(): void

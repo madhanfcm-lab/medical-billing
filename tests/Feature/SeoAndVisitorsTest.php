@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Branch;
 use App\Models\Doctor;
+use App\Models\Organization;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\WebsiteArticle;
@@ -41,6 +42,7 @@ class SeoAndVisitorsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Organization::query()->update(['primary_specialty' => 'dental', 'specialty_state' => 'confirmed']);   // these tests describe a dental clinic's starter site
         $this->seed(RolesAndPermissionsSeeder::class);
         Branch::query()->delete();
         $this->main = Branch::create(['name' => 'Kundrathur Main Branch', 'code' => 'KUN', 'address' => '51A Main Road, Kundrathur', 'phone' => '+91 90000 00001', 'is_active' => true,
@@ -60,7 +62,7 @@ class SeoAndVisitorsTest extends TestCase
 
     public function test_titles_can_be_overridden_and_the_home_page_has_a_keyword_heading(): void
     {
-        Setting::setMany(['site_seo_title' => 'Best Dentist in Kundrathur | Harya', 'site_seo_description' => 'Gentle dental care.', 'site_google_verification' => 'abc123']);
+        Setting::setMany(['site_location' => 'Kundrathur, Chennai', 'site_seo_title' => 'Best Dentist in Kundrathur | Harya', 'site_seo_description' => 'Gentle dental care.', 'site_google_verification' => 'abc123']);
         $this->get('/')->assertSee('<title>Best Dentist in Kundrathur | Harya</title>', false)->assertSee('content="Gentle dental care."', false)->assertSee('google-site-verification" content="abc123"', false)
             ->assertSee('<h1>Dental clinic in Kundrathur, Chennai</h1>', false);
     }
