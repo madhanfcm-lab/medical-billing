@@ -328,7 +328,7 @@ php artisan test --filter=EmiTest     # one class
 ./vendor/bin/pint                     # code style
 ```
 
-**1,025 tests, ~13,500 assertions** (SQLite). They cover, among others: invoice totals (item and bill discounts, GST, rounding); partial and
+**1,028 tests, ~13,500 assertions** (SQLite). They cover, among others: invoice totals (item and bill discounts, GST, rounding); partial and
 full payments; overpayment and double-payment protection; cancellation rules; EMI schedule generation (months mode, monthly
 mode, due-day clamping, 60-month limit); EMI payment allocation (less / exact / more than an instalment, spanning several,
 oldest first, early settlement); EMI reschedule history; follow-up transitions and the nightly job; attendance

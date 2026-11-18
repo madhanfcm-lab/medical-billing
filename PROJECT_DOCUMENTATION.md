@@ -552,4 +552,4 @@ Each module plugs in through drop-in files (`docs/MODULE_CONTRACT.md`) and has i
 
 ---
 
-**Verified test status:** after Phases 1-10, `php artisan test` gives **1,025 tests passed, 13,499 assertions, 0 failures** (SQLite in-memory). Baseline before Phase 1: 623 tests. **Not yet run against MySQL.**
+**Verified test status:** after Phases 1-10, `php artisan test` gives **1,028 tests passed, 13,521 assertions, 0 failures** (SQLite in-memory). Baseline before Phase 1: 623 tests. **Not yet run against MySQL.**
