@@ -8,6 +8,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/apple-touch-icon.png') }}">
 <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
 @include('website.partials.theme-head')
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link href="{{ asset('css/site.css') }}" rel="stylesheet">
     @include('website.partials.theme-style')</head>
 <body><div style="position:absolute;top:14px;right:14px">@include('website.partials.theme-switch')</div><main class="err-page"><div>
