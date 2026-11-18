@@ -439,6 +439,7 @@ class PlatformExtrasTest extends TestCase
 
     public function test_without_a_domain_nothing_changes(): void
     {
+        config(['clinic.path_sites' => false]);   // with neither a base domain nor clinic names in the path, a new clinic gets no address (the default now gives one: see ClinicPathSitesTest)
         $this->assertNull($this->alpha->url());
         $this->get('http://alpha.example.test/login')->assertOk()->assertDontSee('Alpha Clinic');
         $this->actingAs($this->owner)->post('/platform/organizations', ['clinic_name' => 'Plain', 'admin_name' => 'P', 'email' => 'p@example.test', 'max_branches' => 1])->assertSessionHasNoErrors();

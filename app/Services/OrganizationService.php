@@ -26,7 +26,7 @@ class OrganizationService
             $org = Organization::create([
                 'name' => $data['clinic_name'], 'max_branches' => max(1, $maxBranches), 'is_active' => true,
                 'trial_ends_at' => $trialDays ? today()->addDays($trialDays) : null,
-                'subdomain' => $subdomain ?: (config('clinic.base_domain') ? $this->freeSubdomain($data['clinic_name']) : null),
+                'subdomain' => $subdomain ?: (config('clinic.base_domain') || config('clinic.path_sites') ? $this->freeSubdomain($data['clinic_name']) : null),
             ]);
 
             $branch = new Branch(['name' => 'Main Branch', 'code' => 'MAIN', 'is_active' => true]);

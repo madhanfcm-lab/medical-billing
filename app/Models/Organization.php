@@ -134,6 +134,21 @@ class Organization extends Model
         return "{$scheme}://{$this->subdomain}.{$base}".($port ? ":{$port}" : '');
     }
 
+    /** Where its public website is: its own address when a base domain is set up, else its name in the path (yourapp.com/harya). */
+    public function siteUrl(): ?string
+    {
+        if ($this->url()) {
+            return $this->url();
+        }
+
+        return $this->subdomain && config('clinic.path_sites') ? url('/'.$this->subdomain) : null;
+    }
+
     /** Words that cannot be a clinic's address because they belong to the platform. */
-    public const RESERVED_SUBDOMAINS = ['www', 'app', 'admin', 'api', 'platform', 'mail', 'ftp', 'support', 'help', 'billing', 'status', 'static', 'cdn', 'login', 'start', 'demo', 'test'];
+    public const RESERVED_SUBDOMAINS = [
+        'www', 'app', 'admin', 'api', 'platform', 'mail', 'ftp', 'support', 'help', 'billing', 'status', 'static', 'cdn', 'login', 'start', 'demo', 'test',
+        // first words of the platform's own pages and of the files it serves, which a clinic's name in the path must never shadow
+        'dashboard', 'patient', 'patients', 'portal', 'invoices', 'payments', 'appointments', 'visits', 'reports', 'settings', 'users', 'logout',
+        'about', 'book', 'blog', 'contact', 'gallery', 'team', 'treatments', 'privacy', 'technology', 'brand', 'images', 'css', 'js', 'storage', 'sitemap', 'robots',
+    ];
 }

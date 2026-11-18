@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsurePortalAccount;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\NoIndexPrivateAreas;
 use App\Http\Middleware\ResolveBranch;
+use App\Http\Middleware\ResolveClinicPath;
 use App\Http\Middleware\ResolveTenantHost;
 use App\Http\Middleware\TrackWebsiteVisit;
 use App\Support\ApiExceptionRenderer;
@@ -26,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->validateCsrfTokens(except: ['webhooks/razorpay', 'track']);
+        // A clinic's name at the start of the path (yourapp.com/harya) is read before routing.
+        $middleware->prepend(ResolveClinicPath::class);
         $middleware->web(append: [ResolveTenantHost::class, NoIndexPrivateAreas::class]);
 
         $middleware->redirectGuestsTo(fn ($request) => $request->is('patient', 'patient/*') ? route('portal.login') : route('login'));

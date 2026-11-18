@@ -47,6 +47,7 @@ use App\Http\Controllers\Website\SeoController;
 use App\Http\Controllers\Website\TreatmentController;
 use App\Http\Controllers\Website\VisitorController;
 use App\Http\Controllers\WebsiteTrackController;
+use App\Http\Middleware\RootSiteGate;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -54,7 +55,7 @@ use Illuminate\Support\Facades\Route;
 | Public Dental Clinic Website (Harya Dental Care, Kundrathur)
 |--------------------------------------------------------------------------
 */
-Route::middleware('track.visit')->group(function () {
+Route::middleware([RootSiteGate::class, 'track.visit'])->group(function () {
     Route::get('/', [PublicWebsiteController::class, 'home'])->name('home');
     Route::get('/about', [PublicWebsiteController::class, 'about'])->name('site.about');
     Route::get('/treatments', [PublicWebsiteController::class, 'treatments'])->name('site.treatments');
@@ -73,7 +74,7 @@ Route::middleware('track.visit')->group(function () {
     Route::get('/book', [PublicWebsiteController::class, 'book'])->name('site.book');
     Route::get('/privacy', [PublicWebsiteController::class, 'privacy'])->name('site.privacy');
 });
-Route::get('/sitemap.xml', [PublicWebsiteController::class, 'sitemap'])->name('site.sitemap');
+Route::get('/sitemap.xml', [PublicWebsiteController::class, 'sitemap'])->middleware(RootSiteGate::class)->name('site.sitemap');
 Route::get('/robots.txt', [PublicWebsiteController::class, 'robots'])->name('site.robots');
 Route::post('/track', WebsiteTrackController::class)->middleware('throttle:120,1')->name('site.track');
 Route::post('/enquiry', [PublicWebsiteController::class, 'enquiry'])->middleware('throttle:website-booking')->name('public.enquiry');

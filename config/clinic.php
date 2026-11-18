@@ -67,6 +67,18 @@ return [
     */
     'base_domain' => env('BASE_DOMAIN'),
 
+    /*
+    | Each clinic's public website and sign-in also work under its name in the path: yourapp.com/harya, yourapp.com/harya/book,
+    | yourapp.com/harya/login. This is what works on a plain address such as http://127.0.0.1:8000 (no wildcard DNS needed).
+    */
+    'path_sites' => (bool) env('PATH_SITES', true),
+
+    /*
+    | What the bare address (yourapp.com/) shows when no clinic is named: "coming_soon" (a Coming soon page; the clinics' sites live
+    | under their own names) or "clinic" (the first clinic's website, as before the main site existed).
+    */
+    'root_page' => env('ROOT_PAGE', 'coming_soon'),
+
     /* New clinics that sign themselves up must confirm their e-mail before they can use the system. */
     'require_email_verification' => (bool) env('REQUIRE_EMAIL_VERIFICATION', false),
 ];
