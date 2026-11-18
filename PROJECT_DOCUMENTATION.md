@@ -31,7 +31,23 @@ calculation, calendar drag-and-drop).
 | Platform ("super admin") | The owner of the software manages customers: create clinics, branch limits, subscriptions, payments (manual + Razorpay), invoices, support mode ("sign in as this clinic") |
 
 **Locale assumptions:** currency ₹ (Indian digit grouping `₹1,23,456.50`), dates `DD-MM-YYYY`, timezone `Asia/Kolkata`.
-The seeded public website is for a dental practice ("Harya Dental Care, Kundrathur, Chennai") but the content is data-driven.
+A fresh install contains **no demo data**. The Harya dental demo content and the demo clinic are loaded only by explicit seeders (`DemoDataSeeder`, `HaryaTeamSeeder`). The public website wording follows each clinic's specialty, and the content is data-driven.
+
+---
+
+## 1a. Multi-specialty transformation (Waves A-C)
+
+The product was changed from a dental-first billing system into a multi-specialty clinic system. The plan, decisions, migrations and rollback limits are in `docs/transformation/PLAN.md`. Summary:
+
+- **Language and themes (A-1).** English only. Tamil, Hindi, the language switcher, the per-user `locale` preference and the translation tooling were removed. The `users.locale` and `patient_accounts.locale` columns are dropped by migration `2027_01_01_100001`; their old values cannot be restored by rolling back. The app has a Light and a Dark theme with one brand accent colour (copied into the `brand_accent` setting) and the clinic logo. The staff themes (navy, emerald, ambient) and the website colour and font designer were removed. The old website theme rows are kept unread.
+- **Specialties and the placeholder clinic (A-2).** Each clinic has enabled specialties (`organization_specialties`, with a primary specialty and a `specialty_state`). Dental stays optional. Existing clinics get a usage-based suggestion and keep their legacy modules until a super admin confirms them in `/platform/specialty-review` (state `pending_review`). A fresh install's single "My Clinic" is a **placeholder** (`organizations.setup_state`): it shows "Setup pending", is excluded from customer counts, revenue and reminders, and becomes configured for good as soon as it holds any real record. "Set up this clinic" on the Customers screen configures it.
+- **Inventory accounting (A-3).** Stock is valued at a moving weighted average per item and branch. Added: purchase returns (`inventory_purchase_returns`, `inventory_purchase_return_items`), usage reversals (`usage_reversal` movements), a reconciliation report, and the billed-basis "Inventory cost" block on the P&L. The cash column is unchanged. The default expense category "Dental materials" is renamed "Clinical supplies (not tracked in stock)" only when it is untouched. Details: `docs/phase-a3-inventory-accounting.md`.
+- **Consultations and therapy (B-1).** Template-driven consultations on the visit workflow. Structured templates: General Medicine, Physiotherapy (plus therapy plans and session tracker), Eye care, Dermatology. Basic templates: ENT, Orthopaedics, Paediatrics, Gynaecology, Custom. Tables `visit_consultations`, `therapy_plans`, `therapy_sessions`. Details: `docs/phase-b1-consultations.md`.
+- **Presets, website and onboarding (B-2).** Specialty presets for all ten specialties in `config/specialty_presets/` (configuration only, no business records), applied by `SpecialtyPresetApplier`. The public website adapts to the clinic's specialty. A dashboard setup guide lists the remaining setup items for clinic admins. Seeders create no demo data by default, and a clinic admin is created only when `ADMIN_EMAIL` is set. Details: `docs/phase-b2-website-onboarding.md`.
+- **Wave C (C-1).** Dashboard and database work from PLAN section 8 (composite indexes only where MySQL `EXPLAIN` justifies them). **verify** what was merged, because its own document was not part of the material this summary was written from.
+- **Final steps (wave D).** The local database reset, the final regression run and the MySQL validation on the production version are described in PLAN sections 11 and 14. **verify** their status.
+- **Deployment.** The production checklist, environment variables (with secrets flagged), first install, backups, rollback limits and the specialty review are in `docs/DEPLOYMENT.md`.
+- **Scope.** Still not a hospital management system. The specialty templates are structured or basic, not full modules, except Dental.
 
 ---
 
@@ -146,7 +162,7 @@ UI hides forbidden buttons **and** every route enforces the same rule server-sid
 - After login the super admin is redirected to **Customers** (`/platform/organizations`). They cannot open any clinic's data
   directly; they must use **support mode** ("Sign in as this clinic"), which is logged and bannered.
 - Created by `php artisan clinic:make-owner <email>` or by the seeder when `SUPER_ADMIN_EMAIL` is set.
-  In production the seeder generates a random password and prints it once; locally it falls back to a documented demo password.
+  The seeder creates one only when `SUPER_ADMIN_EMAIL` is set (**verify** how a blank `SUPER_ADMIN_PASSWORD` is handled). No documented default password is used for it.
 
 ### 4.3 Patient portal (separate guard)
 
@@ -336,8 +352,8 @@ Public routes (`/`, `/about`, `/treatments`, `/treatments/{slug}`, `/team`, `/te
 Design principle: **nothing about the clinic is hard-coded in pages**; `WebsiteContent` assembles everything from branches, doctors,
 treatments, gallery, settings. **Only true data is shown**: no phone, hours, rating, years or "patients treated" appears until the clinic enters it; empty sections simply don't render. General wording and starter treatments live in `config/website.php`.
 
-- **Admin (Website menu):** Content, Treatments (+ "load starters"), Gallery (uploads auto-resized to WebP), Articles (blog), Smile cases (before/after with consent flag), Appearance (theme), SEO overview, Visitors.
-- **Theme engine** (`ThemeService`, `config/theme.php`): admin chooses two base colours, background tone, glass effect/intensity, radius, font, motion, light/dark; the server turns that into CSS variables (OKLCH tokens) for both modes, written into `<head>` so there is no flash. Presets: Navy & Gold, Teal Clinical, Midnight Premium, Soft Pearl. Has history/restore.
+- **Admin (Website menu):** Content, Treatments (+ "load starters"), Gallery (uploads auto-resized to WebP), Articles (blog), Smile cases (before/after with consent flag), SEO overview, Visitors.
+- **Look:** a Light and a Dark theme, one brand accent colour (the `brand_accent` setting) and the clinic logo. The old website theme designer (`ThemeService`, presets, history) was removed in the transformation; **verify** whether `config/theme.php` and `ThemeService` are still in the code.
 - **SEO:** per-page title/description, sitemap, JSON-LD (Dentist per branch with parsed opening hours, treatment FAQs, rating when entered), `NoIndexPrivateAreas` middleware keeps staff areas out of search.
 - **Google reviews:** `GooglePlaces` reads rating/reviews through the official Places API (needs `GOOGLE_PLACES_API_KEY` + Place ID), cached in settings, refreshed daily.
 - **Visitor analytics** (`VisitTracker`, `WebsiteAnalytics`): cookie-less; visitor = hash of IP + browser + day (changes daily); last IP octet never stored; bots and staff separated; `website:prune-visits` keeps ~1 year.
@@ -401,7 +417,7 @@ Notable middleware stacks in `routes/web.php`:
 | Key | Meaning |
 | --- | --- |
 | `APP_*`, `DB_*`, `SESSION_*`, `QUEUE_CONNECTION`, `CACHE_STORE`, `MAIL_*` | Standard Laravel. `APP_TIMEZONE=Asia/Kolkata` |
-| `ADMIN_NAME/EMAIL/PASSWORD` | First clinic admin created by seeding (local default password is documented in the README; production generates a random one printed once) |
+| `ADMIN_NAME/EMAIL/PASSWORD` | A clinic admin created by seeding **only when `ADMIN_EMAIL` is set** (blank by default). With no `ADMIN_PASSWORD`, a random password is generated and printed once, in every environment. No known default password is used |
 | `SUPER_ADMIN_NAME/EMAIL/PASSWORD` | Platform owner login created by the seeder only when an e-mail is set |
 | `ALLOW_SIGNUP`, `DEFAULT_BRANCH_LIMIT`, `TRIAL_DAYS` | Self sign-up and trial behaviour |
 | `PRICE_PER_BRANCH`, `SUPPORT_CONTACT` | Default price and who lapsed clinics should contact |
@@ -421,17 +437,19 @@ Config is read through `config('clinic.*')` (not `env()` in code) so `php artisa
 composer install
 cp .env.example .env && php artisan key:generate
 # create MySQL database `clinic_billing` (utf8mb4) and set DB_* in .env
-php artisan migrate --seed         # tables + roles + admin + demo clinic (demo data skipped in production)
+php artisan migrate                # tables
+php artisan db:seed --class=RolesAndPermissionsSeeder   # roles and permissions only; no demo data
 php artisan storage:link
+php artisan clinic:make-owner you@example.com           # platform owner login
 php artisan serve                  # http://127.0.0.1:8000     (login: /login)
 ```
-Composer scripts: `composer setup`, `composer dev`, `composer test`. `php artisan migrate:fresh --seed` resets the demo.
-Create the platform owner: `php artisan clinic:make-owner you@example.com`.
+Then sign in as the platform owner and press **Set up this clinic** on Customers (see `docs/DEPLOYMENT.md`).
+Composer scripts: `composer setup`, `composer dev`, `composer test` (**verify** what `setup` and `demo` run). `php artisan migrate:fresh --seed` resets the database to the system seed, with no demo data.
 
-Demo data (non-production): 12 patients, 3 doctors, 12 services, 18 invoices in all states, a braces EMI plan (₹30,000 at ₹3,000/month, one paid, one part-paid, overdue visible), follow-ups in every status, 5 employees with attendance and salary, plus a second separate clinic ("Sunrise Family Clinic") to demonstrate tenant isolation.
-Seeded logins use well-known demo passwords documented in the README (**change or delete before real use**).
+Demo data (only with `php artisan db:seed --class=DemoDataSeeder`, never in production): 12 patients, 3 doctors, 12 services, 18 invoices in all states, a braces EMI plan (₹30,000 at ₹3,000/month, one paid, one part-paid, overdue visible), follow-ups in every status, 5 employees with attendance and salary, plus a second separate clinic ("Sunrise Family Clinic") to demonstrate tenant isolation.
+The demo logins use well-known demo passwords documented in the README. They exist only after the demo seeder runs (**change or delete before real use**).
 
-**Going-live checklist:** `APP_ENV=production`, `APP_DEBUG=false`, HTTPS, strong passwords, `migrate --force`, `db:seed --force` (no demo data), `php artisan optimize`, the cron line, **daily database backups with a tested restore**, `SESSION_SECURE_COOKIE=true`, fill Settings before the first invoice, delete demo logins.
+**Going-live checklist** (full version in `docs/DEPLOYMENT.md`): `APP_ENV=production`, `APP_DEBUG=false`, HTTPS, strong passwords, `migrate --force`, `db:seed --class=RolesAndPermissionsSeeder --force`, `clinic:make-owner`, set up the first clinic (no demo data), the specialty review (`specialty:backfill-report`, then `/platform/specialty-review`), `php artisan optimize`, the cron line, **daily database backups with a tested restore**, `SESSION_SECURE_COOKIE=true`, fill Settings before the first invoice, delete demo logins.
 Front-end libraries load from CDNs: an offline clinic must vendor them into `public/vendor/` and edit `partials/assets-head.blade.php` / `assets-scripts.blade.php`.
 
 ---
@@ -484,7 +502,7 @@ Caveat: SQLite hides MySQL-only differences (row locks, collation); run the suit
 6. GST-compliant e-invoicing / GSTR export; multiple tax slabs per bill.
 7. Payroll calculation from attendance; payslips.
 8. Self-service password reset (e-mail OTP) and **2FA** for admin/platform users.
-9. Multi-language UI (English + Tamil/Hindi) for staff and patient portal.
+9. ~~Multi-language UI (English + Tamil/Hindi)~~ Removed by decision in the transformation: the app is English only.
 
 **Engineering**
 1. **Queue** the heavy work (PDF/Excel exports, subscription e-mails, Google sync); run a real queue worker (`QUEUE_CONNECTION=database` is configured but jobs are largely synchronous).
@@ -496,7 +514,7 @@ Caveat: SQLite hides MySQL-only differences (row locks, collation); run the suit
 7. Backups and observability: scheduled DB dumps, Sentry/Bugsnag, structured logs, health checks beyond `/up`.
 8. Accessibility and mobile polish of the staff UI (the README reports a 390px-width pass, but no automated a11y checks).
 9. Review rate limiting for `/start` (self sign-up is limited to 6 per minute) and consider account-level lockout alerts for `/login`.
-10. The seeded `DemoDataSeeder` and README contain well-known demo passwords; make production seeding impossible to run with those.
+10. `DemoDataSeeder` and the README contain well-known demo passwords. The seeder is no longer run by default, but nothing stops it being run in production; consider a guard.
 
 ---
 
@@ -513,7 +531,7 @@ Each module plugs in through drop-in files (`docs/MODULE_CONTRACT.md`) and has i
 | 6 | Expenses, approval, recurring expenses, profit and loss | Finance menu | `expenses.view`, `expenses.manage`, `expenses.approve`, `finance.pnl` | `docs/phase-6-expenses.md` |
 | 7 | GST reports, CGST/SGST/IGST split, HSN/SAC, accountant exports | Insights > GST reports | `gst.view`, `gst.export` | `docs/phase-7-gst.md` |
 | 8 | Payroll: salary structures, monthly runs, review/approve/pay, payslips | Team > Payroll | `payroll.view`, `payroll.manage`, `payroll.approve`, `payroll.pay`, `payroll.self` | `docs/phase-8-payroll.md` |
-| 9 | Languages: English, Tamil, Hindi (about 79% translated) | Language switcher in the top bar and login | none | `docs/phase-9-i18n.md` |
+| 9 | ~~Languages: English, Tamil, Hindi~~ Removed: English only (historical record) | none | none | `docs/phase-9-i18n.md` (historical) |
 | 10 | REST API `/api/v1` (token login, patients, appointments, visits, invoices, payments, treatment plans, dashboard summary) | `routes/api.php` | `api.access` | `docs/phase-10-api.md`, `docs/api-v1.md` |
 | 10 | Mobile layout improvements | all screens | none | `docs/phase-10-mobile.md` |
 
@@ -524,13 +542,13 @@ Each module plugs in through drop-in files (`docs/MODULE_CONTRACT.md`) and has i
 4. Make sure the scheduler cron runs (`* * * * * php artisan schedule:run`): a nightly job now also generates recurring expenses (`expenses:generate-recurring`, 00:20).
 5. Optional `.env` keys: `API_TOKEN_TTL_DAYS`, `API_MAX_TOKENS_PER_USER`, `API_RATE_LIMIT`, `API_RATE_LIMIT_IP`, `API_LOGIN_ATTEMPTS`, `API_LOGIN_ATTEMPTS_IP`, `RECORDS_DISK`, `RECORDS_MAX_UPLOAD_KB`, `PAYROLL_LEAVE_IS_PAID`, `PAYROLL_UNMARKED_DAYS_PAID`. Clinical, expense and dental files live on the private disk: **include `storage/app/private` in backups.**
 6. Open the GST page once the clinic's GSTIN is set (Settings), and fill HSN/SAC on services.
-7. Have a Tamil and a Hindi speaker review the main screens before offering those languages to patients.
+7. Languages: the app is English only (Tamil and Hindi were removed; see section 1a). The transformation release also drops the `locale` columns, and its migrations have rollback limits: see `docs/DEPLOYMENT.md` before upgrading.
 
 **Things the owner must decide (the modules deliberately leave them open):**
 - **Inventory purchases and expenses are not linked.** `expenses.source_type/source_id` exists for it, but nothing creates an expense from a purchase: pick one rule (the purchase is the expense, or stock is expensed when used) so dental materials are never counted twice.
 - Salary payments are *not* expenses (the P&L shows them as a separate line): do not also enter salary as an expense.
 - Accounting basis: the P&L headline is **cash basis** with accrual shown beside it; GST reports are **accrual by invoice date**. Both are stated on screen.
-- PDFs (invoice, receipt, report, payslip, subscription) are always **English**: the PDF library cannot render Tamil or Hindi; the on-screen print views are translated.
+- PDFs (invoice, receipt, report, payslip, subscription) are always **English**, as is the whole app.
 
 **Verification status:** all of the above is tested on **SQLite only** (the test suite). Before go-live run the migrations and the test suite once against **MySQL 8** (point `DB_CONNECTION=mysql` and a throw-away `DB_DATABASE` at it in `phpunit.xml`): several modules rely on row locks (`SELECT ... FOR UPDATE`: appointments, stock, billing from dental plans, payroll, expenses) that SQLite ignores, so their concurrency protection is verified by code review only.
 
