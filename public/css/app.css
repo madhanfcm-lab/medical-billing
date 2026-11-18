@@ -1295,3 +1295,39 @@ input.flatpickr-input:hover, input.form-control.flatpickr-input:hover {
     .appt-cal .fc .fc-footer-toolbar { margin-top: .75rem; }
     .appt-cal .fc-timegrid-slot { height: 1.75rem; }
 }
+
+/* --------------------------------------------------------------------------
+   Menu groups: collapsible, remembered per person (sidebar.blade.php)
+   -------------------------------------------------------------------------- */
+.nav-group-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; background: transparent; text-align: left; cursor: pointer; border-width: 1px 0 0; border-style: solid; border-color: var(--sidebar-border); color: var(--sidebar-color); }
+.nav-group-toggle i { display: none; font-size: .7rem; transition: transform .15s ease; }
+.nav-group.is-collapsed .nav-group-toggle i { transform: rotate(-90deg); }
+.nav-group-toggle:hover { color: #fff; opacity: 1; }
+.nav-group-toggle:focus-visible, .nav-item-link:focus-visible { outline: 2px solid var(--sidebar-active-border); outline-offset: -2px; }
+.nav-group { display: flex; flex-direction: column; gap: 2px; }
+.nav-group-items { display: flex; flex-direction: column; gap: 2px; }
+.nav-filter, .nav-empty { display: none; }
+.sidebar:hover .nav-group-toggle i, html.sidebar-pinned .sidebar .nav-group-toggle i, html.sidebar-keepopen .sidebar .nav-group-toggle i { display: inline-block; }
+.sidebar:hover .nav-group-toggle, html.sidebar-pinned .sidebar .nav-group-toggle, html.sidebar-keepopen .sidebar .nav-group-toggle { border: 0; }
+/* a collapsed group hides its entries only where labels are visible (an icon rail has no heading to reopen it from) */
+.sidebar:hover .nav-group.is-collapsed .nav-group-items, html.sidebar-pinned .sidebar .nav-group.is-collapsed .nav-group-items, html.sidebar-keepopen .sidebar .nav-group.is-collapsed .nav-group-items { display: none; }
+.sidebar:hover .nav-filter, html.sidebar-pinned .sidebar .nav-filter, html.sidebar-keepopen .sidebar .nav-filter { display: block; position: relative; padding: .6rem .65rem 0; }
+.nav-filter i { position: absolute; left: 1.35rem; top: 1.15rem; font-size: .8rem; color: var(--sidebar-color); pointer-events: none; }
+.nav-filter .form-control { background: rgba(255, 255, 255, .07); border-color: var(--sidebar-border); color: #fff; padding-left: 1.9rem; }
+.nav-filter .form-control::placeholder { color: var(--sidebar-color); opacity: .8; }
+.sidebar.is-filtering .nav-group.is-collapsed .nav-group-items { display: flex !important; }
+.nav-empty { padding: .6rem .85rem; color: var(--sidebar-color); font-size: .85rem; }
+.sidebar:hover .nav-empty:not(.d-none), html.sidebar-pinned .sidebar .nav-empty:not(.d-none), html.sidebar-keepopen .sidebar .nav-empty:not(.d-none) { display: block; }
+@media (max-width: 991.98px) {
+    .nav-group-toggle { border: 0; min-height: 44px; }
+    .nav-group-toggle i { display: inline-block; }
+    .nav-group.is-collapsed .nav-group-items { display: none; }
+    .sidebar .nav-filter { display: block; position: relative; padding: .6rem .65rem 0; }
+    .sidebar .nav-empty:not(.d-none) { display: block; }
+    .sidebar-nav { overscroll-behavior: contain; }
+}
+.sidebar:hover .nav-group .nav-group-toggle, html.sidebar-pinned .sidebar .nav-group .nav-group-toggle, html.sidebar-keepopen .sidebar .nav-group .nav-group-toggle { padding: .8rem .6rem .35rem; }
+.sidebar .nav-group + .nav-group { margin-top: 2px; }
+@media (max-width: 991.98px) { .sidebar .nav-group .nav-group-toggle { padding: .8rem .6rem .35rem; } }
+.sidebar .nav-item-link { padding-top: .5rem; padding-bottom: .5rem; }
+.empty-state .empty-action { margin-top: .9rem; }

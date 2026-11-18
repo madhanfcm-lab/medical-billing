@@ -7,7 +7,8 @@
     <title>@yield('title', 'Dashboard') · {{ setting('hospital_name') }}</title>
     @include('partials.assets-head')
     <script>try {
-        if (localStorage.getItem('sidebarPinned') === '1') document.documentElement.classList.add('sidebar-pinned');
+        // open with labels by default; "Unpin" (stored as 0) returns to the slim rail
+        if (localStorage.getItem('sidebarPinned') !== '0') document.documentElement.classList.add('sidebar-pinned');
         // You just clicked a menu item: the new page cannot tell yet that the mouse is still over the menu, so keep it open until the mouse moves away.
         var t = parseInt(sessionStorage.getItem('sidebarKeepOpen') || '0', 10);
         if (t && Date.now() - t < 6000) document.documentElement.classList.add('sidebar-keepopen');
