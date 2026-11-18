@@ -3,32 +3,32 @@
 For a Laravel 12, PHP 8.2+, MySQL 8 installation of Clinic Billing.
 
 **This document describes steps only. Nothing in it has been run, and no deployment is performed by writing or reading it.**
-Items marked **verify** are not confirmed by the files this checklist was written from. Check them on the real server before go-live.
+Facts below were checked against the repository; the file that confirms each one is cited in brackets. Steps that depend on the production server itself are written as checks for the operator to run.
 
 Related documents:
 - `docs/transformation/PLAN.md` (sections 4, 9, 9b, 11, 14, 16): placeholder clinic, migrations, destructive changes, rollback limits.
 - `docs/phase-a3-inventory-accounting.md`, `docs/phase-b1-consultations.md`, `docs/phase-b2-website-onboarding.md`.
-- `docs/mysql-validation.md` (MySQL validation notes; not reviewed for this checklist, **verify**).
+- `docs/mysql-validation.md` and `docs/transformation/MYSQL_GATE.md` (the MySQL validation already run on a local server, and the procedure used; see section 16).
 
 ## 0. Ground rules
 
 - Never run a migration, seeder or reset against a database you have not identified by name and host.
 - Never regenerate `APP_KEY` on an installation that has data.
-- Never commit `.env`, database dumps, or `storage/app/private` to git. Check that `.gitignore` covers `.env`, `storage/*.key`, `storage/app/backups/` and any dump files (**verify**).
+- Never commit `.env`, database dumps, or `storage/app/private` to git. `.gitignore` covers `.env` and `/storage/*.key`. `storage/app/.gitignore` ignores everything under `storage/app/` except `private/` and `public/`, and `storage/app/private/.gitignore` ignores the contents of `private/`. So `storage/app/backups/` and `storage/app/private` are ignored too. The root `.gitignore` does **not** cover `*.sql` or `*.sql.gz` dump files, so keep dumps outside the project folder, as section 10 does.
 - Do not run `DemoDataSeeder` or `HaryaTeamSeeder` on a production database.
 
 ## 1. Server requirements
 
 - Linux server with Nginx or Apache. The web root must be the `public/` directory only. The application folder must not be web-accessible.
 - HTTPS certificate. For per-clinic subdomains, a wildcard certificate.
-- PHP 8.2 or newer with the extensions `pdo_mysql`, `mbstring`, `intl`, `gd`, `zip`, `xml`.
+- PHP 8.2 or newer with the extensions `pdo_mysql`, `mbstring`, `intl`, `gd`, `zip`, `xml` (README, Quick start).
 - Composer 2.
 - MySQL 8 with the `utf8mb4` character set. Use the exact production MySQL 8 minor version for the final validation (section 16).
 - Writable directories for the application user: `storage/` and `bootstrap/cache/`.
 - A cron entry for the Laravel scheduler, and a process manager (for example Supervisor) for the queue worker.
 - Outbound HTTPS to the front-end CDNs used by the pages (Bootstrap, jQuery, DataTables, Select2, SweetAlert2, Toastr, Chart.js, FullCalendar, fonts), unless they are vendored locally (README, "Offline use"). Outbound HTTPS to Razorpay if online payments are used, and to Google Places if the Google rating is used.
 - An SMTP server if e-mail is used (`MAIL_MAILER=smtp`).
-- Server timezone is not critical because the application sets `APP_TIMEZONE`, but cron times are server-local (**verify**).
+- Server timezone does not change when jobs run. `config/app.php` sets PHP's default timezone from `APP_TIMEZONE`, and `routes/console.php` sets no other schedule timezone, so schedule times are read in `APP_TIMEZONE`. The cron line runs every minute, so the server clock only affects timestamps in the shell and logs.
 
 ## 2. Environment variables
 
@@ -39,33 +39,33 @@ Copy `.env.example` to `.env` and set every value below. Keep `.env` readable on
 | Variable | `.env.example` value | Production value and notes | Secret |
 | --- | --- | --- | --- |
 | `APP_NAME` | `"Clinic Billing"` | Name shown in the app and in e-mail | no |
-| `APP_ENV` | `local` | **`production`** | no |
+| `APP_ENV` | `local` | **`production`**. Also decides the demo-style fallback password of the platform owner seeder (see `SUPER_ADMIN_PASSWORD`) | no |
 | `APP_KEY` | blank | Generated once with `key:generate` (section 3). Never change it on an installation with data | **yes** |
 | `APP_DEBUG` | `true` | **`false`**. Debug mode shows stack traces | no |
 | `APP_URL` | `http://localhost` | Your real `https://` address | no |
-| `APP_TIMEZONE` | `Asia/Kolkata` | Keep. All "today" and date logic uses this | no |
+| `APP_TIMEZONE` | `Asia/Kolkata` | Keep. All "today" and date logic uses this, and so do the scheduled times | no |
 | `APP_LOCALE`, `APP_FALLBACK_LOCALE` | `en` | Keep `en` (the app is English only) | no |
 | `APP_FAKER_LOCALE` | `en_US` | Only used by fake data in tests. No production effect | no |
 | `APP_MAINTENANCE_DRIVER` | `file` | Keep `file` unless you use a shared store | no |
 | `APP_MAINTENANCE_STORE` | commented | Only if `APP_MAINTENANCE_DRIVER=cache` | no |
 | `PHP_CLI_SERVER_WORKERS` | commented | Development only (`php artisan serve`). Ignore in production | no |
 | `BCRYPT_ROUNDS` | `12` | Keep, or raise. Affects login time | no |
-| `LOG_CHANNEL`, `LOG_STACK`, `LOG_DEPRECATIONS_CHANNEL` | `stack`, `single`, `null` | Keep. Logs go to `storage/logs` (**verify** rotation) | no |
+| `LOG_CHANNEL`, `LOG_STACK`, `LOG_DEPRECATIONS_CHANNEL` | `stack`, `single`, `null` | Keep. With `LOG_STACK=single` the log is one file, `storage/logs/laravel.log`, and nothing rotates it (`config/logging.php`). For daily files kept 14 days (`LOG_DAILY_DAYS`), set `LOG_STACK=daily`, or rotate the single file with logrotate | no |
 | `LOG_LEVEL` | `debug` | **Change to `warning` or `error`** to keep logs quiet and avoid recording personal data | no |
 | `DB_CONNECTION` | `mysql` | `mysql` | no |
 | `DB_HOST`, `DB_PORT` | `127.0.0.1`, `3306` | Your MySQL host and port | no |
 | `DB_DATABASE` | `clinic_billing` | Production database name. Confirm it before any command | no |
 | `DB_USERNAME` | `root` | **Create a dedicated user** with privileges on this database only. Do not use root | no |
 | `DB_PASSWORD` | blank | Password of that user | **yes** |
-| `SESSION_DRIVER` | `database` | Keep | no |
+| `SESSION_DRIVER` | `database` | Keep. Uses the `sessions` table from the first migration | no |
 | `SESSION_LIFETIME` | `120` | Minutes. Adjust to your clinic's policy | no |
-| `SESSION_ENCRYPT` | `false` | Consider `true` (**verify** the effect on existing sessions) | no |
+| `SESSION_ENCRYPT` | `false` | Keep `false` unless you decide on encryption before the first go-live. Do not switch it on a running system without first testing sign-in there (`config/session.php`) | no |
 | `SESSION_PATH`, `SESSION_DOMAIN` | `/`, `null` | Keep unless you have a specific reason | no |
-| `SESSION_SECURE_COOKIE` | not in `.env.example` | Set **`true`** under HTTPS (README, section 8). **verify** the key name in `config/session.php` | no |
-| `BROADCAST_CONNECTION` | `log` | Keep (no broadcasting is configured) | no |
+| `SESSION_SECURE_COOKIE` | not in `.env.example` | Set **`true`** when serving over HTTPS (README, section 8). Read as `secure` in `config/session.php`; unset, the session cookie is not marked Secure | no |
+| `BROADCAST_CONNECTION` | `log` | Keep (no broadcasting is configured: no `ShouldBroadcast` class exists) | no |
 | `FILESYSTEM_DISK` | `local` | Keep | no |
 | `QUEUE_CONNECTION` | `database` | Keep. Run a queue worker (section 7) | no |
-| `CACHE_STORE` | `database` | Keep. Requires the cache table (**verify**) | no |
+| `CACHE_STORE` | `database` | Keep. Needs the `cache` and `cache_locks` tables, created by `php artisan migrate` (`0001_01_01_000001_create_cache_table.php`) | no |
 | `CACHE_PREFIX` | commented | Only if several apps share one cache store | no |
 | `MEMCACHED_HOST` | `127.0.0.1` | Only if the memcached store is used | no |
 | `REDIS_CLIENT`, `REDIS_HOST`, `REDIS_PORT` | `phpredis`, `127.0.0.1`, `6379` | Only if Redis is used. Otherwise ignored | no |
@@ -78,8 +78,8 @@ Copy `.env.example` to `.env` and set every value below. Keep `.env` readable on
 | `ADMIN_NAME` | `"Administrator"` | Name of the optional clinic admin created by the seeder | no |
 | `ADMIN_EMAIL` | **blank** | Leave blank unless you want the seeder to create a clinic admin (section 6) | no |
 | `ADMIN_PASSWORD` | blank | Only used when `ADMIN_EMAIL` is set. Blank means a random password is generated and printed once | **yes** (if set) |
-| `SUPER_ADMIN_EMAIL` | blank | Your platform owner e-mail. Optional: `clinic:make-owner` is the normal route (section 4). **verify** what the seeder does with it | no |
-| `SUPER_ADMIN_PASSWORD` | blank | Platform owner password, if the seeder path is used. **verify** its behaviour when blank | **yes** (if set) |
+| `SUPER_ADMIN_EMAIL` | blank | Your platform owner e-mail. Optional: `clinic:make-owner` is the normal route (section 4). When set, `db:seed` creates that platform owner if the e-mail does not exist yet (`AdminUserSeeder`, run by `DatabaseSeeder`) | no |
+| `SUPER_ADMIN_PASSWORD` | blank | Platform owner password for the seeder path. **Blank with `APP_ENV=production`**: a random password is generated and printed once. **Blank in any other `APP_ENV`**: the seeder uses the published demo password `Admin@12345`, and does not print it. So set `APP_ENV=production` before seeding, or set this value | **yes** (if set) |
 | `ALLOW_SIGNUP` | `false` | `false` unless clinics may register themselves at `/start` | no |
 | `DEFAULT_BRANCH_LIMIT` | `1` | Branches a new clinic starts with | no |
 | `TRIAL_DAYS` | `14` | Trial length for new clinics | no |
@@ -89,17 +89,18 @@ Copy `.env.example` to `.env` and set every value below. Keep `.env` readable on
 | `PLATFORM_ADDRESS`, `PLATFORM_GSTIN` | blank | Your details for invoices | no |
 | `PLATFORM_GST_PERCENT` | `0` | GST rate if your price includes GST | no |
 | `PAYMENT_INSTRUCTIONS` | blank | Shown to customers who pay you directly | no |
-| `RAZORPAY_KEY_ID` | blank | Razorpay key id. Blank hides the "Pay online" buttons (section 10) | no (identifier) |
+| `RAZORPAY_KEY_ID` | blank | Razorpay key id. Blank hides the "Pay online" buttons (section 15) | no (identifier) |
 | `RAZORPAY_KEY_SECRET` | blank | Razorpay key secret | **yes** |
 | `RAZORPAY_WEBHOOK_SECRET` | blank | Secret set on the Razorpay webhook | **yes** |
 | `BASE_DOMAIN` | blank | Per-clinic subdomains, for example `yourapp.com` (section 11). Blank disables them | no |
 | `REQUIRE_EMAIL_VERIFICATION` | `false` | `true` if self-signed-up clinics must confirm their e-mail. Needs working `MAIL_*` | no |
 
-Keys mentioned in the README and other docs but **not** in `.env.example` (**verify** names and defaults in `config/`):
-- `GOOGLE_PLACES_API_KEY` (**secret**): Google rating and reviews on the website. Optional.
-- `RECORDS_DISK`, `RECORDS_MAX_UPLOAD_KB`: clinical file storage (section 9).
-- `API_TOKEN_TTL_DAYS`, `API_MAX_TOKENS_PER_USER`, `API_RATE_LIMIT`, `API_RATE_LIMIT_IP`, `API_LOGIN_ATTEMPTS`, `API_LOGIN_ATTEMPTS_IP`: REST API limits. Optional.
-- `PAYROLL_LEAVE_IS_PAID`, `PAYROLL_UNMARKED_DAYS_PAID`: payroll behaviour. Optional.
+Keys the code reads but that are **not** in `.env.example` (names and defaults from `config/`):
+- `SESSION_SECURE_COOKIE`: see above.
+- `GOOGLE_PLACES_API_KEY` (**secret**, `config/services.php`): Google rating and reviews on the website. Optional. The daily `website:sync-google` job does nothing unless this key is set and the clinic has a Place ID in its website settings.
+- `RECORDS_DISK` (default `local`, which is `storage/app/private`) and `RECORDS_MAX_UPLOAD_KB` (default `10240`): clinical file storage (`config/records.php`; section 9).
+- `API_TOKEN_TTL_DAYS` (30), `API_MAX_TOKENS_PER_USER` (10), `API_RATE_LIMIT` (120 per token), `API_RATE_LIMIT_IP` (300 per IP), `API_LOGIN_ATTEMPTS` (5 per e-mail), `API_LOGIN_ATTEMPTS_IP` (20 per IP): REST API limits (`config/api.php`). Optional.
+- `PAYROLL_LEAVE_IS_PAID` (true), `PAYROLL_UNMARKED_DAYS_PAID` (true): payroll behaviour (`config/payroll.php`). Optional.
 
 Secrets in this list: `APP_KEY`, `DB_PASSWORD`, `REDIS_PASSWORD` (if used), `MAIL_USERNAME`, `MAIL_PASSWORD`, `ADMIN_PASSWORD` (if set), `SUPER_ADMIN_PASSWORD` (if set), `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `GOOGLE_PLACES_API_KEY`.
 
@@ -114,9 +115,9 @@ Each step is one command. Run them from the application folder as the applicatio
 1. **Create the database and a dedicated user.** Use a long random password kept in your password manager. Do not put it in shell history.
    ```bash
    mysql -u root -p -e "CREATE DATABASE clinic_billing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-   mysql -u root -p -e "CREATE USER 'clinic_app'@'localhost' IDENTIFIED BY 'REPLACE_WITH_STRONG_PASSWORD'; GRANT ALL PRIVILEGES ON clinic_billing.* TO 'clinic_app'@'localhost';"
+   mysql -u root -p -e "CREATE USER 'clinic_app'@'127.0.0.1' IDENTIFIED BY 'REPLACE_WITH_STRONG_PASSWORD'; GRANT ALL PRIVILEGES ON clinic_billing.* TO 'clinic_app'@'127.0.0.1';"
    ```
-   Use the same host name as `DB_HOST` in `.env` (**verify**: `localhost` and `127.0.0.1` are different MySQL accounts).
+   Create the user for the host that `DB_HOST` in `.env` uses. `.env.example` uses `127.0.0.1`, so the command above does that. MySQL treats `'clinic_app'@'localhost'` and `'clinic_app'@'127.0.0.1'` as different accounts, so if `DB_HOST` is `localhost`, create the user for `localhost` instead.
 
 2. **Install dependencies without development packages.**
    ```bash
@@ -134,7 +135,7 @@ Each step is one command. Run them from the application folder as the applicatio
    php artisan key:generate --force
    ```
 
-5. **Create the tables.**
+5. **Create the tables.** This also creates the `cache`, `jobs` and `sessions` tables.
    ```bash
    php artisan migrate --force
    ```
@@ -143,18 +144,17 @@ Each step is one command. Run them from the application folder as the applicatio
    ```bash
    php artisan db:seed --class=RolesAndPermissionsSeeder --force
    ```
-   Running `php artisan db:seed --force` without a class also runs `AdminUserSeeder`, which creates a clinic admin only when `ADMIN_EMAIL` is set (section 6). **verify** whether `DatabaseSeeder` also handles `SUPER_ADMIN_EMAIL`.
+   Running `php artisan db:seed --force` without a class runs `DatabaseSeeder`, which runs `RolesAndPermissionsSeeder` and then `AdminUserSeeder`. `AdminUserSeeder` creates the platform owner when `SUPER_ADMIN_EMAIL` is set, and a clinic admin when `ADMIN_EMAIL` is set (section 6). Using `--class=RolesAndPermissionsSeeder` as above creates neither.
 
 7. **Create the platform owner login** (section 4).
    ```bash
    php artisan clinic:make-owner you@yourcompany.com
    ```
 
-8. **Create the storage link** so the clinic logo shows.
+8. **Storage link (optional).** The clinic logo and the website images are served by the application itself (`/brand/logo`, `/site-media/...`, through `BrandController` and `SiteMediaController`, which read the `public` disk). So the logo does not need this step. `composer setup` runs it anyway. It creates `public/storage`, which `.gitignore` excludes. To create it:
    ```bash
    php artisan storage:link
    ```
-   The README also says the logo is served by the application itself, so this link may not be needed. **verify**, because the troubleshooting section says the logo does not show without it.
 
 9. **Build the caches.**
    ```bash
@@ -174,7 +174,7 @@ Do not run `php artisan migrate:fresh` or `db:wipe` on a production database. Th
 
 ## 4. Platform owner and the first clinic
 
-**Platform owner.** `php artisan clinic:make-owner you@yourcompany.com` asks for a password, or generates one if you press enter (**verify** the prompt). The platform owner belongs to no clinic and cannot open any clinic's data directly. Sign in and you are sent to **Customers** (`/platform/organizations`).
+**Platform owner.** `php artisan clinic:make-owner you@yourcompany.com` asks for a password at a hidden prompt. Press Enter at the prompt to generate a 14-character password, which is shown once. The password must be at least 8 characters. Do not pass `--password=...` on the command line, because it ends up in the shell history. Running the command again for an e-mail that is already a platform owner resets that owner's password. It refuses an e-mail that belongs to a clinic login (`app/Console/Commands/MakePlatformOwner.php`). The platform owner belongs to no clinic and cannot open any clinic's data directly. Sign in and you are sent to **Customers** (`/platform/organizations`).
 
 **The placeholder clinic.** A fresh install has one organization named "My Clinic" with one branch, "Main Branch". The application marks it as a **placeholder** (`setup_state = placeholder`), shows a **"Setup pending"** badge, and excludes it from customer counts, revenue, subscription reminders and overdue handling (PLAN section 4).
 
@@ -199,11 +199,11 @@ This renames the organization, sets the specialty, applies the specialty presets
 ## 6. Admin account behaviour (`ADMIN_EMAIL`, `ADMIN_PASSWORD`)
 
 - **No clinic admin is created unless `ADMIN_EMAIL` is set.** A blank `ADMIN_EMAIL` (the `.env.example` default) creates none.
-- **With `ADMIN_EMAIL` set**, `AdminUserSeeder` creates that clinic admin. Run `php artisan db:seed --class=AdminUserSeeder --force` after the roles seeder (**verify** that it can run on its own and which organization it attaches to on a fresh install).
+- **With `ADMIN_EMAIL` set**, `AdminUserSeeder` creates that clinic admin. Run `php artisan db:seed --class=AdminUserSeeder --force` after the roles seeder. It needs the `admin` role to exist, so the roles seeder must run first. The new user is stamped with the **first organization by id**, which on a fresh install is the placeholder "My Clinic", because no request is signed in when the seeder runs (`BelongsToOrganization`, `CurrentBranch::organizationWriteId`). The seeder also runs the platform-owner step for `SUPER_ADMIN_EMAIL`.
 - **With `ADMIN_PASSWORD` blank**, a random password is generated and **printed once in the seeder output**. Copy it into your password manager at once. It is not stored anywhere readable.
 - **With `ADMIN_PASSWORD` set**, that password is used. Use a strong password.
-- Re-running the seeder never overwrites an existing password (README).
-- The demo admin `admin@clinic.test` with the demo password (`Admin@12345`, see the README) exists **only** after `DemoDataSeeder` runs with `ADMIN_EMAIL` unset (B-2 notes). Never run `DemoDataSeeder` in production, and never use the demo password.
+- Re-running the seeder never overwrites an existing password (`AdminUserSeeder::createAdmin`).
+- The demo logins exist only after `DemoDataSeeder` runs. It uses `ADMIN_EMAIL` for its admin when that is set; otherwise the demo admin is `admin@clinic.test` with `Admin@12345`. The other demo logins use `Demo@12345`. Never run `DemoDataSeeder` in production, and never use these passwords.
 - The first clinic can also get its admin from **Set up this clinic** (section 4). You do not need `ADMIN_EMAIL` for that.
 
 ## 7. Scheduler and queue worker
@@ -213,18 +213,19 @@ This renames the organization, sets the specialty, applies the specialty presets
 * * * * * cd /path/to/clinic-billing && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-Scheduled jobs known from the documentation:
+Scheduled jobs (`routes/console.php`, times in `APP_TIMEZONE`):
 
 | Time | Command | What it does |
 | --- | --- | --- |
-| 00:10 | `emi:mark-overdue` | Flags unpaid EMI instalments past due as Overdue |
+| 00:10 | `emi:mark-overdue` | Flags unpaid EMI instalments past their due date as Overdue |
 | 00:15 | `followups:mark-missed` | Marks scheduled follow-ups from before today as Missed |
-| 00:20 | `expenses:generate-recurring` | Creates due recurring expenses |
-| nightly | Google Places read | Refreshes Google rating and reviews, if configured (README) |
+| 00:20 | `expenses:generate-recurring` | Creates due recurring expenses (as "submitted") for approval. Idempotent |
+| 02:30 | `website:prune-visits` | Deletes website visit and tap records older than 400 days (`--days`, minimum 30) |
+| 03:10 | `website:sync-google` | Refreshes the Google rating and reviews. Does nothing unless `GOOGLE_PLACES_API_KEY` is set and the clinic has a Place ID |
 
-Run `php artisan schedule:list` to confirm the real schedule on the server (**verify** the times and the visitor-log pruning job `website:prune-visits`). Missed nights are not critical: lists and the dashboard calculate overdue status live.
+Run `php artisan schedule:list` on the server to see the schedule as the server reads it. Missed nights are not critical: lists and the dashboard calculate overdue status live (README).
 
-**Queue worker.** `QUEUE_CONNECTION=database`. The README says most work runs synchronously, but a worker is still needed for any queued jobs (**verify** which jobs are dispatched). Run it under Supervisor:
+**Queue worker.** `QUEUE_CONNECTION=database`. At this release the application queues no work: no class implements `ShouldQueue`, mail is sent synchronously (`SubscriptionService`), and the `AppointmentActivity` event has no listeners yet. The worker therefore has nothing to do today. Run it anyway, so that a later release that queues work is processed. Under Supervisor:
 ```ini
 [program:clinic-billing-queue]
 command=php /path/to/clinic-billing/artisan queue:work --sleep=3 --tries=3 --max-time=3600
@@ -233,14 +234,14 @@ autostart=true
 autorestart=true
 stopwaitsecs=3600
 ```
-After every deploy, run `php artisan queue:restart`. Check that the `jobs` table exists (`php artisan queue:table` only if it is missing; **verify**).
+After every deploy, run `php artisan queue:restart`. The `jobs` and `failed_jobs` tables come from the migrations (`0001_01_01_000002_create_jobs_table.php`), so `php artisan migrate` creates them. Do not run `php artisan queue:table`: it only writes a new migration file.
 
 ## 8. HTTPS, HSTS and cookies
 
 - Serve the site only over HTTPS. Redirect HTTP to HTTPS at the web server.
 - Set `APP_URL` to the `https://` address.
 - Set `SESSION_SECURE_COOKIE=true` (README, section 8).
-- Send the HSTS header from the web server (the application may not set it; **verify** with `curl -I https://yourdomain`). For example, in Nginx:
+- Send the HSTS header from the web server. The application does not send it (there is no `Strict-Transport-Security` header in the code), so check it after setup with `curl -I https://yourdomain`. For example, in Nginx:
   ```nginx
   add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
   ```
@@ -249,9 +250,9 @@ After every deploy, run `php artisan queue:restart`. Check that the `jobs` table
 
 ## 9. Storage and clinical files
 
-- **Document root is `public/`.** Nothing else in the application folder may be web-accessible. Verify with `curl -I https://yourdomain/.env` and `curl -I https://yourdomain/storage/app/private/` (both should return 404).
-- **Private disk.** Clinical, expense and dental files live on the private disk under `storage/app/private` (README, upgrade step 5). The web server must not serve it. Its location can be changed with `RECORDS_DISK` (**verify** the allowed values in `config/`).
-- **Public files.** The website images and other public uploads are under `storage/app/public` (**verify**).
+- **Document root is `public/`.** Nothing else in the application folder may be web-accessible. Check with `curl -I https://yourdomain/.env` and `curl -I https://yourdomain/storage/app/private/` (both should return 404).
+- **Private disk.** Clinical, expense and dental files live on the private disk under `storage/app/private` (README, upgrade step 5). The web server must not serve it. Patient documents use the disk named by `RECORDS_DISK` (`config/records.php`). Its default, `local`, is `storage/app/private`. The other configured disks are `public`, which is publicly served and must never hold records, and `s3` (`config/filesystems.php`). Every document is read from the one configured disk, so do not change `RECORDS_DISK` after uploads exist unless you move the files too. Expense receipts always use `local` (`ExpenseService::DISK`), whatever `RECORDS_DISK` says.
+- **Public files.** The clinic logo and the website images are stored on the `public` disk, under `storage/app/public` (`config/filesystems.php`, `SettingsController`, `SiteImages`). The application serves them through its own routes, so the public disk holds no private data.
 - **Permissions.** The application user owns `storage/` and `bootstrap/cache/`, and no other user can read `.env` or the storage folders.
 - **Backups must include `storage/app/private` and `storage/app/public`** (section 10). Clinical files are not in the database dump.
 
@@ -270,7 +271,7 @@ After every deploy, run `php artisan queue:restart`. Check that the `jobs` table
    tar -czf /secure/backups/clinic_files_$(date +%Y%m%d_%H%M).tar.gz \
      -C /path/to/clinic-billing storage/app/private storage/app/public
    ```
-3. **Store the backups off the server**, encrypted, with permissions `600`. Keep them out of git. Put the backup folder in `.gitignore` if it is inside the project (PLAN section 11 uses `storage/app/backups/`).
+3. **Store the backups off the server**, encrypted, with permissions `600`. Keep them out of git, and keep them outside the project folder: `.gitignore` has no rule for `*.sql.gz`. (PLAN section 11 uses `storage/app/backups/` for the reset-time dump, which the nested `storage/app/.gitignore` ignores.)
 4. **Verify each backup by restoring it into a throwaway database.** Never restore over the live database to test.
    ```bash
    mysql -u root -p -e "CREATE DATABASE restore_check_20261118 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
@@ -299,9 +300,9 @@ After every deploy, run `php artisan queue:restart`. Check that the `jobs` table
 - Set `BASE_DOMAIN=yourapp.com` in `.env`.
 - Create wildcard DNS (`*.yourapp.com`) and a wildcard TLS certificate.
 - Point the web server's virtual host for `*.yourapp.com` at the same application root, and pass the `Host` header through unchanged.
-- The `ResolveTenantHost` middleware maps `clinicname.yourapp.com` to that clinic. Only its own people may sign in there. The bare domain stays the neutral front door, and staff also sign in there.
+- The `ResolveTenantHost` middleware maps `clinicname.yourapp.com` to that clinic (the clinic's `subdomain` column). Only its own people may sign in there. The bare domain stays the neutral front door, and staff also sign in there.
 - Subdomains are made from the clinic name or typed by the platform owner (README).
-- Test one subdomain with `curl -I https://clinicname.yourapp.com/login` after setup (**verify** the response).
+- Test one subdomain with `curl -I https://clinicname.yourapp.com/login` after setup. A clinic whose subdomain exists answers `200` with its own login page. An address with no clinic answers `404` ("There is no clinic at this address").
 
 ## 12. Specialty review before go-live (required)
 
@@ -311,11 +312,11 @@ Existing organizations were given specialties by usage-based backfill, not by a 
    ```bash
    php artisan specialty:backfill-report
    ```
-   **verify** the options, output and where the report is written.
+   The command takes no options. It is read-only: it prints a count line and one table row per clinic still in `pending_review`, with the evidence the backfill found, to the terminal. It writes no file and changes nothing. To keep a copy, redirect the output, for example `php artisan specialty:backfill-report > /secure/reports/specialty-review.txt`.
 2. Sign in as the platform owner and open **`/platform/specialty-review`**.
 3. For each clinic in **`pending_review`**: check the suggested specialties against how the clinic actually works, then confirm, change or disable them. Dental stays available until a super admin confirms (PLAN section 14, decision 1).
 4. Do not open a clinic to patients while it is still `pending_review`. Unreviewed organizations keep the legacy modules (PLAN 16.1), so nothing is hidden or removed from them automatically.
-5. Record who reviewed each clinic and when (**verify** where the review is recorded).
+5. Each review is recorded in the database. The organization's `specialty_state` becomes `confirmed` and its `primary_specialty` is set (`organizations`). Its enabled specialties are in `organization_specialties`, with `source = review` and `changed_by` set to the reviewer's user id. A `platform_activities` row (event `specialties_changed`, with the old and new values and the user id) is also written (`SpecialtyService::review` and `update`). To see who reviewed each clinic and when, read the `platform_activities` table.
 
 ## 13. Rollback plan
 
@@ -348,7 +349,7 @@ Also note: the pre-existing migration `2026_10_25_100300_allow_shared_patient_ph
 2. Put the site into maintenance mode: `php artisan down`.
 3. Deploy the new code, then `composer install --no-dev --optimize-autoloader`.
 4. Run the migrations: `php artisan migrate --force`.
-5. If the release adds permissions, run `php artisan db:seed --class=RolesAndPermissionsSeeder --force` (**verify** for each release; the README's upgrade steps list the permissions added in earlier phases).
+5. If the release adds permissions, run `php artisan db:seed --class=RolesAndPermissionsSeeder --force`. Check the release notes for new permissions (the README's upgrade steps list those added in earlier phases). This seeder re-syncs the built-in **Admin, Receptionist and Doctor** roles to the defaults in its code, so any permission changed on those three roles in the database is reset. Permissions the seeder adds are created with `findOrCreate` and are safe to re-run.
 6. Clear and rebuild the caches: `php artisan cache:clear`, then `php artisan config:cache`, `php artisan route:cache`, `php artisan view:cache`. Run `php artisan queue:restart`.
 7. Bring the site back: `php artisan up`.
 8. Run the smoke test below.
@@ -359,16 +360,16 @@ Also note: the pre-existing migration `2026_10_25_100300_allow_shared_patient_ph
 - [ ] An error page shows no stack trace (`APP_DEBUG=false`).
 - [ ] The platform owner signs in and lands on Customers.
 - [ ] The placeholder "My Clinic" shows **Setup pending** on a fresh install. (Do not add test records to it.)
-- [ ] A real clinic signs in, the dashboard loads, and the clinic logo and brand accent colour show (Settings, Branding).
+- [ ] A real clinic signs in, the dashboard loads, and the clinic logo and brand accent colour show (Settings, *Branding: pictures and colour*).
 - [ ] A test bill is created and paid, and the receipt prints with the ₹ symbol (use a test clinic, not the placeholder).
 - [ ] The reports page opens and the Excel and PDF exports download.
 - [ ] Finance: the P&L and the inventory reconciliation report open (if inventory is used).
 - [ ] The public website pages `/`, `/treatments`, `/contact`, `/sitemap.xml` and `/robots.txt` return 200. An enquiry from the website form creates an enquiry, not a patient. Delete the test enquiry afterwards.
 - [ ] A clinic subdomain shows its own login page (section 11), if `BASE_DOMAIN` is set.
-- [ ] `php artisan schedule:list` shows the jobs, and the cron line runs them (check the output or the last run; **verify** how the server records runs).
+- [ ] `php artisan schedule:list` shows the jobs, and the cron line runs them. The cron line sends output to `/dev/null`, so runs are not logged. Check that the effects happened (for example, overdue EMI instalments are marked Overdue after 00:10), or change the cron line to append to a log file.
 - [ ] The queue worker is running (Supervisor status).
-- [ ] A test e-mail is delivered (`MAIL_MAILER` is not `log`). **verify** how to send one, since no test command is documented.
-- [ ] The Razorpay webhook URL answers (section 10). Test payments only in Razorpay's test mode (**verify** the keys in use).
+- [ ] A test e-mail is delivered (`MAIL_MAILER` is not `log`). The application has no test-mail command. Use either of two routes that send mail: sign up at `/start` with a test address (requires `ALLOW_SIGNUP=true`; the new admin gets a verification e-mail), or record a subscription payment for a **test clinic** (its admin gets the payment receipt; `SubscriptionService::emailReceipt`).
+- [ ] The Razorpay webhook URL answers (section 15). `curl -i -X POST https://yourdomain/webhooks/razorpay` with no signature returns `400 Invalid signature`, which shows the route is live and the signature check works. Test payments only with Razorpay test keys (section 15).
 - [ ] The first night's backup has been written and restored into a throwaway database.
 - [ ] Every clinic has been reviewed in `/platform/specialty-review` (section 12).
 - [ ] `storage/logs` shows no new errors.
@@ -377,23 +378,28 @@ Also note: the pre-existing migration `2026_10_25_100300_allow_shared_patient_ph
 
 Leave all three keys blank to hide the "Pay online" buttons.
 
-1. In the Razorpay dashboard, copy the key id and key secret. Use test keys first (**verify** which mode the account is in).
+1. In the Razorpay dashboard, copy the key id and key secret. Start with test keys. Razorpay sets the mode in its dashboard; the application does not check it and uses whatever keys are configured (`RazorpayGateway`).
 2. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `.env`. The secret is server-side only and must never be published.
-3. Add a webhook in Razorpay with the URL **`https://yourdomain/webhooks/razorpay`**, subscribed to the events **`payment.captured`** and **`order.paid`**.
-4. Copy the webhook secret that Razorpay shows into `RAZORPAY_WEBHOOK_SECRET`. The two must match, or the webhook is rejected (**verify** the behaviour).
+3. Add a webhook in Razorpay with the URL **`https://yourdomain/webhooks/razorpay`**, subscribed to the events **`payment.captured`** and **`order.paid`**. Those are the only two events the application acts on (`RazorpayWebhookController`).
+4. Copy the webhook secret that Razorpay shows into `RAZORPAY_WEBHOOK_SECRET`. The two must match. A webhook signed with a different secret, or with `RAZORPAY_WEBHOOK_SECRET` blank, is refused with `400 Invalid signature` and nothing is recorded (`RazorpayGateway::webhookSignatureIsValid`).
 5. Online payments are confirmed twice (the browser reports it, and the webhook does too) and counted once (README).
 
 ## 16. MySQL validation on the exact production version
 
-The test suite runs on SQLite, which does not check MySQL-specific behaviour. The README records that row locks (`SELECT ... FOR UPDATE`) in appointments, stock, dental billing, payroll and expenses are verified by code review only. The local validation in PLAN section 14 was done on a local MySQL server. The result must be repeated on the **exact production MySQL 8 version**.
+The test suite runs on SQLite, which ignores row locks (`SELECT ... FOR UPDATE`). The repository already holds a MySQL validation, run on a **local** MySQL server (version 26.7, Homebrew build) and recorded in `docs/mysql-validation.md` and `docs/transformation/MYSQL_GATE.md`. It covered:
+- the fresh-install migrations and an upgrade from the previous schema, with a rollback check;
+- the full test suite on MySQL;
+- parallel-process checks of stock, payroll, billing, consultations and patient registration, which SQLite cannot run.
+
+That run found MySQL-only defects, which were fixed. One of them (concurrent reversal of one stock usage) was fixed in commit `d753c60`, and the re-run that the gate document expects after that fix is not recorded in the repository. The validation has **not** been run on the production MySQL 8 minor version. Repeat it there with the procedure below.
 
 Procedure (on a non-production server or a throwaway database, never on the production database):
-1. Create a throwaway database, named `zz_clinic_validation_<date>`, and confirm its name and host before each step.
-2. Point the run at it with environment variables in the shell only (`DB_CONNECTION=mysql DB_DATABASE=zz_clinic_validation_<date> ...`). Do not change the production `.env`. **verify** that `phpunit.xml` does not override these values (the README suggests editing `phpunit.xml`; do not commit that change).
+1. Create a throwaway database named `zz_clinic_gate_<yyyymmddhhmmss>`, utf8mb4 / utf8mb4_unicode_ci, and confirm its name and host before each step. `scripts/mysql-gate/gate.sh create` does this and prints the name. The driver reads its connection details from the `.env` of the checkout it runs in, so run it from a checkout whose `.env` points at the non-production MySQL server, and whose account can create databases.
+2. Do not rely on shell variables alone. `phpunit.xml` sets `DB_CONNECTION=sqlite` and `DB_DATABASE=:memory:`. Use the MySQL configuration `phpunit-mysql-gate.xml` instead. It forces `DB_CONNECTION=mysql`, and its bootstrap (`scripts/mysql-gate/bootstrap.php`) refuses any database not named `zz_clinic_gate_<14-digit timestamp>`. `scripts/mysql-gate/gate.sh phpunit <db>` runs the suite that way. Do not change the production `.env`, and do not commit any change to `phpunit.xml`.
 3. Run the fresh migration path, then the test suite against MySQL.
 4. Run the upgrade path and the rollback check described in PLAN section 9b, and record the results.
-5. Drop the throwaway database after confirming its name.
-6. Record the MySQL version (`SELECT VERSION();`) with the results. **verify** where results are kept (`docs/transformation/MIGRATIONS_CHECK.md` is named in PLAN 9b).
+5. Drop the throwaway database after confirming its name (`scripts/mysql-gate/gate.sh drop <db>`).
+6. Record the MySQL version (`SELECT VERSION();`) with the results, in `docs/mysql-validation.md` or `docs/transformation/MYSQL_GATE.md`. The file `MIGRATIONS_CHECK.md` named in PLAN does not exist in the repository.
 
 ## 17. Known limits to remember
 
