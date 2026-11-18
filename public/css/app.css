@@ -1329,3 +1329,5 @@ input.flatpickr-input:hover, input.form-control.flatpickr-input:hover {
 .sidebar:hover .nav-group .nav-group-toggle, html.sidebar-pinned .sidebar .nav-group .nav-group-toggle, html.sidebar-keepopen .sidebar .nav-group .nav-group-toggle { padding: .8rem .6rem .35rem; }
 .sidebar .nav-group + .nav-group { margin-top: 2px; }
 @media (max-width: 991.98px) { .sidebar .nav-group .nav-group-toggle { padding: .8rem .6rem .35rem; } }
+.sidebar .nav-item-link { padding-top: .5rem; padding-bottom: .5rem; }
+.empty-state .empty-action { margin-top: .9rem; }

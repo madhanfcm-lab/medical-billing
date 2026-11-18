@@ -169,7 +169,7 @@ class UiPolishTest extends TestCase
         $this->specialties([]);
         $html = $this->actingAs(User::factory()->create()->assignRole('admin'))->get('/dashboard')->assertOk()->getContent();
 
-        foreach (["Today's collection", 'This month', 'Total outstanding', 'Collection · last 30 days', 'Needs attention', 'Overdue installments', 'Recent bills', 'Stock alerts'] as $text) {
+        foreach (["Today's collection", 'This month', 'Total outstanding', 'Collection · last 30 days', 'Needs attention', 'Overdue installments', 'Recent bills', 'Stock alerts', 'empty-action'] as $text) {
             $this->assertTrue(str_contains($html, $text) || str_contains($html, e($text)), $text);
         }
     }

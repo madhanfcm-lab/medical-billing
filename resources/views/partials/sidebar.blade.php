@@ -81,7 +81,7 @@
         $hasActive = false;
         foreach ($g['visible'] as $i) { if (request()->routeIs(...explode('|', $i[3]))) { $hasActive = true; break; } }
         $groups[$gi]['key'] = \Illuminate\Support\Str::slug($g['title'] ?? 'main');
-        $groups[$gi]['open'] = $g['title'] === null || $totalEntries <= 24 || in_array($g['title'], $dailyGroups, true) || $hasActive;
+        $groups[$gi]['open'] = $g['title'] === null || $totalEntries <= 14 || in_array($g['title'], $dailyGroups, true) || $hasActive;
     }
 @endphp
 <aside class="sidebar" id="sidebar" data-user="{{ $user->id }}">

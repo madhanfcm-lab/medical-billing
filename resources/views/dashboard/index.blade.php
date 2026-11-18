@@ -75,7 +75,7 @@
 @endphp
 <div class="row g-3 mb-4">
     @foreach ($tiles as $t)
-        <div class="col-6 col-lg-4 col-xl"><div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
+        <div class="col-6 col-lg-4 {{ count($tiles) >= 5 ? 'col-xl' : 'col-xl-3' }}"><div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
             <span class="stat-icon bg-{{ $t['tone'] }}-subtle text-{{ $t['tone'] }}"><i class="bi {{ $t['icon'] }}"></i></span>
             <div><div class="stat-label">{{ $t['label'] }}</div><div class="stat-value">{{ !empty($t['money']) ? money($cards[$t['key']]) : $cards[$t['key']] }}</div></div>
         </div></div></div>
@@ -85,7 +85,7 @@
 <div class="row g-3 mb-4">
     {{-- Needs attention --}}
     <div class="col-lg-4 d-flex flex-column gap-3">
-        <div class="card flex-grow-1" id="dash-attention">
+        <div class="card" id="dash-attention">
             <div class="card-header">{{ __('Needs attention') }}</div>
             <div class="card-body d-grid gap-2">
                 @if ($showMoney)
@@ -133,7 +133,7 @@
                         <i class="bi bi-chevron-right text-muted"></i>
                     </a>
                 @empty
-                    @include('partials.empty', ['icon' => 'bi-people', 'text' => __('No patients seen yet today. Search for a patient or register a new one to begin.')])
+                    @include('partials.empty', ['icon' => 'bi-people', 'text' => __('No patients seen yet today. Search for a patient or register a new one to begin.'), 'actionUrl' => $viewer->can('patients.manage') ? route('patients.create') : null, 'actionLabel' => __('Register patient')])
                 @endforelse
             </div>
         </div>
@@ -237,7 +237,7 @@
                         <span class="text-end">{{ money($inv->grand_total) }}<br>@include('partials.invoice-status', ['status' => $inv->status])</span>
                     </a>
                 @empty
-                    @include('partials.empty', ['icon' => 'bi-receipt', 'text' => __('No invoices yet.')])
+                    @include('partials.empty', ['icon' => 'bi-receipt', 'text' => __('No invoices yet.'), 'actionUrl' => $viewer->can('invoices.create') ? route('invoices.create') : null, 'actionLabel' => __('Create a bill')])
                 @endforelse
             </div>
         </div>

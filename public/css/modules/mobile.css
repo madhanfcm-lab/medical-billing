@@ -106,3 +106,8 @@
 
 /* ---- Page scroll lock while the menu drawer is open ---- */
 html.mobile-menu-open, html.mobile-menu-open body { overflow: hidden; }
+
+/* Setup-guide progress bar: full width under the heading on phones (it collapsed to a sliver beside it) */
+@media (max-width: 575.98px) {
+    .setup-guide .progress { flex: 1 1 100%; max-width: none !important; }
+}
