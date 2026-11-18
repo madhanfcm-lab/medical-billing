@@ -31,6 +31,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // One per request (and per test): which branch the signed-in person is working in.
         $this->app->scoped(CurrentBranch::class);
+
+        // Applies a specialty's starter departments, services and categories when a clinic is created or set up (overrides the no-op default).
+        $this->app->bind(\App\Contracts\AppliesSpecialtyPresets::class, \App\Services\SpecialtyPresetApplier::class);
     }
 
     /**

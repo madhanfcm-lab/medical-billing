@@ -258,7 +258,8 @@ class SeoAndVisitorsTest extends TestCase
         $html = $this->get('/')->assertOk()->getContent();
         $this->assertStringNotContainsString('images/site/', $html);
         $this->assertStringNotContainsString('hero-bg', $html);
-        $this->assertStringContainsString('images/brand/logo-wide', $html);   // until a logo is uploaded under Settings
+        $this->assertStringNotContainsString('images/brand/logo-wide', $html);   // no other brand's logo is ever shown
+        $this->assertStringContainsString('logo-wordmark', $html);              // until a logo is uploaded under Settings, the clinic name is the wordmark
     }
 
     public function test_the_book_page_is_a_four_step_request_that_reaches_the_front_desk(): void

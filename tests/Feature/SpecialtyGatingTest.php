@@ -212,8 +212,9 @@ class SpecialtyGatingTest extends TestCase
     public function test_the_default_preset_binding_does_nothing_and_can_be_replaced(): void
     {
         $this->app->register(SpecialtyServiceProvider::class);
-        $applier = app(AppliesSpecialtyPresets::class);
-        $this->assertInstanceOf(NoSpecialtyPresets::class, $applier);
+        // The application binds the real applier (AppServiceProvider); the provider's own default is only a fallback.
+        $this->assertInstanceOf(\App\Services\SpecialtyPresetApplier::class, app(AppliesSpecialtyPresets::class));
+        $applier = app(NoSpecialtyPresets::class);
         $applier->apply($this->a, Specialty::Dental);
         $this->assertSame(0, DB::table('services')->where('organization_id', $this->a->id)->count());
     }

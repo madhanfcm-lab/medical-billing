@@ -1,10 +1,10 @@
 @php
-    $title = trim($__env->yieldContent('title')) ?: ($site->setting('site_seo_title') ?: 'Dental Clinic in '.$site->text('location').' | '.$clinic);
+    $title = trim($__env->yieldContent('title')) ?: ($site->setting('site_seo_title') ?: $site->term('seo_noun').$site->inLocation().' | '.$clinic);
     $desc = trim($__env->yieldContent('description')) ?: ($site->setting('site_seo_description') ?: \Illuminate\Support\Str::limit(strip_tags($site->text('intro')), 155));
     $ogType = trim($__env->yieldContent('og_type')) ?: 'website';
     $robots = trim($__env->yieldContent('robots')) ?: 'index, follow, max-image-preview:large';
     $canonical = url(request()->path() === '/' ? '/' : request()->path());
-    $og = trim($__env->yieldContent('og_image')) ?: ($site->heroImage() ?: (logo_url() ?: asset('images/harya_dental_logo.png')));
+    $og = trim($__env->yieldContent('og_image')) ?: ($site->heroImage() ?: logo_url());
     $socials = array_filter(['instagram' => $site->setting('site_instagram'), 'facebook' => $site->setting('site_facebook'), 'youtube' => $site->setting('site_youtube')]);
     $hasPhotos = $site->photos()->isNotEmpty();
     $hasTeam = $site->doctors()->isNotEmpty();
@@ -33,11 +33,11 @@
     <meta name="theme-color" content="#0B1B33">
     <meta name="robots" content="{{ $robots }}">
     @if ($site->setting('site_google_verification'))<meta name="google-site-verification" content="{{ $site->setting('site_google_verification') }}">@endif
-    <meta name="geo.region" content="IN-TN"><meta name="geo.placename" content="{{ $site->text('location') }}">
+    <meta name="geo.placename" content="{{ $site->text('location') }}">
     <link rel="canonical" href="{{ $canonical }}">
     <meta property="og:type" content="{{ $ogType }}"><meta property="og:locale" content="en_IN"><meta property="og:site_name" content="{{ $clinic }}">
     <meta property="og:title" content="{{ $title }}"><meta property="og:description" content="{{ $desc }}">
-    <meta property="og:image" content="{{ $og }}"><meta property="og:url" content="{{ $canonical }}"><meta property="og:image:alt" content="{{ $clinic }}">
+    @if ($og)<meta property="og:image" content="{{ $og }}">@endif<meta property="og:url" content="{{ $canonical }}"><meta property="og:image:alt" content="{{ $clinic }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32x32.png') }}">
     <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-16x16.png') }}">
@@ -79,7 +79,7 @@
                 @endif
             </div>
             <div class="group">
-                @if ($phone)<a href="tel:+{{ $phoneDigits }}" class="emergency"><i class="bi bi-exclamation-circle-fill"></i>{{ __('Emergency toothache? Call now') }}</a>@endif
+                @if ($phone)<a href="tel:+{{ $phoneDigits }}" class="emergency"><i class="bi bi-exclamation-circle-fill"></i>{{ $site->term('urgent_strip') }}</a>@endif
                 <a href="{{ route('portal.login') }}" class="portal-link"><i class="bi bi-person-circle"></i>{{ __('Patient Login') }}</a>
                 @if ($site->setting('site_public_email'))<a href="mailto:{{ $site->setting('site_public_email') }}" class="hide-md"><i class="bi bi-envelope"></i>{{ $site->setting('site_public_email') }}</a>@endif
                 @if ($socials)<span class="social">@foreach (['instagram' => 'bi-instagram', 'facebook' => 'bi-facebook', 'youtube' => 'bi-youtube'] as $k => $icon)@if (! empty($socials[$k]))<a href="{{ $socials[$k] }}" target="_blank" rel="noopener" aria-label="{{ ucfirst($k) }}"><i class="bi {{ $icon }}"></i></a>@endif @endforeach</span>@endif
@@ -128,7 +128,7 @@
     @include('website.partials.footer')
 
     <nav class="fab" aria-label="{{ __('Quick contact') }}">
-        @if ($wa)<a class="wa glass glass-dark" data-zone="modals" href="https://wa.me/{{ $wa }}?text={{ rawurlencode('Hello, I would like to book a dental appointment.') }}" target="_blank" rel="noopener" aria-label="{{ __('Chat on WhatsApp') }}"><i class="bi bi-whatsapp"></i></a>@endif
+        @if ($wa)<a class="wa glass glass-dark" data-zone="modals" href="https://wa.me/{{ $wa }}?text={{ rawurlencode($site->term('whatsapp_hello')) }}" target="_blank" rel="noopener" aria-label="{{ __('Chat on WhatsApp') }}"><i class="bi bi-whatsapp"></i></a>@endif
         @if ($phone)<a class="tel glass glass-dark" data-zone="modals" href="tel:+{{ $phoneDigits }}" aria-label="{{ __('Call us') }}"><i class="bi bi-telephone-fill"></i></a>@endif
     </nav>
     <nav class="mbar glass" data-zone="mbar" aria-label="{{ __('Quick actions') }}">
