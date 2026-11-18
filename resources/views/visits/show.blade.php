@@ -28,6 +28,7 @@
         </div></div>
     </div>
     <div class="col-lg-8">
+        @include('consultations.panel')
         <div class="card mb-3"><div class="card-header">{{ __('Clinical notes') }}</div><div class="card-body">
             @foreach (['chief_complaint' => 'Chief complaint', 'diagnosis' => 'Diagnosis', 'treatment_given' => 'Treatment given', 'notes' => 'Notes'] as $f => $label)
                 <div class="mb-3"><div class="text-muted small">{{ $label }}</div><div>{!! $visit->$f ? nl2br(e($visit->$f)) : '—' !!}</div></div>

@@ -59,7 +59,7 @@ class ConsultationController extends Controller
         } elseif ($result['follow_up'] === 'updated') {
             $flash['success'] .= ' '.__('The follow-up date was updated.');
         } elseif ($result['follow_up'] === 'skipped') {
-            $flash['warning'] = __('No follow-up was created: you are not allowed to manage follow-ups.');
+            $flash['info'] = __('No follow-up was created: you are not allowed to manage follow-ups.');
         }
 
         return redirect()->route('consultations.show', [$visit, $specialty])->with($flash);

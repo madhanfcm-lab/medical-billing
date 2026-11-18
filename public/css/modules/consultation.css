@@ -1,0 +1,20 @@
+/* Consultations and therapy plans (agent B-1). Every selector starts with "consultation" or "therapy". */
+.consultation-level { background: var(--brand-50); color: var(--brand-700); border: 1px solid var(--brand-200); font-weight: 600; }
+.consultation-section .card-header { font-weight: 600; }
+.consultation-pair .form-label { font-size: .8rem; color: var(--ink-500); }
+.consultation-bmi-note { min-height: 1.1em; }
+.consultation-values dt { color: var(--ink-500); font-weight: 600; font-size: .85rem; }
+.consultation-values dd { overflow-wrap: anywhere; }
+.consultation-panel-row .badge { font-weight: 600; }
+.consultation-rows-list { display: flex; flex-direction: column; gap: .5rem; }
+.consultation-row { border: 1px solid var(--line); border-radius: var(--radius); padding: .5rem .6rem; background: var(--surface-sunken); }
+.consultation-row-grid { display: grid; grid-template-columns: repeat(var(--cons-cols, 4), minmax(0, 1fr)) auto; gap: .5rem; align-items: end; }
+.consultation-row-remove { padding-bottom: 2px; }
+.therapy-chart-wrap { position: relative; height: 260px; }
+.therapy-text { white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 767.98px) {
+    .consultation-row-grid { grid-template-columns: 1fr 1fr; }
+    .consultation-row-remove { grid-column: 1 / -1; text-align: right; }
+    .therapy-chart-wrap { height: 220px; }
+    .consultation-page .sticky-foot { position: sticky; bottom: 0; z-index: 5; }
+}
