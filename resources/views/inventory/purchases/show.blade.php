@@ -6,6 +6,11 @@
     <li class="breadcrumb-item active">{{ $purchase->purchase_number }}</li>
 @endsection
 @section('actions')
+    @if ($purchase->status === \App\Enums\InventoryPurchaseStatus::Received)
+        @can('create', [\App\Models\InventoryPurchaseReturn::class, $purchase])
+            <a href="{{ route('inventory.purchases.returns.create', $purchase) }}" class="btn btn-outline-primary"><i class="bi bi-box-arrow-up me-1"></i>{{ __('Return goods') }}</a>
+        @endcan
+    @endif
     @if ($purchase->isOrdered())
         @can('inventory.manage')
             <button type="button" class="btn btn-success js-action" data-url="{{ route('inventory.purchases.receive', $purchase) }}" data-method="POST"
@@ -46,6 +51,17 @@
         </table></div>
     </div></div>
 </div>
+
+@if ($purchase->returns->isNotEmpty())
+<div class="card mb-3"><div class="card-header">{{ __('Returns to the supplier') }}</div>
+    <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead class="table-light"><tr><th>{{ __('Return') }}</th><th>{{ __('Date') }}</th><th>{{ __('Reason') }}</th><th class="text-end">{{ __('Supplier credit') }}</th><th class="text-end">{{ __('Price difference') }}</th></tr></thead>
+        <tbody>@foreach ($purchase->returns as $r)
+            <tr><td><a href="{{ route('inventory.returns.show', $r) }}" class="fw-semibold">{{ $r->return_number }}</a></td><td>{{ format_date($r->return_date) }}</td><td>{{ $r->reason }}</td><td class="text-end">{{ money($r->credit_value) }}</td><td class="text-end">{{ money($r->price_difference) }}</td></tr>
+        @endforeach</tbody>
+    </table></div>
+</div>
+@endif
 
 @if ($purchase->isOrdered())
 @can('inventory.manage')

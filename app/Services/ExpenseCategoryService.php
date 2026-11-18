@@ -9,10 +9,21 @@ use Illuminate\Support\Str;
 
 class ExpenseCategoryService
 {
+    /**
+     * Supplies bought and used WITHOUT going through stock. Stock that is tracked in Inventory reaches the profit and loss on its own
+     * ("Inventory cost") when it is used, so recording the same purchase here would count it twice: the expense form warns about it.
+     */
+    public const CLINICAL_SUPPLIES = 'Clinical supplies (not tracked in stock)';
+
     /** @var list<string> the starting categories every clinic gets */
     public const DEFAULTS = [
-        'Rent', 'Electricity', 'Internet', 'Staff-related', 'Dental materials', 'Equipment maintenance', 'Marketing', 'Office', 'Other operating',
+        'Rent', 'Electricity', 'Internet', 'Staff-related', self::CLINICAL_SUPPLIES, 'Equipment maintenance', 'Marketing', 'Office', 'Other operating',
     ];
+
+    public static function clinicalSuppliesSlug(): string
+    {
+        return Str::slug(self::CLINICAL_SUPPLIES);
+    }
 
     /**
      * Idempotent: adds only the defaults the clinic does not have yet (matched by slug), so running it twice, or after a

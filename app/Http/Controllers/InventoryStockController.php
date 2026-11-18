@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\InventoryMovementType;
 use App\Http\Requests\Inventory\AdjustmentRequest;
+use App\Http\Requests\Inventory\ReverseUsageRequest;
 use App\Http\Requests\Inventory\UsageRequest;
 use App\Models\InventoryBatch;
 use App\Models\InventoryItem;
@@ -25,8 +26,9 @@ class InventoryStockController extends Controller
 
     public function movements(Request $request): View|JsonResponse
     {
+        $canReverse = (bool) $request->user()?->can('inventory.adjust');
         if ($request->ajax()) {
-            $query = InventoryMovement::query()->with(['item', 'user', 'branch', 'batch'])->whereIn('branch_id', InventoryScope::branchIds())->select('inventory_movements.*')
+            $query = InventoryMovement::query()->with(['item', 'user', 'branch', 'batch', 'reversal'])->whereIn('branch_id', InventoryScope::branchIds())->select('inventory_movements.*')
                 ->when($request->filled('item_id'), fn ($q) => $q->where('item_id', $request->integer('item_id')))
                 ->when(InventoryMovementType::tryFrom((string) $request->input('type')), fn ($q, $t) => $q->where('type', $t->value))
                 ->when($request->filled('from'), fn ($q) => $q->whereDate('occurred_on', '>=', $request->input('from')))
@@ -43,12 +45,27 @@ class InventoryStockController extends Controller
                 ->addColumn('batch', fn (InventoryMovement $m) => e($m->batch?->label() ?? '—'))
                 ->editColumn('reason', fn (InventoryMovement $m) => e($m->reason ?? '—'))
                 ->addColumn('user', fn (InventoryMovement $m) => e($m->user?->name ?? '—'))
+                ->addColumn('actions', function (InventoryMovement $m) use ($canReverse) {
+                    if ($m->type === InventoryMovementType::UsageReversal) {
+                        return '<span class="badge bg-light text-dark border">'.e(__('Reversal')).'</span>';
+                    }
+                    if ($m->type !== InventoryMovementType::Usage) {
+                        return '';
+                    }
+                    if ($m->reversal !== null) {
+                        return '<span class="badge bg-light text-dark border">'.e(__('Reversed')).'</span>';
+                    }
+
+                    return $canReverse && InventoryScope::allows((int) $m->branch_id)
+                        ? '<button type="button" class="btn btn-sm btn-outline-secondary js-reverse-usage" data-url="'.e(route('inventory.movements.reverse', $m)).'" data-item="'.e($m->item->name).'" data-qty="'.e(InventoryQty::show(abs((float) $m->quantity))).'">'.e(__('Reverse')).'</button>'
+                        : '';
+                })
                 ->filterColumn('item', fn ($q, $kw) => $q->whereHas('item', fn ($i) => $i->withTrashed()->where(fn ($w) => $w->where('name', 'like', "%{$kw}%")->orWhere('sku', 'like', "%{$kw}%"))))
                 ->orderColumn('item', fn ($q, $dir) => $q->orderBy('item_id', $dir))
                 ->orderColumn('branch', fn ($q, $dir) => $q->orderBy('branch_id', $dir))
                 ->orderColumn('batch', fn ($q, $dir) => $q->orderBy('batch_id', $dir))
                 ->orderColumn('user', fn ($q, $dir) => $q->orderBy('user_id', $dir))
-                ->rawColumns(['item', 'type', 'quantity'])
+                ->rawColumns(['item', 'type', 'quantity', 'actions'])
                 ->toJson();
         }
 
@@ -56,7 +73,17 @@ class InventoryStockController extends Controller
             'items' => InventoryItem::withTrashed()->orderBy('name')->get(['id', 'name', 'sku']),
             'types' => InventoryMovementType::options(),
             'multi' => InventoryScope::branches()->count() > 1,
+            'canReverse' => $canReverse,
         ]);
+    }
+
+    /** Undo one usage row (a new linked row; the original stays). Once only, enforced under the stock row lock. */
+    public function reverseUsage(ReverseUsageRequest $request, InventoryMovement $movement): RedirectResponse
+    {
+        abort_unless(InventoryScope::allows((int) $movement->branch_id), 403);
+        $this->stock->reverseUsage($movement, $request->validated('reason'), $request->validated('date'));
+
+        return redirect()->route('inventory.movements.index')->with('success', 'Usage reversed: the stock is back on the shelf at the value it left with.');
     }
 
     public function createUsage(): View

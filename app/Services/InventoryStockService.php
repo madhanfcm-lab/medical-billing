@@ -101,6 +101,46 @@ class InventoryStockService
         });
     }
 
+    /**
+     * Undo one usage row: the stock comes back at the value that row took out (so the consumption cost is reduced by exactly that
+     * amount, in the period of the reversal), into the same lot. The original row is never edited; the reversal is a new linked row.
+     * A usage row can be reversed once: the stock row is locked first, so the check cannot race, and reversal_of_id is UNIQUE as a backstop.
+     */
+    public function reverseUsage(InventoryMovement $usage, string $reason, ?string $date = null): InventoryMovement
+    {
+        if (trim($reason) === '') {
+            throw $this->fail('Please give a reason for reversing this usage.');
+        }
+
+        return DB::transaction(function () use ($usage, $reason, $date) {
+            $original = InventoryMovement::withoutGlobalScopes()->find($usage->id);
+            if ($original === null || $original->type !== InventoryMovementType::Usage) {
+                throw $this->fail('Only a usage entry can be reversed.');
+            }
+            $branch = $this->branch($original->branch_id);
+            if ($branch->organization_id !== $original->organization_id) {
+                throw $this->fail('That entry is not available.');
+            }
+            $date = filled($date) ? substr($date, 0, 10) : today()->toDateString();
+            if ($date < $original->occurred_on->toDateString()) {
+                throw $this->fail('The reversal cannot be dated before the usage it undoes.');
+            }
+
+            $item = InventoryItem::withoutGlobalScopes()->where('organization_id', $branch->organization_id)->findOrFail($original->item_id);
+            $this->lockStock($item->id, $branch);   // lock first: everything below is serialised with every other change to this item and branch
+
+            if (InventoryMovement::withoutGlobalScopes()->where('reversal_of_id', $original->id)->exists()) {
+                throw $this->fail('This usage has already been reversed. A usage entry can be reversed only once.');
+            }
+
+            return $this->applyIn($item, $branch, InventoryMovementType::UsageReversal, abs(InventoryQty::milli($original->quantity)), 0, [
+                'value_paise' => abs(to_paise($original->value_change)), 'reversal_of_id' => $original->id,
+                'restore_batch_id' => $original->batch_id, 'skip_lot' => true,
+                'reason' => 'Reversal of usage #'.$original->id.': '.$reason, 'date' => $date,
+            ]);
+        });
+    }
+
     // ---------------------------------------------------------------- building blocks (call inside a transaction)
 
     /** @param  array<string, mixed>  $ctx  batch_no, expiry_date, reason, date, purchase_id, transfer_id, related_movement_id, value_paise */
@@ -112,7 +152,14 @@ class InventoryStockService
         $stock = $this->lockStock($item->id, $branch);
 
         $batch = null;
-        if ($item->tracksLots()) {
+        if (isset($ctx['restore_batch_id'])) {
+            // a usage reversal puts the stock back into the very lot it was taken from (locked like any lot change)
+            $batch = InventoryBatch::withoutGlobalScopes()->where('branch_id', $branch->id)->where('item_id', $item->id)->lockForUpdate()->find($ctx['restore_batch_id']);
+            if ($batch !== null) {
+                $batch->quantity = InventoryQty::column(InventoryQty::milli($batch->quantity) + $milli);
+                $batch->save();
+            }
+        } elseif ($item->tracksLots() && ! ($ctx['skip_lot'] ?? false)) {
             $batchNo = filled($ctx['batch_no'] ?? null) ? trim((string) $ctx['batch_no']) : null;
             $expiry = filled($ctx['expiry_date'] ?? null) ? substr((string) $ctx['expiry_date'], 0, 10) : null;
             if ($item->track_batches && $batchNo === null) {
@@ -159,14 +206,24 @@ class InventoryStockService
 
         $movements = collect();
         $valueLeft = $value;
+        $credit = $ctx['credit_paise'] ?? null;   // purchase returns: what the supplier credits for the whole removal, split over the rows like the value
+        $creditLeft = $credit;
         foreach ($allocations as $i => [$batch, $part]) {
-            $share = $i === array_key_last($allocations) ? $valueLeft : InventoryQty::share($value, $part, $milli);
+            $last = $i === array_key_last($allocations);
+            $share = $last ? $valueLeft : InventoryQty::share($value, $part, $milli);
             $valueLeft -= $share;
+            $row = $ctx;
+            if ($credit !== null) {
+                $rowCredit = $last ? $creditLeft : InventoryQty::share($credit, $part, $milli);
+                $creditLeft -= $rowCredit;
+                $row['row_credit'] = $rowCredit;
+                $row['row_difference'] = $rowCredit - $share;
+            }
             if ($batch) {
                 $batch->quantity = InventoryQty::column(InventoryQty::milli($batch->quantity) - $part);
                 $batch->save();
             }
-            $movements->push($this->post($stock, $item, $branch, $type, -$part, -$share, $batch, $ctx));
+            $movements->push($this->post($stock, $item, $branch, $type, -$part, -$share, $batch, $row));
         }
 
         return $movements;
@@ -276,6 +333,9 @@ class InventoryStockService
             'reason' => isset($ctx['reason']) ? mb_substr((string) $ctx['reason'], 0, 255) : null,
             'purchase_id' => $ctx['purchase_id'] ?? null, 'transfer_id' => $ctx['transfer_id'] ?? null,
             'related_movement_id' => $ctx['related_movement_id'] ?? null, 'user_id' => Auth::id(),
+            'return_id' => $ctx['return_id'] ?? null, 'reversal_of_id' => $ctx['reversal_of_id'] ?? null,
+            'credit_value' => isset($ctx['row_credit']) ? from_paise($ctx['row_credit']) : null,
+            'price_difference' => isset($ctx['row_difference']) ? from_paise($ctx['row_difference']) : null,
         ]);
     }
 

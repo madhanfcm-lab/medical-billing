@@ -47,7 +47,7 @@ class ExpensesContributor implements AnalyticsContributor
         return [
             AnalyticsCard::money('expenses_revenue', 'Total revenue (received)', $s['cash']['revenue'], 'success', 'bi-cash-stack', 'Payments received in the period (cash basis), not billed or outstanding amounts', $url),
             AnalyticsCard::money('expenses_total', 'Total expenses', $s['cash']['expenses'], 'warning', 'bi-receipt-cutoff', $s['memo']['expense_count'].' approved expenses; drafts and unapproved entries excluded', route('expenses.index')),
-            AnalyticsCard::money('expenses_net', 'Net operating result', $s['cash']['net'], $s['cash']['net'] < 0 ? 'danger' : 'primary', 'bi-graph-up-arrow', 'Received minus approved expenses. Billed basis: '.money(from_paise($s['accrual']['net'])).'. Salary entries ('.money(from_paise($s['memo']['salary_paid'])).') are separate.', $url),
+            AnalyticsCard::money('expenses_net', 'Net operating result', $s['cash']['net'], $s['cash']['net'] < 0 ? 'danger' : 'primary', 'bi-graph-up-arrow', 'Received minus approved expenses. Billed basis, after '.money(from_paise($s['accrual']['inventory_cost'])).' inventory cost: '.money(from_paise($s['accrual']['net'])).'. Salary entries ('.money(from_paise($s['memo']['salary_paid'])).') are separate.', $url),
             AnalyticsCard::money('expenses_pending', 'Expenses awaiting approval', $pending['submitted']['paise'], 'secondary', 'bi-hourglass-split', $pending['submitted']['n'].' submitted, not counted above'),
         ];
     }

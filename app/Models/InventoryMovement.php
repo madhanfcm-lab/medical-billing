@@ -8,6 +8,7 @@ use App\Models\Concerns\BelongsToBranch;
 use App\Support\InventoryQty;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 /**
@@ -27,7 +28,7 @@ class InventoryMovement extends Model
     {
         return [
             'type' => InventoryMovementType::class, 'quantity' => 'decimal:3', 'unit_cost' => 'decimal:2',
-            'value_change' => 'decimal:2', 'balance_after' => 'decimal:3', 'occurred_on' => 'date:Y-m-d', 'created_at' => 'datetime',
+            'value_change' => 'decimal:2', 'credit_value' => 'decimal:2', 'price_difference' => 'decimal:2', 'balance_after' => 'decimal:3', 'occurred_on' => 'date:Y-m-d', 'created_at' => 'datetime',
         ];
     }
 
@@ -66,5 +67,22 @@ class InventoryMovement extends Model
     public function transfer(): BelongsTo
     {
         return $this->belongsTo(InventoryTransfer::class, 'transfer_id');
+    }
+
+    public function purchaseReturn(): BelongsTo
+    {
+        return $this->belongsTo(InventoryPurchaseReturn::class, 'return_id');
+    }
+
+    /** The usage_reversal row that undid this usage row, if any. */
+    public function reversal(): HasOne
+    {
+        return $this->hasOne(self::class, 'reversal_of_id');
+    }
+
+    /** The usage row this reversal undid. */
+    public function reversalOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'reversal_of_id');
     }
 }
