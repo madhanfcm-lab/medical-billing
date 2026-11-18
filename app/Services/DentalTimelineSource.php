@@ -15,7 +15,8 @@ class DentalTimelineSource implements PatientTimelineSource
 {
     public function events(Patient $patient, int $limit): Collection
     {
-        if (! Auth::user()?->can('dental.view')) {
+        // A clinic without the Dental specialty has no dental pages (they answer 404), so it must not list dental events with links to them.
+        if (! Auth::user()?->can('dental.view') || ! app(SpecialtyService::class)->allowsCurrent('dental')) {
             return collect();
         }
         $url = route('dental.show', $patient);
