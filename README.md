@@ -1,7 +1,7 @@
 # Clinic Billing
 
-A medical billing system for a small hospital or clinic (dental, general, …), designed for **one person at the front desk
-doing everything**: register, record the visit, bill, take payment, print the receipt. It is **not** a full HMS. It covers exactly:
+A medical billing and front-desk system for small clinics (dental and other specialties), designed for **one person at the front desk
+doing everything**: register, record the visit, bill, take payment, print the receipt. It is **not** a hospital management system (HMS). It covers exactly:
 patients, visits, billing, payments, EMI / instalment plans, follow-ups, employee attendance, manual salary entries,
 reports, and an audit log.
 
@@ -12,6 +12,22 @@ reports, and an audit log.
 > **Why Laravel 12 and not 11?** Every Laravel 11 release now has published security advisories, and Composer refuses to
 > install it. For a system that stores patient and money records I did not switch that safety check off. The code is
 > ordinary Laravel and would run unchanged on 11.
+
+---
+
+## Scope, specialties and languages
+
+- **Not a hospital management system.** This is a billing and front-desk system for small clinics. It has no pharmacy, lab or ward management.
+- **English only.** The screens and the printed documents are in English. Tamil and Hindi were removed, along with the language switcher.
+- **Two themes: Light and Dark**, with one brand accent colour and the clinic logo. The extra staff themes and the website colour and font designer were removed.
+- **Specialties.** Dental is optional and has its full module (tooth chart, treatment plans, clinical notes). Each clinic enables the specialties it uses:
+  - *Structured templates* (consultation forms with their own fields): General Medicine, Physiotherapy (with a therapy plan and session tracker), Eye care, Dermatology.
+  - *Basic templates* (complaint, history, examination, diagnosis, plan; extensible, not a full module): ENT, Orthopaedics, Paediatrics, Gynaecology, Custom.
+  
+  The specialty presets (departments, services with starting fees, inventory categories, website wording) are configuration only. They create no patients or bills.
+- **Inventory accounting.** Stock is valued at a **moving weighted average** per item and branch. Purchase returns go back to the supplier at the current average, usage can be reversed, and a reconciliation report checks the stock. The profit and loss screen has a billed-basis **Inventory cost** line; the cash column is unchanged. Details: `docs/phase-a3-inventory-accounting.md`.
+
+**Documentation:** [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) (production checklist, environment variables, backups, rollback, specialty review) · phase documents: [`docs/phase-a3-inventory-accounting.md`](docs/phase-a3-inventory-accounting.md), [`docs/phase-b1-consultations.md`](docs/phase-b1-consultations.md), [`docs/phase-b2-website-onboarding.md`](docs/phase-b2-website-onboarding.md) · the transformation plan: [`docs/transformation/PLAN.md`](docs/transformation/PLAN.md).
 
 ---
 
@@ -30,20 +46,31 @@ php artisan key:generate
 # 2. database  (edit DB_USERNAME / DB_PASSWORD in .env first)
 mysql -u root -p -e "CREATE DATABASE clinic_billing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 
-# 3. tables + roles + admin + demo clinic
-php artisan migrate --seed
+# 3. tables and system data (roles and permissions; no demo data)
+php artisan migrate
+php artisan db:seed --class=RolesAndPermissionsSeeder
 php artisan storage:link          # lets the clinic logo show
 
-# 4. run it
+# 4. create your platform owner login (asks for a password, or generates one)
+php artisan clinic:make-owner you@yourcompany.com
+
+# 5. run it
 php artisan serve                 # http://127.0.0.1:8000
 ```
 
-`composer setup` runs steps 1 and 3 and `storage:link` for you (create the database and set `DB_*` in `.env` first), and `composer demo` wipes the database and re-seeds it
-(`migrate:fresh --seed`), handy for a fresh demo.
+### Setting up the first clinic
+
+Sign in as the platform owner. A fresh install has one placeholder clinic, "My Clinic", marked **Setup pending**. Open **Customers** and press **Set up this clinic** to enter its name, specialty, branch details and first clinic admin. A placeholder is not counted as a customer until it is set up. Do not add test patients or bills to it: any real record turns it into a configured clinic for good.
+
+A fresh install has **no demo data**. A clinic admin login is created only when `ADMIN_EMAIL` is set (see *Configuration*). For a demo or a test database only, run `php artisan db:seed --class=DemoDataSeeder` (see *Demo logins*).
+
+For production, follow **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
+
+The composer scripts `composer setup` (steps 1 and 3 plus `storage:link`) and `composer demo` (`migrate:fresh --seed`) are convenience wrappers. Check what they run in `composer.json` before using them on a fresh install: **verify** whether they load demo data.
 
 ### Demo logins
 
-`php artisan migrate --seed` loads a demo clinic (everywhere except production). Change or delete these before real use.
+Demo data is **not** loaded by default. `php artisan db:seed --class=DemoDataSeeder` loads the demo clinic below. Never run it in production. Change or delete these logins before real use.
 
 | Role | Email | Password |
 | --- | --- | --- |
@@ -215,7 +242,9 @@ patient-ID prefixes and the invoice footer. Changing a prefix affects only *new*
 | --- | --- |
 | `DB_*` | MySQL connection |
 | `APP_TIMEZONE` | `Asia/Kolkata` (all dates and "today" use this) |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | First admin created by `db:seed`. With no `ADMIN_PASSWORD`, local/testing uses `Admin@12345` and **production generates a random one and prints it once**. A known default never reaches a live system. Re-running the seeder never overwrites an existing password. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | A clinic admin created by `db:seed` **only when `ADMIN_EMAIL` is set** (blank by default). With no `ADMIN_PASSWORD`, a random password is generated and **printed once**, in every environment. No known default password is used for it. Re-running the seeder never overwrites an existing password. |
+
+**Look and language.** The app is English only. It has two themes, Light and Dark. The clinic's **brand accent colour** and **logo** are set in *Settings* (the logo appears on the menu, the login page and every printed bill and receipt). **verify** where the accent colour is set in the interface.
 
 ---
 
@@ -359,7 +388,7 @@ Each module plugs in through drop-in files (`docs/MODULE_CONTRACT.md`) and has i
 | 6 | Expenses, approval, recurring expenses, profit and loss | Finance menu | `expenses.view`, `expenses.manage`, `expenses.approve`, `finance.pnl` | `docs/phase-6-expenses.md` |
 | 7 | GST reports, CGST/SGST/IGST split, HSN/SAC, accountant exports | Insights > GST reports | `gst.view`, `gst.export` | `docs/phase-7-gst.md` |
 | 8 | Payroll: salary structures, monthly runs, review/approve/pay, payslips | Team > Payroll | `payroll.view`, `payroll.manage`, `payroll.approve`, `payroll.pay`, `payroll.self` | `docs/phase-8-payroll.md` |
-| 9 | Languages: English, Tamil, Hindi (about 79% translated) | Language switcher in the top bar and login | none | `docs/phase-9-i18n.md` |
+| 9 | ~~Languages: English, Tamil, Hindi~~ Removed: the app is English only (historical record) | none | none | `docs/phase-9-i18n.md` (historical) |
 | 10 | REST API `/api/v1` (token login, patients, appointments, visits, invoices, payments, treatment plans, dashboard summary) | `routes/api.php` | `api.access` | `docs/phase-10-api.md`, `docs/api-v1.md` |
 | 10 | Mobile layout improvements | all screens | none | `docs/phase-10-mobile.md` |
 
@@ -370,21 +399,22 @@ Each module plugs in through drop-in files (`docs/MODULE_CONTRACT.md`) and has i
 4. Make sure the scheduler cron runs (`* * * * * php artisan schedule:run`): a nightly job now also generates recurring expenses (`expenses:generate-recurring`, 00:20).
 5. Optional `.env` keys: `API_TOKEN_TTL_DAYS`, `API_MAX_TOKENS_PER_USER`, `API_RATE_LIMIT`, `API_RATE_LIMIT_IP`, `API_LOGIN_ATTEMPTS`, `API_LOGIN_ATTEMPTS_IP`, `RECORDS_DISK`, `RECORDS_MAX_UPLOAD_KB`, `PAYROLL_LEAVE_IS_PAID`, `PAYROLL_UNMARKED_DAYS_PAID`. Clinical, expense and dental files live on the private disk: **include `storage/app/private` in backups.**
 6. Open the GST page once the clinic's GSTIN is set (Settings), and fill HSN/SAC on services.
-7. Have a Tamil and a Hindi speaker review the main screens before offering those languages to patients.
+7. Languages: there is nothing to review. Tamil and Hindi were removed in the multi-specialty transformation and the app is English only. See `docs/DEPLOYMENT.md` before upgrading to that release.
 
 **Things the owner must decide (the modules deliberately leave them open):**
 - **Inventory purchases and expenses are not linked.** `expenses.source_type/source_id` exists for it, but nothing creates an expense from a purchase: pick one rule (the purchase is the expense, or stock is expensed when used) so dental materials are never counted twice.
 - Salary payments are *not* expenses (the P&L shows them as a separate line): do not also enter salary as an expense.
 - Accounting basis: the P&L headline is **cash basis** with accrual shown beside it; GST reports are **accrual by invoice date**. Both are stated on screen.
-- PDFs (invoice, receipt, report, payslip, subscription) are always **English**: the PDF library cannot render Tamil or Hindi; the on-screen print views are translated.
+- PDFs (invoice, receipt, report, payslip, subscription) are always **English**, as is the whole app.
 
 **Verification status:** all of the above is tested on **SQLite only** (the test suite). Before go-live run the migrations and the test suite once against **MySQL 8** (point `DB_CONNECTION=mysql` and a throw-away `DB_DATABASE` at it in `phpunit.xml`): several modules rely on row locks (`SELECT ... FOR UPDATE`: appointments, stock, billing from dental plans, payroll, expenses) that SQLite ignores, so their concurrency protection is verified by code review only.
 
 ## 8. Going live checklist
 
-- [ ] `APP_ENV=production`, `APP_DEBUG=false`, a real `APP_URL`, HTTPS, and a strong `ADMIN_PASSWORD` (or note the generated one)
-- [ ] `php artisan migrate --force` then `php artisan db:seed --force` (production loads **no** demo data). When upgrading an existing install, also run `php artisan db:seed --class=RolesAndPermissionsSeeder --force` once so the new appointment, enquiry, website, branch and **doctor schedule (`schedules.manage`)** permissions exist; the migration makes all current data the *Main Branch* and gives every current login access to it
+- [ ] `APP_ENV=production`, `APP_DEBUG=false`, a real `APP_URL`, HTTPS. The full checklist, with every environment variable, is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+- [ ] `php artisan migrate --force`, then `php artisan db:seed --class=RolesAndPermissionsSeeder --force`, then `php artisan clinic:make-owner`, then set up the first clinic from Customers (production loads **no** demo data). When upgrading an existing install, also run `php artisan db:seed --class=RolesAndPermissionsSeeder --force` once so the new appointment, enquiry, website, branch and **doctor schedule (`schedules.manage`)** permissions exist; the migration makes all current data the *Main Branch* and gives every current login access to it
 - [ ] Selling it? Set `SUPER_ADMIN_EMAIL`, decide `ALLOW_SIGNUP`, and see *Selling it to several clinics* above
+- [ ] **Specialty review:** run `php artisan specialty:backfill-report`, then have the super admin review every clinic in `pending_review` at `/platform/specialty-review` before go-live
 - [ ] `php artisan storage:link`, and make `storage/` and `bootstrap/cache/` writable
 - [ ] `php artisan optimize` (config, route and view cache); re-run after every deploy
 - [ ] The cron line from section 1
@@ -430,4 +460,4 @@ those files into `public/vendor/` and point those two partials at them.
 - **Doctors**: `php artisan db:seed --class=HaryaTeamSeeder` adds Dr. Surya and Dr. Harini by name only; add qualifications, bio and photo on Doctors.
 - **Pictures and content come only from the admin panel** (nothing is hard-coded): logo → Settings; home photo and About photo → Website → Content; treatment photos → Website → Treatments; doctor photos → Doctors; branch photos → Branches; gallery → Website → Gallery; article images → Website → Articles; before/after → Website → Smiles. Until something is uploaded its place is simply left out. `php artisan db:seed --class=HaryaTeamSeeder` loads Harya's branches, doctors, treatments, articles and gallery in one go.
 - **Patient portal**: on a patient page staff press "Give portal access" (needs patients.manage). A password is generated and shown once, with a WhatsApp/copy message. The patient signs in at `/patient/login` with their UHID, must choose their own password, then sees only their own visits, treatment, bills and payments (never staff notes). Access can be reset or switched off any time; it is logged in the audit trail.
-- **Appearance** (Website → Appearance): choose a primary colour, an accent and a background tone (or a preset) and every shade for light and dark mode is generated (OKLCH) and written into each page as CSS variables (`config/theme.php`, `ThemeService`). Also: default light/dark mode and the header switch, liquid glass (intensity and where it is used), corner shape, font pairing, motion level, page transitions, a live preview, a WCAG contrast check and the last 10 saved looks. The stylesheet (`public/css/site.css`) contains no raw colours.
+- **Look and branding:** the app has a Light and a Dark theme, one brand accent colour and the clinic logo. The website colour and font designer (its presets, tones, glass, corner shape, font pairing, motion and saved looks) and the extra staff themes were removed in the multi-specialty transformation. **verify** the status of `config/theme.php` and `ThemeService` in the code.
