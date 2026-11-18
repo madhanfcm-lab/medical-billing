@@ -10,7 +10,17 @@
     $trend = $collection_30_days;
     $trendTotal = array_sum($trend['data']);
     $modeTotal = array_sum($collection_by_mode['data']);
+    // Which blocks to show. Admin: money and attention items. Doctor: today's patients and visits (no money).
+    // Everyone else with front-desk rights (reception): appointments, check-ins, dues, follow-ups.
+    $viewer = auth()->user();
+    $isAdmin = $viewer->hasRole(\App\Enums\Role::Admin->value);
+    $isDoctor = ! $isAdmin && $viewer->can('visits.manage') && ! $viewer->can('payments.collect');
+    $showMoney = ! $isDoctor;
+    $inventoryAlerts = $viewer->can('inventory.view') && Route::has('inventory.alerts') ? app(\App\Services\InventoryAlertService::class)->summary() : null;
 @endphp
+
+@include('platform._review-banner')
+@include('dashboard._setup-guide')
 
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
     <div>
@@ -54,6 +64,15 @@
         ['key' => 'staff_present', 'label' => __('Staff present'), 'icon' => 'bi-person-check', 'tone' => 'secondary'],
     ];
 @endphp
+@php
+    // the doctor sees no money; reception sees today's money and dues; the monthly total is for the admin
+    $tiles = array_values(array_filter($tiles, fn ($t) => match ($t['key']) {
+        'today_collection', 'total_outstanding' => $showMoney,
+        'month_collection' => $isAdmin,
+        'staff_present' => $isAdmin || $viewer->can('attendance.view'),
+        default => true,
+    }));
+@endphp
 <div class="row g-3 mb-4">
     @foreach ($tiles as $t)
         <div class="col-6 col-lg-4 col-xl"><div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
@@ -65,21 +84,39 @@
 
 <div class="row g-3 mb-4">
     {{-- Needs attention --}}
-    <div class="col-lg-4">
-        <div class="card h-100">
+    <div class="col-lg-4 d-flex flex-column gap-3">
+        <div class="card flex-grow-1" id="dash-attention">
             <div class="card-header">{{ __('Needs attention') }}</div>
             <div class="card-body d-grid gap-2">
+                @if ($showMoney)
                 @can('emi.view')
                 <a href="{{ route('emi-plans.dues') }}" class="attn {{ $cards['overdue_emis'] ? 'bad' : 'ok' }}"><span class="n">{{ $cards['overdue_emis'] }}</span><span><strong class="d-block">{{ __('Overdue EMI instalments') }}</strong><span class="small text-muted">{{ $cards['overdue_emis'] ? __('Send a WhatsApp reminder') : __('Everyone is up to date') }}</span></span><i class="bi bi-chevron-right ms-auto text-muted"></i></a>
                 @endcan
+                @endif
                 @can('followups.view')
                 <a href="{{ route('follow-ups.index', ['tab' => 'missed']) }}" class="attn {{ $cards['missed_followups'] ? 'warn' : 'ok' }}"><span class="n">{{ $cards['missed_followups'] }}</span><span><strong class="d-block">{{ __('Missed follow-ups') }}</strong><span class="small text-muted">{{ $cards['missed_followups'] ? __('Call or reschedule') : __('None missed') }}</span></span><i class="bi bi-chevron-right ms-auto text-muted"></i></a>
                 @endcan
+                @if ($showMoney)
                 @can('invoices.view')
                 <a href="{{ route('invoices.index') }}" class="attn {{ $cards['unpaid_bills'] ? 'warn' : 'ok' }}"><span class="n">{{ $cards['unpaid_bills'] }}</span><span><strong class="d-block">{{ __('Bills with a balance') }}</strong><span class="small text-muted">{{ $cards['unpaid_bills'] ? __('Total outstanding').' '.money($cards['total_outstanding']) : 'All bills are paid' }}</span></span><i class="bi bi-chevron-right ms-auto text-muted"></i></a>
                 @endcan
+                @endif
             </div>
         </div>
+        @if ($inventoryAlerts)
+        <div class="card" id="dash-stock">
+            <div class="card-header d-flex justify-content-between align-items-center"><span>{{ __('Stock alerts') }}</span><a href="{{ route('inventory.alerts') }}" class="small fw-semibold">{{ __('View') }}</a></div>
+            <div class="card-body d-grid gap-2">
+                @if ($inventoryAlerts['items'] === 0)
+                    @include('partials.empty', ['icon' => 'bi-boxes', 'text' => __('No stock items yet. Add your first item to track quantity, low stock and expiry.')])
+                    @if (Route::has('inventory.items.create') && $viewer->can('inventory.manage'))<a href="{{ route('inventory.items.create') }}" class="btn btn-sm btn-outline-primary">{{ __('Add an item') }}</a>@endif
+                @else
+                <a href="{{ route('inventory.alerts') }}" class="attn {{ $inventoryAlerts['attention'] ? 'warn' : 'ok' }}"><span class="n">{{ $inventoryAlerts['attention'] }}</span><span><strong class="d-block">{{ __('Items needing attention') }}</strong><span class="small text-muted">{{ $inventoryAlerts['attention'] ? __(':v1 low · :v2 expired · :v3 expiring soon', ['v1' => $inventoryAlerts['low'], 'v2' => $inventoryAlerts['expired'], 'v3' => $inventoryAlerts['expiring']]) : __('Stock levels and expiry dates are fine') }}</span></span><i class="bi bi-chevron-right ms-auto text-muted"></i></a>
+                @if ($showMoney)<div class="small text-muted">{{ __(':v1 items in stock worth :v2', ['v1' => $inventoryAlerts['items'], 'v2' => money($inventoryAlerts['value'])]) }}</div>@endif
+                @endif
+            </div>
+        </div>
+        @endif
     </div>
     {{-- Today's patients --}}
     <div class="col-lg-8">
@@ -103,6 +140,7 @@
     </div>
 </div>
 
+@if ($isAdmin)
 <div class="row g-3 mb-4">
     <div class="col-lg-8">
         <div class="card h-100">
@@ -135,6 +173,7 @@
         </div>
     </div>
 </div>
+@endif
 
 @can('appointments.view')
 <div class="card mb-3">
@@ -170,6 +209,7 @@
             </div>
         </div>
     </div>
+    @if ($showMoney)
     <div class="col-xl-4">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center"><span>{{ __('Overdue installments') }}</span>@can('emi.view')<a href="{{ route('emi-plans.dues') }}" class="small fw-semibold">{{ __('All') }}</a>@endcan</div>
@@ -202,6 +242,7 @@
             </div>
         </div>
     </div>
+    @endif
 </div>
 @endsection
 

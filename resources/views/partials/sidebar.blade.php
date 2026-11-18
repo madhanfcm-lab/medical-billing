@@ -62,8 +62,29 @@
             if (! $found) { array_splice($groups, count($groups) - 1, 0, [$extra]); }
         }
     }
+
+    // Groups appear in this order; a module's own group (any other title) sits just before "Team"; ungrouped entries (null title) keep their place.
+    $order = ['Platform', 'Front desk', 'Clinical', 'Instalments', 'Finance', 'Inventory', 'Team', 'Insights', 'Setup'];
+    $rank = fn ($g) => $g['title'] === null ? ($g['items'][0][0] === 'Dashboard' ? 1.5 : 99) : (($i = array_search($g['title'], $order, true)) === false ? array_search('Team', $order, true) + 0.5 : $i + 1);
+    usort($groups, fn ($x, $y) => $rank($x) <=> $rank($y));
+    $groups = array_values($groups);
+
+    // Only what this person may open, in this clinic's specialties.
+    $user = auth()->user();
+    foreach ($groups as $gi => $g) {
+        $groups[$gi]['visible'] = array_values(array_filter($g['items'], fn ($i) => $user->can($i[4]) && Route::has($i[2]) && (! isset($i[5]) || $specialtyGate->allowsCurrent($i[5]))));
+    }
+    $totalEntries = array_sum(array_map(fn ($g) => count($g['visible']), $groups));
+    // Short menus (receptionist, doctor) show everything open. A long menu keeps only the daily groups open, plus the group holding the current page.
+    $dailyGroups = ['Front desk', 'Clinical', 'Instalments', 'Platform'];
+    foreach ($groups as $gi => $g) {
+        $hasActive = false;
+        foreach ($g['visible'] as $i) { if (request()->routeIs(...explode('|', $i[3]))) { $hasActive = true; break; } }
+        $groups[$gi]['key'] = \Illuminate\Support\Str::slug($g['title'] ?? 'main');
+        $groups[$gi]['open'] = $g['title'] === null || $totalEntries <= 24 || in_array($g['title'], $dailyGroups, true) || $hasActive;
+    }
 @endphp
-<aside class="sidebar" id="sidebar">
+<aside class="sidebar" id="sidebar" data-user="{{ $user->id }}">
     <a href="{{ route('dashboard') }}" class="sidebar-brand">
         @if (logo_url())
             <img src="{{ logo_url() }}" alt="" class="brand-logo">
@@ -73,21 +94,59 @@
         <span class="brand-name">{{ setting('hospital_name') }}</span>
     </a>
 
+    @if ($totalEntries > 12)
+        <div class="nav-filter"><i class="bi bi-funnel" aria-hidden="true"></i><input type="search" id="navFilter" class="form-control form-control-sm" placeholder="{{ __('Filter the menu') }}" aria-label="{{ __('Filter the menu') }}" autocomplete="off"></div>
+    @endif
+
     <nav class="sidebar-nav" aria-label="{{ __('Main') }}">
         @foreach ($groups as $group)
-            @php $visible = array_filter($group['items'], fn ($i) => auth()->user()->can($i[4]) && Route::has($i[2]) && (! isset($i[5]) || $specialtyGate->allowsCurrent($i[5]))); @endphp
-            @if ($visible)
-                @if ($group['title'])<div class="nav-heading">{{ __($group['title']) }}</div>@endif
-                @foreach ($visible as [$label, $icon, $route, $active])
-                    <a href="{{ route($route) }}" title="{{ __($label) }}" class="nav-item-link {{ request()->routeIs(...explode('|', $active)) ? 'active' : '' }}">
+            @if ($group['visible'])
+                @if ($group['title'])
+                    <div class="nav-group {{ $group['open'] ? '' : 'is-collapsed' }}" data-group="{{ $group['key'] }}">
+                        <button type="button" class="nav-heading nav-group-toggle" aria-expanded="{{ $group['open'] ? 'true' : 'false' }}" aria-controls="navgrp-{{ $group['key'] }}"><span>{{ __($group['title']) }}</span><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+                        <div class="nav-group-items" id="navgrp-{{ $group['key'] }}">
+                @endif
+                @foreach ($group['visible'] as [$label, $icon, $route, $active])
+                    <a href="{{ route($route) }}" title="{{ __($label) }}" @if (request()->routeIs(...explode('|', $active))) aria-current="page" @endif class="nav-item-link {{ request()->routeIs(...explode('|', $active)) ? 'active' : '' }}">
                         <i class="bi {{ $icon }}"></i><span>{{ __($label) }}</span>@if ($route === 'enquiries.index' && $newEnquiries > 0)<b class="nav-badge">{{ $newEnquiries > 99 ? '99+' : $newEnquiries }}</b>@endif
                     </a>
                 @endforeach
+                @if ($group['title'])
+                        </div>
+                    </div>
+                @endif
             @endif
         @endforeach
+        <div class="nav-empty d-none" id="navEmpty">{{ __('No menu item matches.') }}</div>
     </nav>
 
     <div class="sidebar-foot">
         <button type="button" class="sidebar-pin" id="sidebarPin" title="{{ __('Keep the menu open') }}"><i class="bi bi-pin-angle"></i><span>{{ __('Pin menu open') }}</span></button>
     </div>
 </aside>
+<script>
+(function () {
+    var side = document.getElementById('sidebar'); if (!side) return;
+    var key = 'navGroups:' + side.getAttribute('data-user'), saved = {};
+    try { saved = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {}
+    function set(g, open) { g.classList.toggle('is-collapsed', !open); g.querySelector('.nav-group-toggle').setAttribute('aria-expanded', open ? 'true' : 'false'); }
+    side.querySelectorAll('.nav-group').forEach(function (g) {
+        var k = g.getAttribute('data-group');
+        // the group holding the current page is always open; otherwise the remembered choice wins over the default
+        if (k in saved && !g.querySelector('.nav-item-link.active')) set(g, !!saved[k]);
+    });
+    side.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('.nav-group-toggle') : null; if (!b) return;
+        var g = b.parentNode, open = g.classList.contains('is-collapsed'); set(g, open); saved[g.getAttribute('data-group')] = open ? 1 : 0;
+        try { localStorage.setItem(key, JSON.stringify(saved)); } catch (err) {}
+    });
+    var f = document.getElementById('navFilter');
+    if (f) f.addEventListener('input', function () {
+        var q = f.value.trim().toLowerCase(), any = false;
+        side.classList.toggle('is-filtering', q !== '');
+        side.querySelectorAll('.nav-item-link').forEach(function (a) { var hit = q === '' || a.textContent.toLowerCase().indexOf(q) !== -1; a.classList.toggle('d-none', !hit); if (hit) any = true; });
+        side.querySelectorAll('.nav-group').forEach(function (g) { g.classList.toggle('d-none', q !== '' && !g.querySelector('.nav-item-link:not(.d-none)')); });
+        document.getElementById('navEmpty').classList.toggle('d-none', any || q === '');
+    });
+})();
+</script>
