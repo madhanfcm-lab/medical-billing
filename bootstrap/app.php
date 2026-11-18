@@ -7,7 +7,6 @@ use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\NoIndexPrivateAreas;
 use App\Http\Middleware\ResolveBranch;
 use App\Http\Middleware\ResolveTenantHost;
-use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\TrackWebsiteVisit;
 use App\Support\ApiExceptionRenderer;
 use Illuminate\Foundation\Application;
@@ -27,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->validateCsrfTokens(except: ['webhooks/razorpay', 'track']);
-        $middleware->web(append: [ResolveTenantHost::class, SetLocale::class, NoIndexPrivateAreas::class]);
+        $middleware->web(append: [ResolveTenantHost::class, NoIndexPrivateAreas::class]);
 
         $middleware->redirectGuestsTo(fn ($request) => $request->is('patient', 'patient/*') ? route('portal.login') : route('login'));
 
