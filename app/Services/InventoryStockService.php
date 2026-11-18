@@ -11,6 +11,7 @@ use App\Models\InventoryStock;
 use App\Models\Setting;
 use App\Support\CurrentBranch;
 use App\Support\InventoryQty;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -112,33 +113,44 @@ class InventoryStockService
             throw $this->fail('Please give a reason for reversing this usage.');
         }
 
-        return DB::transaction(function () use ($usage, $reason, $date) {
-            $original = InventoryMovement::withoutGlobalScopes()->find($usage->id);
-            if ($original === null || $original->type !== InventoryMovementType::Usage) {
-                throw $this->fail('Only a usage entry can be reversed.');
-            }
-            $branch = $this->branch($original->branch_id);
-            if ($branch->organization_id !== $original->organization_id) {
-                throw $this->fail('That entry is not available.');
-            }
-            $date = filled($date) ? substr($date, 0, 10) : today()->toDateString();
-            if ($date < $original->occurred_on->toDateString()) {
-                throw $this->fail('The reversal cannot be dated before the usage it undoes.');
-            }
+        try {
+            return DB::transaction(function () use ($usage, $reason, $date) {
+                $original = InventoryMovement::withoutGlobalScopes()->find($usage->id);
+                if ($original === null || $original->type !== InventoryMovementType::Usage) {
+                    throw $this->fail('Only a usage entry can be reversed.');
+                }
+                $branch = $this->branch($original->branch_id);
+                if ($branch->organization_id !== $original->organization_id) {
+                    throw $this->fail('That entry is not available.');
+                }
+                $date = filled($date) ? substr($date, 0, 10) : today()->toDateString();
+                if ($date < $original->occurred_on->toDateString()) {
+                    throw $this->fail('The reversal cannot be dated before the usage it undoes.');
+                }
 
-            $item = InventoryItem::withoutGlobalScopes()->where('organization_id', $branch->organization_id)->findOrFail($original->item_id);
-            $this->lockStock($item->id, $branch);   // lock first: everything below is serialised with every other change to this item and branch
+                $item = InventoryItem::withoutGlobalScopes()->where('organization_id', $branch->organization_id)->findOrFail($original->item_id);
+                $this->lockStock($item->id, $branch);   // lock first: everything below is serialised with every other change to this item and branch
 
-            if (InventoryMovement::withoutGlobalScopes()->where('reversal_of_id', $original->id)->exists()) {
+                // A locking read, not exists(): a plain read here still sees the REPEATABLE-READ snapshot taken before the lock was granted, so it would
+                // miss a reversal the other process has just committed (MySQL parallel check: 5 of 6 workers hit the unique key and returned a 500).
+                if (InventoryMovement::withoutGlobalScopes()->where('reversal_of_id', $original->id)->lockForUpdate()->first(['id']) !== null) {
+                    throw $this->fail('This usage has already been reversed. A usage entry can be reversed only once.');
+                }
+
+                return $this->applyIn($item, $branch, InventoryMovementType::UsageReversal, abs(InventoryQty::milli($original->quantity)), 0, [
+                    'value_paise' => abs(to_paise($original->value_change)), 'reversal_of_id' => $original->id,
+                    'restore_batch_id' => $original->batch_id, 'skip_lot' => true,
+                    'reason' => 'Reversal of usage #'.$original->id.': '.$reason, 'date' => $date,
+                ]);
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            // Backstop only: the locking read above normally answers first. The unique key on reversal_of_id still guarantees one reversal.
+            if (str_contains($e->getMessage(), 'reversal_of_id')) {
                 throw $this->fail('This usage has already been reversed. A usage entry can be reversed only once.');
             }
 
-            return $this->applyIn($item, $branch, InventoryMovementType::UsageReversal, abs(InventoryQty::milli($original->quantity)), 0, [
-                'value_paise' => abs(to_paise($original->value_change)), 'reversal_of_id' => $original->id,
-                'restore_batch_id' => $original->batch_id, 'skip_lot' => true,
-                'reason' => 'Reversal of usage #'.$original->id.': '.$reason, 'date' => $date,
-            ]);
-        });
+            throw $e;
+        }
     }
 
     // ---------------------------------------------------------------- building blocks (call inside a transaction)
