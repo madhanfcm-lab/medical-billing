@@ -570,4 +570,4 @@ Each module plugs in through drop-in files (`docs/MODULE_CONTRACT.md`) and has i
 
 ---
 
-**Verified test status:** after Phases 1-10, `php artisan test` gives **1,028 tests passed, 13,521 assertions, 0 failures** (SQLite in-memory). Baseline before Phase 1: 623 tests. **Not yet run against MySQL.**
+**Verified test status:** after the multi-specialty transformation, `php artisan test` gives **1,318 tests passed, 13,362 assertions, 0 failures (SQLite); 1,315 of the then 1,315 tests also pass on MySQL (details in docs/transformation/MYSQL_GATE.md). Before the transformation (Phases 1-10): 1,028 tests, 13,521 assertions, 0 failures** (SQLite in-memory). Baseline before Phase 1: 623 tests. **Not yet run against MySQL.**

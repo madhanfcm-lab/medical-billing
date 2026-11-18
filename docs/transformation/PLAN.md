@@ -1,6 +1,6 @@
 # Multi-specialty transformation: audit, analysis and plan (Stage 1)
 
-Status: **revision 4 (final plan correction). Plan only: no application code changed, no migration run, database not reset, no agent started. Ready for ONE overall execution authorization (section 14).** Verified baseline on commit `bdc8377`: 1,028 tests pass on SQLite, and 1,028 pass on MySQL (`docs/mysql-validation.md`).
+Status: **revision 4, EXECUTED. All waves are complete; see `docs/transformation/FINAL_REPORT.md` for results, the deviations from this plan and the remaining items.** Verified baseline on commit `bdc8377`: 1,028 tests pass on SQLite, and 1,028 pass on MySQL (`docs/mysql-validation.md`).
 The request was reviewed line by line instead of executed blindly: each part below is marked **DO**, **DO (changed)** or **SKIP / DEFER** with the reason.
 
 ## 1. What the audit found
