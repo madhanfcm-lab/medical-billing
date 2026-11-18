@@ -16,7 +16,7 @@
 $('#dt').DataTable({
     processing: true, serverSide: true, ajax: @json(route('inventory.categories.index')),
     columns: [{ data: 'name' }, { data: 'description' }, { data: 'items_count', searchable: false }, { data: 'is_active', searchable: false }, { data: 'actions', orderable: false, searchable: false, className: 'text-end' }],
-    language: { emptyTable: 'No categories yet. Group items as Dental materials, Disposables, Instruments…' }
+    language: { emptyTable: 'No categories yet. Group items as Consumables, Disposables, Instruments…' }
 });
 </script>
 @endpush

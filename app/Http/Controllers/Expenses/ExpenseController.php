@@ -175,7 +175,7 @@ class ExpenseController extends Controller
 
         return [
             'expense' => $expense,
-            'categories' => ExpenseCategory::query()->where(fn ($q) => $q->active()->orWhere('id', $expense->expense_category_id))->orderBy('name')->get(['id', 'name']),
+            'categories' => ExpenseCategory::query()->where(fn ($q) => $q->active()->orWhere('id', $expense->expense_category_id))->orderBy('name')->get(['id', 'name', 'slug']),
             'methods' => PaymentMode::options(),
             'canApproveOwn' => auth()->user()->can('approveOwn', Expense::class),
         ];

@@ -60,4 +60,9 @@ class InventoryPurchase extends Model
     {
         return $this->status === InventoryPurchaseStatus::Ordered;
     }
+
+    public function returns(): HasMany
+    {
+        return $this->hasMany(InventoryPurchaseReturn::class, 'purchase_id');
+    }
 }

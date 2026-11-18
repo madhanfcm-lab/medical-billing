@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@php $editing = $expense->exists; @endphp
+@php $editing = $expense->exists; $suppliesSlug = \App\Services\ExpenseCategoryService::clinicalSuppliesSlug(); @endphp
 @section('title', $editing ? 'Edit expense' : 'New expense')
 @section('breadcrumbs')
     <li class="breadcrumb-item"><a href="{{ route('expenses.index') }}">{{ __('Expenses') }}</a></li>
@@ -18,9 +18,10 @@
             <label class="form-label" for="expense_category_id">{{ __('Category') }} <span class="text-danger">*</span></label>
             <select name="expense_category_id" id="expense_category_id" class="form-select @error('expense_category_id') is-invalid @enderror" required>
                 <option value="">{{ __('Select category…') }}</option>
-                @foreach ($categories as $c)<option value="{{ $c->id }}" @selected((string) old('expense_category_id', $expense->expense_category_id) === (string) $c->id)>{{ $c->name }}</option>@endforeach
+                @foreach ($categories as $c)<option value="{{ $c->id }}" @if ($c->slug === $suppliesSlug) data-supplies="1" @endif @selected((string) old('expense_category_id', $expense->expense_category_id) === (string) $c->id)>{{ $c->name }}</option>@endforeach
             </select>
             <div class="invalid-feedback">{{ $errors->first('expense_category_id') ?: 'Select a category.' }}</div>
+            <div class="alert alert-warning small mt-2 mb-0 d-none" id="suppliesWarning" role="alert"><i class="bi bi-exclamation-triangle me-1"></i>{{ __('Use this category only for supplies you do not track in Inventory. Stock you enter under Inventory > Purchases is counted automatically as "Inventory cost" when it is used, so recording the same purchase here would count it twice.') }}</div>
         </div>
         <div class="col-md-3">@include('partials.field', ['name' => 'expense_date', 'label' => __('Date'), 'type' => 'date', 'value' => $expense->expense_date?->format('Y-m-d'), 'required' => true, 'msg' => 'Enter the expense date (not in the future).'])</div>
         <div class="col-md-3">@include('partials.field', ['name' => 'amount', 'label' => __('Amount (₹)'), 'type' => 'number', 'value' => $expense->amount, 'required' => true, 'msg' => 'Enter the amount.'])</div>
@@ -59,6 +60,8 @@
 @push('scripts')
 <script>
 $('#amount').attr({ min: 0.01, step: '0.01' });
+const suppliesWarn = () => $('#suppliesWarning').toggleClass('d-none', !$('#expense_category_id option:selected').data('supplies'));
+$('#expense_category_id').on('change', suppliesWarn); suppliesWarn();
 $('#expense_date').attr('max', todayYmd());
 </script>
 @endpush

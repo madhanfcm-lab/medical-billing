@@ -8,7 +8,7 @@
 
 @section('content')
 @php
-    $cash = $statement['cash']; $acc = $statement['accrual']; $memo = $statement['memo'];
+    $cash = $statement['cash']; $acc = $statement['accrual']; $memo = $statement['memo']; $inv = $statement['inventory'];
     $branches = $branchSwitcher['branches'] ?? collect();
     $isCustom = $period->preset === 'custom';
     $m = fn (int $p) => money(from_paise($p));
@@ -39,6 +39,7 @@
     <ul class="mb-0 mt-1">
         <li><strong>{{ __('Cash basis (the headline)') }}</strong>{!! __(': revenue = payments actually received, by payment date (the same "collected" figure as the Financial analytics dashboard; it includes receipts on invoices cancelled later, because the money was received). Expenses =') !!} <em>{{ __('approved') }}</em> {{ __('expenses, by expense date.') }}</li>
         <li><strong>{{ __('Accrual view') }}</strong>{{ __(': revenue = value of non-cancelled invoices, by invoice date, whether or not it has been paid yet. Same approved expenses.') }}</li>
+        <li><strong>{{ __('Inventory cost') }}</strong>{{ __(' (accrual view only): the value of stock actually used up, written off, counted short or returned at a different price, taken from the stock history. It is a cost of the period, not a payment, so it never changes the cash basis. Buying stock is not a cost: it is an asset until the stock is used (see the stock lines on the right).') }}</li>
         <li>{{ __('Not counted as expenses: draft, submitted and rejected entries, and salary payments recorded in the Salary module (shown separately below). Outstanding receivables are shown for information only.') }}</li>
     </ul>
 </div>
@@ -60,6 +61,11 @@
             <tbody>
                 <tr><td>{{ __('Revenue') }}<div class="small text-muted">{{ __('cash = received · accrual = billed') }}</div></td><td class="text-end">{{ $m($cash['revenue']) }}</td><td class="text-end">{{ $m($acc['revenue']) }}</td></tr>
                 <tr><td>{{ __('Less: approved expenses') }}</td><td class="text-end">{{ $m($cash['expenses']) }}</td><td class="text-end">{{ $m($acc['expenses']) }}</td></tr>
+                <tr><td>{{ __('Less: Inventory cost') }}<div class="small text-muted">{{ __('stock used, not a payment: not in the cash basis') }}</div></td><td class="text-end text-muted">—</td><td class="text-end">{{ $m($inv['total']) }}</td></tr>
+                <tr class="small text-muted"><td class="ps-4">{{ __('Inventory consumed (net of reversals)') }}</td><td></td><td class="text-end">{{ $m($inv['consumed']) }}</td></tr>
+                <tr class="small text-muted"><td class="ps-4">{{ __('Write-offs (damaged, expired, removed)') }}</td><td></td><td class="text-end">{{ $m($inv['write_offs']) }}</td></tr>
+                <tr class="small text-muted"><td class="ps-4">{{ __('Count differences (short less over)') }}</td><td></td><td class="text-end">{{ $m($inv['count_differences']) }}</td></tr>
+                <tr class="small text-muted"><td class="ps-4">{{ __('Purchase return price difference (gain lowers the cost)') }}</td><td></td><td class="text-end">{{ $m(-$inv['return_difference']) }}</td></tr>
                 <tr class="fw-semibold"><td>{{ __('Net operating result') }}</td><td class="text-end {{ $tone($cash['net']) }}">{{ $m($cash['net']) }}</td><td class="text-end {{ $tone($acc['net']) }}">{{ $m($acc['net']) }}</td></tr>
             </tbody>
         </table></div>
@@ -69,6 +75,10 @@
         <div class="table-responsive"><table class="table mb-0 align-middle">
             <tbody>
                 <tr><td>{{ __('Outstanding receivables today') }}<div class="small text-muted">{{ __('Owed by patients now (snapshot, not period based). Not revenue received and not netted.') }}</div></td><td class="text-end">{{ $m($memo['outstanding']) }}</td></tr>
+                <tr><td>{{ __('Stock purchased in the period (value received)') }}<div class="small text-muted">{{ __('An asset, not a cost. Supplier payments are not tracked in the app, so they are outside the cash column.') }}</div></td><td class="text-end">{{ $m($memo['stock_purchased']) }}</td></tr>
+                <tr><td>{{ __('Stock value at the start of the period') }}</td><td class="text-end">{{ $m($memo['stock_opening']) }}</td></tr>
+                <tr><td>{{ __('Stock value at the end of the period') }}<div class="small text-muted">{{ __('Moving average cost, from the stock history') }}</div></td><td class="text-end">{{ $m($memo['stock_closing']) }}</td></tr>
+                <tr><td>{{ __('Purchase returns (supplier credit value)') }}</td><td class="text-end">{{ $m($memo['purchase_returns_credit']) }}</td></tr>
                 <tr><td>{{ __('Salary payments in the period') }}<div class="small text-muted">{{ __('From the Salary module; not in expenses. Do not also enter salary as an expense.') }}</div></td><td class="text-end">{{ $m($memo['salary_paid']) }}</td></tr>
                 <tr><td>{{ __('Cash result after salary payments') }}</td><td class="text-end {{ $tone($memo['cash_net_after_salary']) }}">{{ $m($memo['cash_net_after_salary']) }}</td></tr>
                 @foreach (['draft' => 'Draft expenses', 'submitted' => 'Submitted, awaiting approval', 'rejected' => 'Rejected expenses'] as $k => $l)

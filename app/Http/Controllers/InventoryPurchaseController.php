@@ -71,7 +71,7 @@ class InventoryPurchaseController extends Controller
 
     public function show(InventoryPurchase $purchase): View
     {
-        return view('inventory.purchases.show', ['purchase' => $purchase->load(['supplier', 'items.item', 'branch', 'receiver', 'creator'])]);
+        return view('inventory.purchases.show', ['purchase' => $purchase->load(['supplier', 'items.item', 'branch', 'receiver', 'creator', 'returns'])]);
     }
 
     public function receive(InventoryPurchase $purchase): RedirectResponse

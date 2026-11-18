@@ -79,7 +79,7 @@ class InventoryAlertService
             });
     }
 
-    /** @return array{items: int, low: int, expired: int, expiring: int, value: string} */
+    /** @return array{items: int, low: int, expired: int, expiring: int, attention: int, value: string} */
     public function summary(): array
     {
         $branches = InventoryScope::branches();
@@ -88,12 +88,17 @@ class InventoryAlertService
             $value += to_paise($v);
         }
         $expiring = $this->expiring($branches);
+        $low = $this->lowStock($branches)->count();
+        $expired = $expiring->filter(fn ($b) => $b->isExpired())->count();
+        $soon = $expiring->count() - $expired;
 
+        // for the dashboard's "Needs attention": 'attention' is low stock + expired + expiring lots in the branches the person may see
         return [
             'items' => InventoryItem::query()->active()->count(),
-            'low' => $this->lowStock($branches)->count(),
-            'expired' => $expiring->filter(fn ($b) => $b->isExpired())->count(),
-            'expiring' => $expiring->reject(fn ($b) => $b->isExpired())->count(),
+            'low' => $low,
+            'expired' => $expired,
+            'expiring' => $soon,
+            'attention' => $low + $expired + $soon,
             'value' => from_paise($value),
         ];
     }
