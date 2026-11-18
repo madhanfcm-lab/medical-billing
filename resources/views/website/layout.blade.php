@@ -22,19 +22,15 @@
     $nav = array_values(array_filter($nav));
     $first = $cards[0] ?? null;
     $firstHours = $first['hours'][0] ?? null;
-    $themeService = app(\App\Services\ThemeService::class);
-    $theme = $themeService->settings();
-    $themeAttrs = $themeService->htmlAttributes($theme);
-    $themeColor = $themeService->tokens($theme, 'light')['--color-dark-surface'];
 @endphp
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}" class="no-js" data-theme="light" @foreach ($themeAttrs as $k => $v) {{ $k }}="{{ $v }}" @endforeach>
+<html lang="{{ app()->getLocale() }}" class="no-js" data-theme="light" data-glass="on" data-gz="header mbar badges tabs modals" data-motion="full">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }}</title>
     <meta name="description" content="{{ $desc }}">
-    <meta name="theme-color" content="{{ $themeColor }}">
+    <meta name="theme-color" content="#0B1B33">
     <meta name="robots" content="{{ $robots }}">
     @if ($site->setting('site_google_verification'))<meta name="google-site-verification" content="{{ $site->setting('site_google_verification') }}">@endif
     <meta name="geo.region" content="IN-TN"><meta name="geo.placename" content="{{ $site->text('location') }}">
@@ -48,12 +44,11 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/apple-touch-icon.png') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <script>/* the visitor's light/dark choice is applied before anything paints, so there is no flash */(function(){try{var d=document.documentElement,pref=localStorage.getItem('site-theme')||d.getAttribute('data-mode')||'system',dark=pref==='dark'||(pref==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);d.setAttribute('data-theme',dark?'dark':'light');d.setAttribute('data-pref',pref)}catch(e){}})()</script>
-    <link href="{{ $themeService->fontsUrl($theme) }}" rel="stylesheet" id="theme-font">
+    @include('website.partials.theme-head')
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css" rel="stylesheet">
     <link href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}" rel="stylesheet">
-    <style id="theme-vars">{!! $themeService->css($theme) !!}</style>
+    @include('website.partials.theme-style')
     <script>document.documentElement.className = 'js';</script>
     @if ($site->setting('site_ga4_id'))<script async src="https://www.googletagmanager.com/gtag/js?id={{ $site->setting('site_ga4_id') }}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','{{ $site->setting('site_ga4_id') }}',{anonymize_ip:true});</script>@endif
     @include('website.partials.schema')
@@ -116,16 +111,7 @@
                 @endforeach
             </nav>
             <div class="header-cta">
-                @if ($theme['show_toggle'])
-                    <div class="theme-switch" data-theme-switch>
-                        <button type="button" class="theme-btn glass glass-dark" data-zone="modals" aria-haspopup="menu" aria-expanded="false" aria-label="{{ __('Colour theme: light, dark or system') }}" data-theme-btn><i class="bi bi-sun-fill ic-sun" aria-hidden="true"></i><i class="bi bi-moon-stars-fill ic-moon" aria-hidden="true"></i></button>
-                        <div class="theme-menu glass" data-zone="modals" role="menu" aria-label="{{ __('Colour theme') }}" hidden>
-                            <button type="button" role="menuitemradio" data-set-theme="system"><i class="bi bi-circle-half" aria-hidden="true"></i>{{ __('System') }}</button>
-                            <button type="button" role="menuitemradio" data-set-theme="light"><i class="bi bi-sun" aria-hidden="true"></i>{{ __('Light') }}</button>
-                            <button type="button" role="menuitemradio" data-set-theme="dark"><i class="bi bi-moon-stars" aria-hidden="true"></i>{{ __('Dark') }}</button>
-                        </div>
-                    </div>
-                @endif
+                @include('website.partials.theme-switch')
                 @if ($phone)<a href="tel:+{{ $phoneDigits }}" class="hcall" aria-label="Call us on {{ $phone }}"><span class="hi"><i class="bi bi-telephone-fill"></i></span><span><small>{{ __('Call us') }}</small><b>{{ $phone }}</b></span></a>@endif
                 <a href="{{ route('site.book') }}" class="btn btn-gold btn-sm"><i class="bi bi-calendar2-check"></i>{{ __('Book Appointment') }}</a>
                 <button class="menu-btn" id="menuBtn" type="button" aria-label="{{ __('Open menu') }}" aria-expanded="false" aria-controls="nav"><i class="bi bi-list"></i></button>

@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Clinic Billing: Enterprise Design System & Multi-Theme Architecture
+   Clinic Billing: Enterprise Design System (Light and Dark)
    One comprehensive stylesheet built on Bootstrap 5.3 tokens.
-   Themes: Clinical Light, Obsidian Dark, Midnight Navy, Clinical Jade.
+   Two themes: Light and Dark (data-theme on <html>, stored as clinic_theme).
    Zero halation, calibrated WCAG contrast, medical-grade ergonomics.
    ========================================================================== */
 
@@ -123,9 +123,9 @@
     --bs-light-bg-subtle: #f1f5f9;
 }
 
-/* 2. Theme: Obsidian Dark (Clinical Charcoal & Slate) */
+/* 2. Theme: Dark (charcoal & slate) */
 [data-theme="dark"],
-[data-bs-theme="dark"]:not([data-theme="navy"]):not([data-theme="emerald"]):not([data-theme="light"]) {
+[data-bs-theme="dark"] {
     --theme-name: "dark";
     /* High medical readability, anti-glare slates */
     --ink-950: #ffffff;
@@ -227,354 +227,6 @@
     --bs-primary-bg-subtle: var(--brand-100);
     --bs-secondary-bg-subtle: rgba(255, 255, 255, .08);
     --bs-light-bg-subtle: rgba(255, 255, 255, .05);
-}
-
-/* 3. Theme: Midnight Navy (Deep Oceanic Twilight) */
-[data-theme="navy"] {
-    --theme-name: "navy";
-    /* Deep oceanic midnight telemetry */
-    --ink-950: #ffffff;
-    --ink-900: #f0f6fc;
-    --ink-800: #dbeafe;
-    --ink-700: #bfdbfe;
-    --ink-600: #93c5fd;
-    --ink-500: #60a5fa;
-    --ink-400: #3b82f6;
-    --ink-300: #1d4ed8;
-    --ink-200: #1e3a8a;
-    --ink-100: #0f172a;
-
-    --bg: #060b17;
-    --surface: #0d172e;
-    --surface-elevated: #132244;
-    --surface-sunken: #091022;
-    --hover: #17274f;
-    --hover-active: #1d3163;
-
-    --line: rgba(147, 197, 253, .12);
-    --line-soft: rgba(147, 197, 253, .06);
-    --line-strong: rgba(147, 197, 253, .22);
-
-    --topbar-bg: rgba(13, 23, 46, .88);
-    --input-border: rgba(147, 197, 253, .18);
-    --input-bg: #091124;
-    --input-disabled-bg: #0d172e;
-    --seg-bg: #132244;
-    --table-header-bg: #101c38;
-    --sticky-foot-bg: rgba(13, 23, 46, .96);
-    --chip-bg: rgba(147, 197, 253, .10);
-    --badge-secondary-bg: rgba(147, 197, 253, .10);
-    --badge-light-bg: rgba(147, 197, 253, .07);
-
-    /* Brand (Azure / Sky / Deep Cyan) */
-    --brand-50: rgba(56, 189, 248, .10);
-    --brand-100: rgba(56, 189, 248, .20);
-    --brand-200: rgba(56, 189, 248, .35);
-    --brand-500: #38bdf8;
-    --brand-600: #0284c7;
-    --brand-700: #7dd3fc;
-    --brand-800: #bae6fd;
-    --brand-900: #e0f2fe;
-
-    /* Semantic */
-    --ok-50: rgba(52, 211, 153, .12);
-    --ok-100: rgba(52, 211, 153, .22);
-    --ok-600: #34d399;
-    --ok-700: #6ee7b7;
-
-    --bad-50: rgba(248, 113, 113, .12);
-    --bad-100: rgba(248, 113, 113, .22);
-    --bad-600: #f87171;
-    --bad-700: #fca5a5;
-
-    --warn-50: rgba(251, 191, 36, .12);
-    --warn-100: rgba(251, 191, 36, .22);
-    --warn-600: #fbbf24;
-    --warn-700: #fde68a;
-
-    --info-50: rgba(96, 165, 250, .14);
-    --info-100: rgba(96, 165, 250, .24);
-    --info-600: #60a5fa;
-    --info-700: #93c5fd;
-
-    --shadow-xs: 0 1px 2px rgba(2, 6, 23, .4);
-    --shadow-sm: 0 2px 5px rgba(2, 6, 23, .5);
-    --shadow-md: 0 10px 30px -6px rgba(2, 6, 23, .6), 0 2px 8px rgba(2, 6, 23, .4);
-    --ring: 0 0 0 4px rgba(56, 189, 248, .24);
-
-    --sidebar-bg: linear-gradient(185deg, #091326 0%, #060e1d 55%, #040814 100%);
-    --sidebar-border: rgba(147, 197, 253, .12);
-    --sidebar-active-bg: rgba(56, 189, 248, .18);
-    --sidebar-active-border: #38bdf8;
-    --sidebar-color: #93c5fd;
-    --sidebar-hover-bg: rgba(255, 255, 255, .08);
-
-    /* Bootstrap Navy variables */
-    --bs-primary: var(--brand-500);
-    --bs-primary-rgb: 56, 189, 248;
-    --bs-link-color: var(--brand-700);
-    --bs-link-hover-color: var(--brand-800);
-    --bs-link-color-rgb: 125, 211, 252;
-    --bs-body-color: var(--ink-800);
-    --bs-body-bg: var(--bg);
-    --bs-border-color: var(--line);
-    --bs-card-bg: var(--surface);
-    --bs-card-color: var(--ink-800);
-    --bs-card-border-color: var(--line);
-    --bs-success: var(--ok-600);
-    --bs-danger: var(--bad-600);
-    --bs-warning: var(--warn-600);
-    --bs-info: var(--info-600);
-    --bs-success-bg-subtle: var(--ok-100);
-    --bs-danger-bg-subtle: var(--bad-100);
-    --bs-warning-bg-subtle: var(--warn-100);
-    --bs-info-bg-subtle: var(--info-100);
-    --bs-primary-bg-subtle: var(--brand-100);
-    --bs-secondary-bg-subtle: rgba(147, 197, 253, .10);
-    --bs-light-bg-subtle: rgba(147, 197, 253, .06);
-}
-
-/* 4. Theme: Clinical Jade (Therapeutic Evergreen Night) */
-[data-theme="emerald"] {
-    --theme-name: "emerald";
-    /* Soothing dark forest & botanical medical jade */
-    --ink-950: #ffffff;
-    --ink-900: #ecfdf5;
-    --ink-800: #d1fae5;
-    --ink-700: #a7f3d0;
-    --ink-600: #6ee7b7;
-    --ink-500: #34d399;
-    --ink-400: #10b981;
-    --ink-300: #059669;
-    --ink-200: #047857;
-    --ink-100: #064e3b;
-
-    --bg: #041310;
-    --surface: #0a221d;
-    --surface-elevated: #0f3029;
-    --surface-sunken: #071915;
-    --hover: #133a32;
-    --hover-active: #18473e;
-
-    --line: rgba(52, 211, 153, .12);
-    --line-soft: rgba(52, 211, 153, .06);
-    --line-strong: rgba(52, 211, 153, .22);
-
-    --topbar-bg: rgba(10, 34, 29, .88);
-    --input-border: rgba(52, 211, 153, .18);
-    --input-bg: #071915;
-    --input-disabled-bg: #0a221d;
-    --seg-bg: #0f3029;
-    --table-header-bg: #0d2a24;
-    --sticky-foot-bg: rgba(10, 34, 29, .96);
-    --chip-bg: rgba(52, 211, 153, .10);
-    --badge-secondary-bg: rgba(52, 211, 153, .10);
-    --badge-light-bg: rgba(52, 211, 153, .07);
-
-    /* Brand (Clinical Mint / Vivid Jade) */
-    --brand-50: rgba(52, 211, 153, .10);
-    --brand-100: rgba(52, 211, 153, .20);
-    --brand-200: rgba(52, 211, 153, .35);
-    --brand-500: #34d399;
-    --brand-600: #10b981;
-    --brand-700: #6ee7b7;
-    --brand-800: #a7f3d0;
-    --brand-900: #d1fae5;
-
-    /* Semantic */
-    --ok-50: rgba(52, 211, 153, .12);
-    --ok-100: rgba(52, 211, 153, .22);
-    --ok-600: #34d399;
-    --ok-700: #6ee7b7;
-
-    --bad-50: rgba(248, 113, 113, .12);
-    --bad-100: rgba(248, 113, 113, .22);
-    --bad-600: #f87171;
-    --bad-700: #fca5a5;
-
-    --warn-50: rgba(251, 191, 36, .12);
-    --warn-100: rgba(251, 191, 36, .22);
-    --warn-600: #fbbf24;
-    --warn-700: #fde68a;
-
-    --info-50: rgba(56, 189, 248, .12);
-    --info-100: rgba(56, 189, 248, .22);
-    --info-600: #38bdf8;
-    --info-700: #7dd3fc;
-
-    --shadow-xs: 0 1px 2px rgba(0, 0, 0, .4);
-    --shadow-sm: 0 2px 5px rgba(0, 0, 0, .5);
-    --shadow-md: 0 10px 30px -6px rgba(0, 0, 0, .6), 0 2px 8px rgba(0, 0, 0, .4);
-    --ring: 0 0 0 4px rgba(52, 211, 153, .24);
-
-    --sidebar-bg: linear-gradient(185deg, #071f1a 0%, #051613 55%, #030d0b 100%);
-    --sidebar-border: rgba(52, 211, 153, .12);
-    --sidebar-active-bg: rgba(52, 211, 153, .18);
-    --sidebar-active-border: #34d399;
-    --sidebar-color: #6ee7b7;
-    --sidebar-hover-bg: rgba(255, 255, 255, .08);
-
-    /* Bootstrap Emerald variables */
-    --bs-primary: var(--brand-500);
-    --bs-primary-rgb: 52, 211, 153;
-    --bs-link-color: var(--brand-700);
-    --bs-link-hover-color: var(--brand-800);
-    --bs-link-color-rgb: 110, 231, 183;
-    --bs-body-color: var(--ink-800);
-    --bs-body-bg: var(--bg);
-    --bs-border-color: var(--line);
-    --bs-card-bg: var(--surface);
-    --bs-card-color: var(--ink-800);
-    --bs-card-border-color: var(--line);
-    --bs-success: var(--ok-600);
-    --bs-danger: var(--bad-600);
-    --bs-warning: var(--warn-600);
-    --bs-info: var(--info-600);
-    --bs-success-bg-subtle: var(--ok-100);
-    --bs-danger-bg-subtle: var(--bad-100);
-    --bs-warning-bg-subtle: var(--warn-100);
-    --bs-info-bg-subtle: var(--info-100);
-    --bs-primary-bg-subtle: var(--brand-100);
-    --bs-secondary-bg-subtle: rgba(52, 211, 153, .10);
-    --bs-light-bg-subtle: rgba(52, 211, 153, .06);
-}
-
-/* 5. Theme: Ambient Studio (Medical Wallpaper & Frosted Glass) */
-[data-theme="ambient"] {
-    --theme-name: "ambient";
-    --ink-950: #ffffff;
-    --ink-900: #f8fafc;
-    --ink-800: #e2e8f0;
-    --ink-700: #cbd5e1;
-    --ink-600: #94a3b8;
-    --ink-500: #64748b;
-    --ink-400: #475569;
-    --ink-300: #334155;
-    --ink-200: #1e293b;
-    --ink-100: #0f172a;
-
-    --bg: #070d19;
-    --surface: rgba(15, 23, 42, .75);
-    --surface-elevated: rgba(22, 33, 56, .85);
-    --surface-sunken: rgba(10, 16, 30, .6);
-    --hover: rgba(30, 41, 59, .75);
-    --hover-active: rgba(51, 65, 85, .85);
-
-    --line: rgba(56, 189, 248, .18);
-    --line-soft: rgba(56, 189, 248, .08);
-    --line-strong: rgba(56, 189, 248, .3);
-
-    --topbar-bg: rgba(11, 20, 36, .78);
-    --input-border: rgba(56, 189, 248, .22);
-    --input-bg: rgba(11, 20, 36, .7);
-    --input-disabled-bg: rgba(15, 23, 42, .5);
-    --seg-bg: rgba(22, 33, 56, .8);
-    --table-header-bg: rgba(15, 23, 42, .8);
-    --sticky-foot-bg: rgba(11, 20, 36, .9);
-    --chip-bg: rgba(56, 189, 248, .12);
-    --badge-secondary-bg: rgba(255, 255, 255, .1);
-    --badge-light-bg: rgba(255, 255, 255, .08);
-
-    /* Brand (Luminous Cyan & Mint) */
-    --brand-50: rgba(45, 212, 191, .12);
-    --brand-100: rgba(45, 212, 191, .24);
-    --brand-200: rgba(45, 212, 191, .38);
-    --brand-500: #2dd4bf;
-    --brand-600: #0d9488;
-    --brand-700: #5eead4;
-    --brand-800: #99f6e4;
-    --brand-900: #ccfbf1;
-
-    /* Semantic */
-    --ok-50: rgba(34, 197, 94, .14);
-    --ok-100: rgba(34, 197, 94, .26);
-    --ok-600: #4ade80;
-    --ok-700: #86efac;
-
-    --bad-50: rgba(239, 68, 68, .14);
-    --bad-100: rgba(239, 68, 68, .26);
-    --bad-600: #f87171;
-    --bad-700: #fca5a5;
-
-    --warn-50: rgba(245, 158, 11, .14);
-    --warn-100: rgba(245, 158, 11, .26);
-    --warn-600: #fbbf24;
-    --warn-700: #fde68a;
-
-    --info-50: rgba(56, 189, 248, .14);
-    --info-100: rgba(56, 189, 248, .26);
-    --info-600: #38bdf8;
-    --info-700: #7dd3fc;
-
-    --shadow-xs: 0 1px 2px rgba(0, 0, 0, .4);
-    --shadow-sm: 0 2px 5px rgba(0, 0, 0, .5);
-    --shadow-md: 0 10px 30px -6px rgba(0, 0, 0, .6), 0 2px 8px rgba(0, 0, 0, .4);
-    --ring: 0 0 0 4px rgba(45, 212, 191, .24);
-
-    --sidebar-bg: rgba(8, 16, 30, .85);
-    --sidebar-border: rgba(56, 189, 248, .15);
-    --sidebar-active-bg: rgba(45, 212, 191, .22);
-    --sidebar-active-border: #2dd4bf;
-    --sidebar-color: #94a3b8;
-    --sidebar-hover-bg: rgba(255, 255, 255, .09);
-
-    /* Bootstrap Dark variables */
-    --bs-primary: var(--brand-500);
-    --bs-primary-rgb: 45, 212, 191;
-    --bs-link-color: var(--brand-700);
-    --bs-link-hover-color: var(--brand-800);
-    --bs-link-color-rgb: 94, 234, 212;
-    --bs-body-color: var(--ink-800);
-    --bs-body-bg: var(--bg);
-    --bs-border-color: var(--line);
-    --bs-card-bg: var(--surface);
-    --bs-card-color: var(--ink-800);
-    --bs-card-border-color: var(--line);
-    --bs-success: var(--ok-600);
-    --bs-danger: var(--bad-600);
-    --bs-warning: var(--warn-600);
-    --bs-info: var(--info-600);
-    --bs-success-bg-subtle: var(--ok-100);
-    --bs-danger-bg-subtle: var(--bad-100);
-    --bs-warning-bg-subtle: var(--warn-100);
-    --bs-info-bg-subtle: var(--info-100);
-    --bs-primary-bg-subtle: var(--brand-100);
-    --bs-secondary-bg-subtle: rgba(255, 255, 255, .1);
-    --bs-light-bg-subtle: rgba(255, 255, 255, .06);
-}
-
-/* Ambient Wallpaper & Frosted Glass Layer */
-[data-theme="ambient"] body {
-    background-image: url('../images/themes/ambient-bg.svg');
-    background-size: cover;
-    background-position: center center;
-    background-attachment: fixed;
-    background-repeat: no-repeat;
-}
-[data-theme="ambient"] .card,
-[data-theme="ambient"] .quick-tile,
-[data-theme="ambient"] .attn,
-[data-theme="ambient"] .totals-box,
-[data-theme="ambient"] .bill-sheet .section,
-[data-theme="ambient"] .report-card {
-    backdrop-filter: blur(14px) saturate(1.6);
-    -webkit-backdrop-filter: blur(14px) saturate(1.6);
-}
-[data-theme="ambient"] .sidebar {
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-}
-[data-theme="ambient"] .topbar {
-    backdrop-filter: blur(20px) saturate(1.6);
-    -webkit-backdrop-filter: blur(20px) saturate(1.6);
-}
-[data-theme="ambient"] .modal-content,
-[data-theme="ambient"] .dropdown-menu,
-[data-theme="ambient"] .select2-container--bootstrap-5 .select2-dropdown,
-[data-theme="ambient"] .swal2-popup,
-[data-theme="ambient"] #toast-container > div {
-    backdrop-filter: blur(24px) saturate(1.8);
-    -webkit-backdrop-filter: blur(24px) saturate(1.8);
 }
 
 /* --------------------------------------------------------------------------
@@ -1286,9 +938,6 @@ a.tl-title:hover { color: var(--brand-700); }
 }
 .swatch-light { background: linear-gradient(135deg, #f8fafc 50%, #0d9488 50%); border-color: #cbd5e1; }
 .swatch-dark { background: linear-gradient(135deg, #0b0f19 50%, #2dd4bf 50%); }
-.swatch-navy { background: linear-gradient(135deg, #060b17 50%, #38bdf8 50%); }
-.swatch-emerald { background: linear-gradient(135deg, #041310 50%, #34d399 50%); }
-.swatch-ambient { background: linear-gradient(135deg, #0284c7 40%, #0d9488 60%); box-shadow: 0 0 5px rgba(56, 189, 248, .5); }
 
 .theme-menu-dropdown .dropdown-item.active {
     background-color: var(--brand-50);
@@ -1367,19 +1016,7 @@ a.tl-title:hover { color: var(--brand-700); }
 .preview-dark .prev-line { background: #475569; }
 .preview-dark .prev-badge { background: #2dd4bf; }
 
-.preview-navy { background: #060b17; border-color: rgba(147,197,253,.1); }
-.preview-navy .prev-sidebar { background: #040814; border-right: 1px solid rgba(147,197,253,.1); }
-.preview-navy .prev-topbar { background: #0d172e; border-bottom: 1px solid rgba(147,197,253,.1); }
-.preview-navy .prev-card { background: #0d172e; border: 1px solid rgba(147,197,253,.12); }
-.preview-navy .prev-line { background: #3b82f6; }
-.preview-navy .prev-badge { background: #38bdf8; }
 
-.preview-emerald { background: #041310; border-color: rgba(52,211,153,.1); }
-.preview-emerald .prev-sidebar { background: #030d0b; border-right: 1px solid rgba(52,211,153,.1); }
-.preview-emerald .prev-topbar { background: #0a221d; border-bottom: 1px solid rgba(52,211,153,.1); }
-.preview-emerald .prev-card { background: #0a221d; border: 1px solid rgba(52,211,153,.12); }
-.preview-emerald .prev-line { background: #10b981; }
-.preview-emerald .prev-badge { background: #34d399; }
 
 /* --------------------------------------------------------------------------
    13. High-Fidelity Print Protection (Zero Toner Waste)
@@ -1460,10 +1097,7 @@ input.flatpickr-input:hover, input.form-control.flatpickr-input:hover {
 }
 [data-bs-theme="dark"] input.flatpickr-input[readonly],
 [data-bs-theme="dark"] input.form-control[readonly].flatpickr-input,
-[data-theme="dark"] input.flatpickr-input[readonly],
-[data-theme="navy"] input.flatpickr-input[readonly],
-[data-theme="emerald"] input.flatpickr-input[readonly],
-[data-theme="ambient"] input.flatpickr-input[readonly] {
+[data-theme="dark"] input.flatpickr-input[readonly] {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z'/%3E%3C/svg%3E") !important;
 }
 

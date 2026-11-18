@@ -16,15 +16,4 @@
 @foreach (glob(public_path('css/modules/*.css')) ?: [] as $moduleCss)
 <link href="{{ asset('css/modules/'.basename($moduleCss)).'?v='.@filemtime($moduleCss) }}" rel="stylesheet">
 @endforeach
-<script>
-try {
-    (function () {
-        var t = localStorage.getItem('clinic_theme') || 'system';
-        var isDarkSys = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        var effective = t === 'system' ? (isDarkSys ? 'dark' : 'light') : t;
-        var isDark = effective === 'dark' || effective === 'navy' || effective === 'emerald' || effective === 'ambient';
-        document.documentElement.setAttribute('data-theme', effective);
-        document.documentElement.setAttribute('data-bs-theme', isDark ? 'dark' : 'light');
-    })();
-} catch (e) {}
-</script>
+@include('partials.theme-boot')

@@ -13,6 +13,9 @@ class UpdateSettingsRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        if ($this->filled('brand_accent')) {
+            $this->merge(['brand_accent' => strtoupper(trim($this->input('brand_accent')))]);
+        }
         foreach (['invoice_prefix', 'receipt_prefix', 'patient_prefix', 'hospital_gstin'] as $key) {
             if ($this->filled($key)) {
                 $this->merge([$key => strtoupper(trim($this->input($key)))]);
@@ -36,6 +39,7 @@ class UpdateSettingsRequest extends FormRequest
             'remove_logo' => ['nullable', 'boolean'],
             'login_image' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:3072'],
             'remove_login_image' => ['nullable', 'boolean'],
+            'brand_accent' => ['nullable', 'regex:/^#[0-9A-F]{6}$/'],
         ];
     }
 
@@ -50,6 +54,7 @@ class UpdateSettingsRequest extends FormRequest
             'patient_prefix.required' => __('Patient ID prefix is required.'),
             'hospital_logo.image' => __('The logo must be an image file.'),
             'hospital_logo.max' => __('The logo may not be larger than 1 MB.'),
+            'brand_accent.regex' => __('Choose the brand colour with the colour picker.'),
             'login_image.image' => __('The login picture must be an image file.'),
             'login_image.max' => __('The login picture may not be larger than 3 MB.'),
         ];

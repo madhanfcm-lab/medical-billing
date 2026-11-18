@@ -36,6 +36,6 @@
         <div class="tick"><i class="bi bi-check-lg"></i></div>
         <h3>{{ __('Request received') }}</h3>
         <p data-done-text></p>
-        @if ($wa)<a class="btn btn-navy" data-done-wa target="_blank" rel="noopener" href="https://wa.me/{{ $wa }}"><i class="bi bi-whatsapp" style="color:#4ade80"></i>{{ __('Message us on WhatsApp') }}</a>@endif
+        @if ($wa)<a class="btn btn-brand" data-done-wa target="_blank" rel="noopener" href="https://wa.me/{{ $wa }}"><i class="bi bi-whatsapp" style="color:#4ade80"></i>{{ __('Message us on WhatsApp') }}</a>@endif
     </div>
 </div>

@@ -4,7 +4,7 @@
     $account = auth('patient')->user();
 @endphp
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}" {!! app(\App\Services\ThemeService::class)->htmlAttributeString() !!}>
+<html lang="{{ app()->getLocale() }}" data-theme="light" data-glass="on" data-gz="header mbar badges tabs modals" data-motion="full">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,6 +26,7 @@
     @endif
     <header class="header"><div class="wrap">
         <a href="{{ route('home') }}" class="brand" aria-label="{{ $clinic }}">@include('website.partials.logo')</a>
+        <div style="margin-left:auto;order:2">@include('website.partials.theme-switch')</div>
         @if ($account)
             <nav class="portal-nav" aria-label="{{ __('Portal') }}">
                 <a href="{{ route('portal.home') }}" @if (request()->routeIs('portal.home')) aria-current="page" @endif>{{ __('Overview') }}</a>

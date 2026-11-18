@@ -75,7 +75,7 @@ final class Color
         }
         $c = self::fromHex($hex);
         $darker = self::luminance($against) > 0.4;   // on a light background, make the text darker
-        for ($i = 0; $i < 60; $i++) {
+        for ($i = 0; $i < 100; $i++) {
             $c = $c->shift($darker ? -0.01 : 0.01);
             if (self::contrast($c->hex(), $against) >= $min) {
                 break;

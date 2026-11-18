@@ -6,7 +6,7 @@
 <form method="POST" action="{{ route('settings.update') }}" enctype="multipart/form-data" novalidate data-loading-form>
     @csrf @method('PUT')
     <div class="card mb-4">
-        <div class="card-header">{{ __('Branding: pictures') }}</div>
+        <div class="card-header">{{ __('Branding: pictures and colour') }}</div>
         <div class="card-body row g-4">
             <div class="col-lg-6">
                 @include('settings._image-field', ['field' => 'hospital_logo', 'remove' => 'remove_logo', 'title' => __('Clinic logo'), 'url' => logo_url(), 'box' => '84px', 'accept' => 'image/png,image/jpeg,image/webp',
@@ -15,6 +15,14 @@
             <div class="col-lg-6">
                 @include('settings._image-field', ['field' => 'login_image', 'remove' => 'remove_login_image', 'title' => __('Login page picture'), 'url' => login_image_url(), 'box' => '84px', 'boxWidth' => '150px', 'accept' => 'image/png,image/jpeg,image/webp',
                     'help' => __('PNG, JPG or WebP, up to 3 MB. A wide photo of your clinic works well. It fills the left side of the login page. Without one, the default colour panel is used.')])
+            </div>
+            <div class="col-12">
+                <label for="brand_accent" class="form-label fw-semibold">{{ __('Brand colour') }}</label>
+                <div class="d-flex align-items-center gap-3">
+                    <input type="color" name="brand_accent" id="brand_accent" value="{{ old('brand_accent', $values['brand_accent']) }}" class="form-control form-control-color @error('brand_accent') is-invalid @enderror" style="width:64px">
+                    <span class="small text-muted">{{ __('The accent colour of your public website, patient portal and error pages. Text on it stays readable in Light and Dark. The default is a warm gold.') }}</span>
+                </div>
+                @error('brand_accent')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
             </div>
         </div>
     </div>

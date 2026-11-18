@@ -159,29 +159,6 @@
         box.appendChild(t); setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, 4500);
     };
 
-    const sw = $('[data-theme-switch]');
-    if (sw) {
-        const btn = $('[data-theme-btn]', sw), menu = $('.theme-menu', sw), items = $$('[data-set-theme]', menu);
-        const pref = () => { try { return localStorage.getItem('site-theme'); } catch (e) { return null; } } , current = () => pref() || root.dataset.mode || 'system';
-        const isDark = p => p === 'dark' || (p === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-        const mark = () => items.forEach(b => b.setAttribute('aria-checked', String(b.dataset.setTheme === current())));
-        const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
-        const apply = (p, x, y) => {
-            try { localStorage.setItem('site-theme', p); } catch (e) { /* private mode: it still works for this page */ }
-            const set = () => { root.dataset.theme = isDark(p) ? 'dark' : 'light'; root.dataset.pref = p; mark(); };
-            if (document.startViewTransition && full()) {
-                root.style.setProperty('--tx', x + 'px'); root.style.setProperty('--ty', y + 'px'); root.classList.add('theme-vt');
-                document.startViewTransition(set).finished.finally(() => root.classList.remove('theme-vt'));
-            } else set();
-        };
-        btn.addEventListener('click', () => { const open = menu.hidden; menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (open) { mark(); (items.find(b => b.getAttribute('aria-checked') === 'true') || items[0]).focus(); } });
-        items.forEach((b, i) => { b.addEventListener('click', () => { const r = btn.getBoundingClientRect(); apply(b.dataset.setTheme, r.left + r.width / 2, r.top + r.height / 2); close(); btn.focus(); }); b.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); } if (e.key === 'ArrowUp') { e.preventDefault(); items[(i + items.length - 1) % items.length].focus(); } }); });
-        document.addEventListener('click', e => { if (!sw.contains(e.target)) close(); });
-        document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { close(); btn.focus(); } });
-        matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (current() === 'system') root.dataset.theme = isDark('system') ? 'dark' : 'light'; });
-        mark();
-    }
-
     /* the light on glass and the glow on cards follow the pointer (mouse only, full motion only) */
     if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
         document.addEventListener('pointermove', e => {

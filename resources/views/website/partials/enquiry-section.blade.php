@@ -1,4 +1,4 @@
-<section class="section navy" id="enquiry">
+<section class="section deep" id="enquiry">
     <div class="wrap">
         <div class="enq">
             <div class="enq-copy reveal">
