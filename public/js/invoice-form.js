@@ -132,6 +132,7 @@
                 else if (price > L) $hint.html(`<span class="hint-up">Std ${inr(L)} · ↑ ${inr(price - L)} more</span>`);
                 else $hint.html(`<span class="hint-same">Std ${inr(L)}</span>`);
             } else { $hint.empty(); }
+            $hint.toggleClass('d-none', bad);   // the price hint is wider than its column: hide it while the discount error is showing so the two never overlap
 
             const taxable = Math.max(gross - disc, 0);
             const tax = Math.round(taxable * gst / 100);
