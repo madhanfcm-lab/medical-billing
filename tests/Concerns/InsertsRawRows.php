@@ -16,8 +16,8 @@ trait InsertsRawRows
     /** @param  array<string, mixed>  $values */
     protected function rawRow(string $table, ?int $organizationId, array $values = []): int
     {
-        DB::statement('PRAGMA defer_foreign_keys = ON');
-        $sql = (string) DB::table('sqlite_master')->where('type', 'table')->where('name', $table)->value('sql');
+        $mysql = DB::getDriverName() === 'mysql';
+        $sql = $mysql ? '' : (string) DB::table('sqlite_master')->where('type', 'table')->where('name', $table)->value('sql');
         $row = [];
         foreach (Schema::getColumns($table) as $col) {
             $name = $col['name'];
@@ -32,14 +32,29 @@ trait InsertsRawRows
             if ($col['nullable'] || $col['default'] !== null) {
                 continue;
             }
-            $row[$name] = $this->dummy($col['type_name'], $name, $sql);
+            $row[$name] = $this->dummy($col['type_name'], $name, $sql, (string) ($col['type'] ?? ''));
         }
 
-        return (int) DB::table($table)->insertGetId($row + $values);
+        if ($mysql) {
+            // The dummy ids (1) may not exist: MySQL checks foreign keys at once, so switch the check off for this one insert only.
+            DB::statement('SET FOREIGN_KEY_CHECKS = 0');
+        } else {
+            DB::statement('PRAGMA defer_foreign_keys = ON');
+        }
+        try {
+            return (int) DB::table($table)->insertGetId($row + $values);
+        } finally {
+            if ($mysql) {
+                DB::statement('SET FOREIGN_KEY_CHECKS = 1');
+            }
+        }
     }
 
-    private function dummy(string $type, string $column, string $createSql): mixed
+    private function dummy(string $type, string $column, string $createSql, string $fullType = ''): mixed
     {
+        if (preg_match('/^enum\(\s*\'([^\']*)\'/i', $fullType, $m)) {
+            return $m[1];   // MySQL enum: first allowed value
+        }
         if (preg_match('/"'.preg_quote($column, '/').'"\s+in\s*\(\s*\'([^\']*)\'/i', $createSql, $m)) {
             return $m[1];   // enum-style CHECK constraint: first allowed value
         }
