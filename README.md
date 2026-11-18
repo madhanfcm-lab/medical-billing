@@ -49,7 +49,7 @@ mysql -u root -p -e "CREATE DATABASE clinic_billing CHARACTER SET utf8mb4 COLLAT
 # 3. tables and system data (roles and permissions; no demo data)
 php artisan migrate
 php artisan db:seed --class=RolesAndPermissionsSeeder
-php artisan storage:link          # lets the clinic logo show
+php artisan storage:link          # optional: the logo is served by the app and does not need it
 
 # 4. create your platform owner login (asks for a password, or generates one)
 php artisan clinic:make-owner you@yourcompany.com
@@ -66,7 +66,7 @@ A fresh install has **no demo data**. A clinic admin login is created only when 
 
 For production, follow **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
 
-The composer scripts `composer setup` (steps 1 and 3 plus `storage:link`) and `composer demo` (`migrate:fresh --seed`) are convenience wrappers. Check what they run in `composer.json` before using them on a fresh install: **verify** whether they load demo data.
+The composer scripts are convenience wrappers (`composer.json`). `composer setup` runs `composer install`, creates `.env` if missing, `key:generate`, `migrate --force`, `db:seed --force` (which runs `DatabaseSeeder`: roles and permissions, plus a clinic admin only if `ADMIN_EMAIL` is set) and `storage:link --force`. It loads **no** demo data. `composer demo` runs `migrate:fresh --seed --force`, which **drops every table first**, then seeds the same system data, again with no demo data. Use neither on a database that holds data.
 
 ### Demo logins
 
@@ -85,7 +85,7 @@ month's salary entries. It is built through the real services, so every number, 
 
 ### Scheduler (important)
 
-Two daily jobs keep statuses current. Add one cron line on the server:
+Five scheduled jobs keep statuses and stored data current (`routes/console.php`). Add one cron line on the server:
 
 ```cron
 * * * * * cd /path/to/clinic-billing && php artisan schedule:run >> /dev/null 2>&1
@@ -95,9 +95,12 @@ Two daily jobs keep statuses current. Add one cron line on the server:
 | --- | --- | --- |
 | 00:10 | `emi:mark-overdue` | Flags unpaid EMI instalments past their due date as Overdue |
 | 00:15 | `followups:mark-missed` | Marks scheduled follow-ups from before today as Missed |
+| 00:20 | `expenses:generate-recurring` | Creates due recurring expenses (as "submitted") for approval |
+| 02:30 | `website:prune-visits` | Deletes website visit records older than 400 days |
+| 03:10 | `website:sync-google` | Refreshes the Google rating and reviews (only when a Google key and Place ID are set) |
 
-Lists and the dashboard also work these out live, so nothing is wrong if a night is missed. The jobs just keep stored
-statuses tidy. Run either by hand any time: `php artisan emi:mark-overdue`.
+Lists and the dashboard also work the two status jobs out live, so nothing is wrong if a night is missed. The jobs just keep stored
+statuses tidy. Run any of them by hand any time, for example: `php artisan emi:mark-overdue`.
 
 ---
 
@@ -212,7 +215,7 @@ different screens.
 ---
 
 ### The public website and Enquiries
-The clinic's public website (`/`, `/about`, `/treatments`, `/team`, `/gallery`, `/contact`) is built from the system itself, in navy, antique gold and ivory taken from the logo. Nothing about the clinic is typed into the
+The clinic's public website (`/`, `/about`, `/treatments`, `/team`, `/gallery`, `/contact`) is built from the system itself, in the colours of the tokens in `public/css/site.css`: navy (`--color-primary` #0B1B33), gold (`--color-accent` #C9952B, the default brand accent, which a clinic can change in Settings) and ivory (`--color-bg-alt` #FBF7EF). These colours are fixed in the stylesheet and are not derived from the logo. Nothing about the clinic is typed into the
 page: the **branches** (address, phone, hours, facilities, landmark, map link, photo) come from the *Branches* screen, the **dentists** (qualifications, experience, bio, photo) from *Doctors* (tick *Show this doctor on the website*),
 and the headline, story, WhatsApp, e-mail, Google rating and social links from **Website → Content**. The wording follows the data (one branch says "Our clinic", two say "Two branches", and nothing says "Branch 1").
 - **Website menu** (admin): *Content*, *Treatments* (each treatment gets its own page; a button copies in standard ones to edit), *Gallery* (upload your own photos; they are resized and saved as WebP automatically), plus shortcuts to Doctors and Branches.
@@ -244,7 +247,7 @@ patient-ID prefixes and the invoice footer. Changing a prefix affects only *new*
 | `APP_TIMEZONE` | `Asia/Kolkata` (all dates and "today" use this) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | A clinic admin created by `db:seed` **only when `ADMIN_EMAIL` is set** (blank by default). With no `ADMIN_PASSWORD`, a random password is generated and **printed once**, in every environment. No known default password is used for it. Re-running the seeder never overwrites an existing password. |
 
-**Look and language.** The app is English only. It has two themes, Light and Dark. The clinic's **brand accent colour** and **logo** are set in *Settings* (the logo appears on the menu, the login page and every printed bill and receipt). **verify** where the accent colour is set in the interface.
+**Look and language.** The app is English only. It has two themes, Light and Dark. The clinic's **logo** and **brand accent colour** are both set in *Settings* (admin), in the card *Branding: pictures and colour*; the accent is the field *Brand colour*. The logo appears on the menu, the login page and every printed bill and receipt.
 
 ---
 
@@ -407,7 +410,7 @@ Each module plugs in through drop-in files (`docs/MODULE_CONTRACT.md`) and has i
 - Accounting basis: the P&L headline is **cash basis** with accrual shown beside it; GST reports are **accrual by invoice date**. Both are stated on screen.
 - PDFs (invoice, receipt, report, payslip, subscription) are always **English**, as is the whole app.
 
-**Verification status:** all of the above is tested on **SQLite only** (the test suite). Before go-live run the migrations and the test suite once against **MySQL 8** (point `DB_CONNECTION=mysql` and a throw-away `DB_DATABASE` at it in `phpunit.xml`): several modules rely on row locks (`SELECT ... FOR UPDATE`: appointments, stock, billing from dental plans, payroll, expenses) that SQLite ignores, so their concurrency protection is verified by code review only.
+**Verification status:** the test suite runs on **SQLite**, which ignores row locks (`SELECT ... FOR UPDATE`). A MySQL validation was run against a local MySQL 26.7 server, including parallel-process checks of the locks in stock, payroll, billing, consultations and registration (`docs/mysql-validation.md`, `docs/transformation/MYSQL_GATE.md`). It has **not** been run on the production MySQL 8 version. Before go-live, repeat it there, following section 16 of `docs/DEPLOYMENT.md`.
 
 ## 8. Going live checklist
 
@@ -415,7 +418,7 @@ Each module plugs in through drop-in files (`docs/MODULE_CONTRACT.md`) and has i
 - [ ] `php artisan migrate --force`, then `php artisan db:seed --class=RolesAndPermissionsSeeder --force`, then `php artisan clinic:make-owner`, then set up the first clinic from Customers (production loads **no** demo data). When upgrading an existing install, also run `php artisan db:seed --class=RolesAndPermissionsSeeder --force` once so the new appointment, enquiry, website, branch and **doctor schedule (`schedules.manage`)** permissions exist; the migration makes all current data the *Main Branch* and gives every current login access to it
 - [ ] Selling it? Set `SUPER_ADMIN_EMAIL`, decide `ALLOW_SIGNUP`, and see *Selling it to several clinics* above
 - [ ] **Specialty review:** run `php artisan specialty:backfill-report`, then have the super admin review every clinic in `pending_review` at `/platform/specialty-review` before go-live
-- [ ] `php artisan storage:link`, and make `storage/` and `bootstrap/cache/` writable
+- [ ] Make `storage/` and `bootstrap/cache/` writable by the application user (`php artisan storage:link` is optional; the logo does not need it)
 - [ ] `php artisan optimize` (config, route and view cache); re-run after every deploy
 - [ ] The cron line from section 1
 - [ ] **Daily database backups**, with a restore you have actually tested. This database *is* the clinic's books
@@ -445,7 +448,7 @@ those files into `public/vendor/` and point those two partials at them.
 | Symptom | Fix |
 | --- | --- |
 | `SQLSTATE … Access denied` | Check `DB_USERNAME` / `DB_PASSWORD`; make sure the database exists |
-| Logo does not show | `php artisan storage:link` |
+| Logo does not show | Check that a logo was uploaded under Settings → Branding. The app serves the logo itself (`/brand/logo`), so `storage:link` is not needed |
 | Pages unstyled / dropdowns do not work | The server cannot reach the CDNs (see *Offline use*) |
 | "Overdue" / "Missed" statuses look stale | The cron line is missing; run `php artisan schedule:run` |
 | PDF shows boxes instead of ₹ | Keep the bundled DejaVu font (`font-family` in `partials/doc-style.blade.php`) |
@@ -460,4 +463,4 @@ those files into `public/vendor/` and point those two partials at them.
 - **Doctors**: `php artisan db:seed --class=HaryaTeamSeeder` adds Dr. Surya and Dr. Harini by name only; add qualifications, bio and photo on Doctors.
 - **Pictures and content come only from the admin panel** (nothing is hard-coded): logo → Settings; home photo and About photo → Website → Content; treatment photos → Website → Treatments; doctor photos → Doctors; branch photos → Branches; gallery → Website → Gallery; article images → Website → Articles; before/after → Website → Smiles. Until something is uploaded its place is simply left out. `php artisan db:seed --class=HaryaTeamSeeder` loads Harya's branches, doctors, treatments, articles and gallery in one go.
 - **Patient portal**: on a patient page staff press "Give portal access" (needs patients.manage). A password is generated and shown once, with a WhatsApp/copy message. The patient signs in at `/patient/login` with their UHID, must choose their own password, then sees only their own visits, treatment, bills and payments (never staff notes). Access can be reset or switched off any time; it is logged in the audit trail.
-- **Look and branding:** the app has a Light and a Dark theme, one brand accent colour and the clinic logo. The website colour and font designer (its presets, tones, glass, corner shape, font pairing, motion and saved looks) and the extra staff themes were removed in the multi-specialty transformation. **verify** the status of `config/theme.php` and `ThemeService` in the code.
+- **Look and branding:** the app has a Light and a Dark theme, one brand accent colour and the clinic logo. The website colour and font designer (its presets, tones, glass, corner shape, font pairing, motion and saved looks) and the extra staff themes were removed in the multi-specialty transformation. `config/theme.php` and `ThemeService` no longer exist; `tests/Feature/TwoThemesTest.php` asserts that.

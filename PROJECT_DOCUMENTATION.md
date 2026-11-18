@@ -44,8 +44,8 @@ The product was changed from a dental-first billing system into a multi-specialt
 - **Inventory accounting (A-3).** Stock is valued at a moving weighted average per item and branch. Added: purchase returns (`inventory_purchase_returns`, `inventory_purchase_return_items`), usage reversals (`usage_reversal` movements), a reconciliation report, and the billed-basis "Inventory cost" block on the P&L. The cash column is unchanged. The default expense category "Dental materials" is renamed "Clinical supplies (not tracked in stock)" only when it is untouched. Details: `docs/phase-a3-inventory-accounting.md`.
 - **Consultations and therapy (B-1).** Template-driven consultations on the visit workflow. Structured templates: General Medicine, Physiotherapy (plus therapy plans and session tracker), Eye care, Dermatology. Basic templates: ENT, Orthopaedics, Paediatrics, Gynaecology, Custom. Tables `visit_consultations`, `therapy_plans`, `therapy_sessions`. Details: `docs/phase-b1-consultations.md`.
 - **Presets, website and onboarding (B-2).** Specialty presets for all ten specialties in `config/specialty_presets/` (configuration only, no business records), applied by `SpecialtyPresetApplier`. The public website adapts to the clinic's specialty. A dashboard setup guide lists the remaining setup items for clinic admins. Seeders create no demo data by default, and a clinic admin is created only when `ADMIN_EMAIL` is set. Details: `docs/phase-b2-website-onboarding.md`.
-- **Wave C (C-1).** Dashboard and database work from PLAN section 8 (composite indexes only where MySQL `EXPLAIN` justifies them). **verify** what was merged, because its own document was not part of the material this summary was written from.
-- **Final steps (wave D).** The local database reset, the final regression run and the MySQL validation on the production version are described in PLAN sections 11 and 14. **verify** their status.
+- **Wave C (C-1, UI polish; merged in `7aaf121`).** A grouped, collapsible sidebar, role-based dashboard blocks, empty-state actions and phone-width fixes. It added no migrations and no indexes (`git log` shows no change under `database/` in that wave).
+- **Final steps (wave D).** The MySQL validation was run on a local MySQL 26.7 server and recorded in `docs/mysql-validation.md` and `docs/transformation/MYSQL_GATE.md`; defects it found were fixed. It has not been run on the production MySQL 8 version (`docs/DEPLOYMENT.md`, section 16). The repository does not record whether the local database reset (PLAN section 11) was carried out.
 - **Deployment.** The production checklist, environment variables (with secrets flagged), first install, backups, rollback limits and the specialty review are in `docs/DEPLOYMENT.md`.
 - **Scope.** Still not a hospital management system. The specialty templates are structured or basic, not full modules, except Dental.
 
@@ -162,7 +162,7 @@ UI hides forbidden buttons **and** every route enforces the same rule server-sid
 - After login the super admin is redirected to **Customers** (`/platform/organizations`). They cannot open any clinic's data
   directly; they must use **support mode** ("Sign in as this clinic"), which is logged and bannered.
 - Created by `php artisan clinic:make-owner <email>` or by the seeder when `SUPER_ADMIN_EMAIL` is set.
-  The seeder creates one only when `SUPER_ADMIN_EMAIL` is set (**verify** how a blank `SUPER_ADMIN_PASSWORD` is handled). No documented default password is used for it.
+  The seeder creates one only when `SUPER_ADMIN_EMAIL` is set and no user has that e-mail yet. A blank `SUPER_ADMIN_PASSWORD` with `APP_ENV=production` gives a random password, printed once. In any other `APP_ENV` a blank password gives the published demo password `Admin@12345`, silently. So set `APP_ENV=production` before seeding, or set the password (`database/seeders/AdminUserSeeder.php`).
 
 ### 4.3 Patient portal (separate guard)
 
@@ -353,7 +353,7 @@ Design principle: **nothing about the clinic is hard-coded in pages**; `WebsiteC
 treatments, gallery, settings. **Only true data is shown**: no phone, hours, rating, years or "patients treated" appears until the clinic enters it; empty sections simply don't render. General wording and starter treatments live in `config/website.php`.
 
 - **Admin (Website menu):** Content, Treatments (+ "load starters"), Gallery (uploads auto-resized to WebP), Articles (blog), Smile cases (before/after with consent flag), SEO overview, Visitors.
-- **Look:** a Light and a Dark theme, one brand accent colour (the `brand_accent` setting) and the clinic logo. The old website theme designer (`ThemeService`, presets, history) was removed in the transformation; **verify** whether `config/theme.php` and `ThemeService` are still in the code.
+- **Look:** a Light and a Dark theme, one brand accent colour (the `brand_accent` setting) and the clinic logo. The old website theme designer (`ThemeService`, presets, history) was removed in the transformation; `config/theme.php` and `ThemeService` no longer exist (`tests/Feature/TwoThemesTest.php` asserts it).
 - **SEO:** per-page title/description, sitemap, JSON-LD (Dentist per branch with parsed opening hours, treatment FAQs, rating when entered), `NoIndexPrivateAreas` middleware keeps staff areas out of search.
 - **Google reviews:** `GooglePlaces` reads rating/reviews through the official Places API (needs `GOOGLE_PLACES_API_KEY` + Place ID), cached in settings, refreshed daily.
 - **Visitor analytics** (`VisitTracker`, `WebsiteAnalytics`): cookie-less; visitor = hash of IP + browser + day (changes daily); last IP octet never stored; bots and staff separated; `website:prune-visits` keeps ~1 year.
@@ -444,7 +444,7 @@ php artisan clinic:make-owner you@example.com           # platform owner login
 php artisan serve                  # http://127.0.0.1:8000     (login: /login)
 ```
 Then sign in as the platform owner and press **Set up this clinic** on Customers (see `docs/DEPLOYMENT.md`).
-Composer scripts: `composer setup`, `composer dev`, `composer test` (**verify** what `setup` and `demo` run). `php artisan migrate:fresh --seed` resets the database to the system seed, with no demo data.
+Composer scripts: `composer setup` (install, `.env`, key, `migrate --force`, `db:seed --force`, `storage:link --force`), `composer dev` (`artisan serve`), `composer test` (`config:clear` then `artisan test`), and `composer demo` (`migrate:fresh --seed --force`, which drops every table first). Neither `setup` nor `demo` loads demo data. `php artisan migrate:fresh --seed` resets the database to the system seed, with no demo data.
 
 Demo data (only with `php artisan db:seed --class=DemoDataSeeder`, never in production): 12 patients, 3 doctors, 12 services, 18 invoices in all states, a braces EMI plan (₹30,000 at ₹3,000/month, one paid, one part-paid, overdue visible), follow-ups in every status, 5 employees with attendance and salary, plus a second separate clinic ("Sunrise Family Clinic") to demonstrate tenant isolation.
 The demo logins use well-known demo passwords documented in the README. They exist only after the demo seeder runs (**change or delete before real use**).
