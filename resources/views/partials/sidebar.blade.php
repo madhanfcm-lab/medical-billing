@@ -1,4 +1,5 @@
 @php
+    $specialtyGate = app(\App\Services\SpecialtyService::class);
     $newEnquiries = auth()->user()->can('enquiries.view') && Route::has('enquiries.index') ? \App\Models\Enquiry::query()->where('status', 'new')->count() : 0;
     // Each group is hidden entirely when the user may not see any of its items.
     // Wording is plain on purpose: "Bills" and "Receipts" are what the front desk actually says.
@@ -39,7 +40,7 @@
             ['Departments', 'bi-diagram-3', 'departments.index', 'departments.*', 'masters.manage'],
             ['Doctors', 'bi-person-badge', 'doctors.index', 'doctors.*', 'masters.manage'],
             ['Services', 'bi-list-check', 'services.index', 'services.*', 'masters.manage'],
-            ['Website', 'bi-globe2', 'website.content', 'website.content*|website.treatments.*|website.gallery.*|website.articles.*|website.cases.*|website.appearance*|website.seo', 'website.manage'],
+            ['Website', 'bi-globe2', 'website.content', 'website.content*|website.treatments.*|website.gallery.*|website.articles.*|website.cases.*|website.seo', 'website.manage'],
             ['Branches', 'bi-buildings', 'branches.index', 'branches.*', 'branches.manage'],
             ['Settings', 'bi-gear', 'settings.edit', 'settings.*', 'settings.manage'],
             ['Subscription', 'bi-credit-card-2-front', 'subscription.show', 'subscription.*', 'settings.manage'],
@@ -74,7 +75,7 @@
 
     <nav class="sidebar-nav" aria-label="{{ __('Main') }}">
         @foreach ($groups as $group)
-            @php $visible = array_filter($group['items'], fn ($i) => auth()->user()->can($i[4]) && Route::has($i[2])); @endphp
+            @php $visible = array_filter($group['items'], fn ($i) => auth()->user()->can($i[4]) && Route::has($i[2]) && (! isset($i[5]) || $specialtyGate->allowsCurrent($i[5]))); @endphp
             @if ($visible)
                 @if ($group['title'])<div class="nav-heading">{{ __($group['title']) }}</div>@endif
                 @foreach ($visible as [$label, $icon, $route, $active])

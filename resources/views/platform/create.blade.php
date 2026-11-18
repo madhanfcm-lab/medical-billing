@@ -11,6 +11,7 @@
     @csrf
     <div class="card-body row g-3">
         <div class="col-12">@include('partials.field', ['name' => 'clinic_name', 'label' => __('Clinic / hospital name'), 'required' => true, 'maxlength' => 150])</div>
+        <div class="col-12">@include('partials.select', ['name' => 'specialty', 'label' => __('Main specialty'), 'options' => $specialties, 'placeholder' => __('Decide later'), 'msg' => ' ', 'help' => __('Leave on "Decide later" to keep everything available until you choose.')])</div>
         <div class="col-12"><hr class="my-1"><div class="fw-semibold">{{ __('Their admin login') }}</div></div>
         <div class="col-md-6">@include('partials.field', ['name' => 'admin_name', 'label' => __('Admin name'), 'required' => true])</div>
         <div class="col-md-6">@include('partials.field', ['name' => 'email', 'label' => __('E-mail (their login)'), 'type' => 'email', 'required' => true, 'autocomplete' => 'off'])</div>

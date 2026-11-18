@@ -4,6 +4,10 @@
 @section('actions')<a href="{{ route('platform.organizations.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>{{ __('New customer') }}</a>@endsection
 
 @section('content')
+@include('platform._review-banner')
+@if ($summary['setup_pending'] > 0)
+    <div class="alert alert-info" role="alert"><i class="bi bi-info-circle me-1"></i>{{ __('The starter clinic created by the installation is still empty ("Setup pending"). It is not counted as a customer. Press "Set up" to turn it into a real clinic.') }}</div>
+@endif
 <div class="row g-3 mb-3">
     @foreach ([
         ['Customers', $summary['customers'], $summary['trial'].' on trial · '.$summary['suspended'].' suspended', ''],

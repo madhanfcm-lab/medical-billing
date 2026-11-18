@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Enums\PaymentMode;
+use App\Enums\Specialty;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Platform\OrganizationRequest;
 use App\Http\Requests\Platform\RecordPaymentRequest;
@@ -14,6 +15,8 @@ use App\Models\Patient;
 use App\Models\PlatformActivity;
 use App\Models\User;
 use App\Services\OrganizationService;
+use App\Services\PlaceholderDetector;
+use App\Services\SpecialtyService;
 use App\Services\SubscriptionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -36,6 +39,8 @@ class OrganizationController extends Controller
     {
         abort_unless($request->user()->can('platform'), 403);
 
+        app(PlaceholderDetector::class)->reconcileAll();   // a "placeholder" that gained data becomes a normal customer (and stays one)
+
         if ($request->ajax()) {
             $filter = in_array($request->input('filter'), self::FILTERS, true) ? $request->input('filter') : 'all';
             $none = fn () => User::query()->withoutGlobalScopes();
@@ -50,17 +55,21 @@ class OrganizationController extends Controller
                         ->where('status', '!=', 'cancelled')->whereDate('invoice_date', '>=', today()->startOfMonth()->toDateString()),
                 ])
                 ->when($filter === 'suspended', fn ($q) => $q->where('is_active', false))
-                ->when($filter === 'trial', fn ($q) => $q->where('is_active', true)->whereNull('paid_until')->whereDate('trial_ends_at', '>=', today()->toDateString()))
-                ->when($filter === 'due', fn ($q) => $q->where('is_active', true)->whereRaw('COALESCE(paid_until, trial_ends_at) < ?', [today()->toDateString()]));
+                ->when($filter === 'trial', fn ($q) => $q->where('setup_state', '!=', 'placeholder')->where('is_active', true)->whereNull('paid_until')->whereDate('trial_ends_at', '>=', today()->toDateString()))
+                ->when($filter === 'due', fn ($q) => $q->where('setup_state', '!=', 'placeholder')->where('is_active', true)->whereRaw('COALESCE(paid_until, trial_ends_at) < ?', [today()->toDateString()]));
 
             return DataTables::eloquent($query)
-                ->editColumn('name', fn (Organization $o) => '<a href="'.route('platform.organizations.edit', $o).'" class="fw-semibold">'.e($o->name).'</a><div class="small text-muted">'.e($o->admin_email ?? '—').'</div>')
+                ->editColumn('name', fn (Organization $o) => '<a href="'.route('platform.organizations.edit', $o).'" class="fw-semibold">'.e($o->name).'</a>'
+                    .($o->setup_state === 'placeholder' ? ' <span class="badge bg-warning text-dark">'.e(__('Setup pending')).'</span>' : '')
+                    .($o->specialty_state === 'pending_review' ? ' <span class="badge bg-info text-dark">'.e(__('Needs specialty review')).'</span>' : '')
+                    .'<div class="small text-muted">'.e($o->admin_email ?? '—').($o->primary_specialty ? ' · '.e(Specialty::tryFrom($o->primary_specialty)?->label() ?? '') : '').'</div>')
                 ->addColumn('branches', fn (Organization $o) => '<span class="'.($o->active_branches >= $o->max_branches ? 'text-warning-emphasis fw-semibold' : '').'">'.$o->active_branches.' of '.$o->max_branches.'</span>'
                     .'<div class="small text-muted">'.money($o->monthlyAmount()).' / month</div>')
                 ->addColumn('plan', fn (Organization $o) => $this->planCell($o))
                 ->addColumn('usage', fn (Organization $o) => '<div>'.number_format($o->patients_total).' patients · '.number_format($o->bills_month).' bills this month</div><div class="small text-muted">'.$o->users_count.' '.str('login')->plural($o->users_count).'</div>')
                 ->addColumn('last_seen', fn (Organization $o) => $o->last_login ? $this->ago(Carbon::parse($o->last_login)) : '<span class="text-muted">Never</span>')
-                ->addColumn('actions', fn (Organization $o) => '<a href="'.route('platform.organizations.edit', $o).'" class="btn btn-sm btn-outline-secondary" title="Open"><i class="bi bi-pencil"></i></a>')
+                ->addColumn('actions', fn (Organization $o) => ($o->setup_state === 'placeholder' ? '<a href="'.route('platform.organizations.setup', $o).'" class="btn btn-sm btn-warning me-1">'.e(__('Set up')).'</a>' : '')
+                    .'<a href="'.route('platform.organizations.edit', $o).'" class="btn btn-sm btn-outline-secondary" title="Open"><i class="bi bi-pencil"></i></a>')
                 ->orderColumn('branches', fn ($q, $dir) => $q->orderBy('max_branches', $dir))
                 ->orderColumn('plan', fn ($q, $dir) => $q->orderByRaw('COALESCE(paid_until, trial_ends_at) '.($dir === 'desc' ? 'desc' : 'asc')))
                 ->orderColumn('usage', fn ($q, $dir) => $q->orderBy('patients_total', $dir))
@@ -76,7 +85,7 @@ class OrganizationController extends Controller
     {
         abort_unless(auth()->user()->can('platform'), 403);
 
-        return view('platform.create', ['defaultLimit' => max(1, (int) config('clinic.default_branch_limit')), 'defaultTrial' => (int) config('clinic.trial_days')]);
+        return view('platform.create', ['specialties' => Specialty::options(), 'defaultLimit' => max(1, (int) config('clinic.default_branch_limit')), 'defaultTrial' => (int) config('clinic.trial_days')]);
     }
 
     /** Create a customer by hand. The login details are shown once, ready to send to them. */
@@ -86,6 +95,7 @@ class OrganizationController extends Controller
         $created = $organizations->create(
             ['clinic_name' => $request->input('clinic_name'), 'admin_name' => $request->input('admin_name'), 'email' => $request->input('email'), 'phone' => $request->input('phone'), 'password' => $password],
             $request->integer('max_branches'), $request->integer('trial_days') ?: null, $request->input('subdomain') ?: null,
+            specialty: Specialty::tryFrom((string) $request->input('specialty')),
         );
         PlatformActivity::record('created', "Customer {$created['organization']->name} created", $created['organization'], null, ['max_branches' => $request->integer('max_branches'), 'trial_days' => $request->integer('trial_days')]);
 
@@ -130,6 +140,9 @@ class OrganizationController extends Controller
                 'last_login' => $none()->where('organization_id', $organization->id)->max('last_login_at'),
             ],
             'modes' => PaymentMode::options(),
+            'isPlaceholder' => $organization->isPlaceholder(),
+            'specialtyState' => $organization->specialtyState(),
+            'enabledSpecialties' => app(SpecialtyService::class)->enabledFor($organization),
             'state' => $organization->subscriptionState(),
             'states' => self::STATES,
         ]);
@@ -228,7 +241,10 @@ class OrganizationController extends Controller
     /** @return array<string, mixed> */
     private function summary(): array
     {
-        $orgs = Organization::query()->withCount(['branches as active_branches' => fn ($q) => $q->where('is_active', true)])->get();
+        $all = Organization::query()->withCount(['branches as active_branches' => fn ($q) => $q->where('is_active', true)])->get();
+        // An untouched placeholder is not a customer: it is excluded from every count, revenue and overdue figure until set up.
+        $detector = app(PlaceholderDetector::class);
+        [$pending, $orgs] = $all->partition(fn (Organization $o) => $detector->isPlaceholder($o));
         $by = $orgs->groupBy(fn (Organization $o) => $o->subscriptionState());
         $paying = $orgs->filter(fn (Organization $o) => in_array($o->subscriptionState(), ['active', 'grace', 'readonly'], true));
         $due = $orgs->filter(fn (Organization $o) => in_array($o->subscriptionState(), ['grace', 'readonly'], true));
@@ -236,6 +252,7 @@ class OrganizationController extends Controller
 
         return [
             'customers' => $orgs->count(),
+            'setup_pending' => $pending->count(),
             'branches' => (int) $orgs->where('is_active', true)->sum('active_branches'),
             'mrr' => from_paise($cents($paying)),
             'collected' => from_paise((int) round(OrganizationPayment::query()->whereDate('paid_on', '>=', today()->startOfMonth()->toDateString())->get()->sum(fn ($p) => to_paise($p->amount)))),
