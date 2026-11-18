@@ -173,6 +173,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 .header.scrolled { box-shadow: 0 8px 24px color-mix(in srgb, var(--shadow-ink) 45%, transparent); }
 .header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 18px; height: var(--header-h); width: min(100% - 2 * var(--gutter), 1280px); }
 .brand { display: flex; align-items: center; flex-shrink: 0; text-decoration: none; }
+/* The clinic name shown as a wordmark until a logo is uploaded: one line, cut with an ellipsis so it never pushes the menu button off a phone. */
+.logo-wordmark { display: block; font-weight: 700; font-size: 1.25rem; letter-spacing: .01em; line-height: 1.1; max-width: min(46vw, 320px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav { display: flex; align-items: center; gap: 2px; }
 .nav > a, .nav .has-sub > a { position: relative; display: inline-flex; align-items: center; gap: .35rem; padding: .6rem .62rem; font: 600 .9rem/1.2 var(--font-body); color: var(--color-on-dark-soft); text-decoration: none; white-space: nowrap; border-radius: var(--r-sm); transition: color .15s, background .15s; }
 .nav > a:hover, .nav .has-sub > a:hover, .nav .has-sub:focus-within > a { color: var(--color-on-dark); background: color-mix(in srgb, var(--color-on-dark) 8%, transparent); }

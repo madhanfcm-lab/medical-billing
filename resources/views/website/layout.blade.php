@@ -1,5 +1,6 @@
 @php
     $title = trim($__env->yieldContent('title')) ?: ($site->setting('site_seo_title') ?: $site->term('seo_noun').$site->inLocation().' | '.$clinic);
+    $title = html_entity_decode($title, ENT_QUOTES | ENT_HTML5);   // a title given through @section('title', ...) is already escaped; decode once so {{ }} escapes it exactly once
     $desc = trim($__env->yieldContent('description')) ?: ($site->setting('site_seo_description') ?: \Illuminate\Support\Str::limit(strip_tags($site->text('intro')), 155));
     $ogType = trim($__env->yieldContent('og_type')) ?: 'website';
     $robots = trim($__env->yieldContent('robots')) ?: 'index, follow, max-image-preview:large';

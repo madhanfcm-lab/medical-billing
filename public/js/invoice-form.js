@@ -116,8 +116,12 @@
             const gst = parseFloat($r.find('.js-gst').val()) || 0;
 
             const bad = disc > gross;
-            $r.find('.js-disc')[0].setCustomValidity(bad ? 'Item discount cannot exceed the item amount.' : '');
-            $r.find('.js-disc').toggleClass('is-invalid', bad).attr('title', bad ? 'Item discount cannot exceed the item amount.' : '');
+            const discMsgText = bad ? 'Item discount cannot exceed the item amount.' : '';
+            $r.find('.js-disc')[0].setCustomValidity(discMsgText);
+            $r.find('.js-disc').toggleClass('is-invalid', bad).attr('title', discMsgText);
+            let $discNote = $r.find('.js-disc-note');   // the form is novalidate, so the message must be written into the page
+            if (bad && !$discNote.length) { $discNote = $('<div class="invalid-feedback d-block js-disc-note"></div>').insertAfter($r.find('.js-disc')); }
+            $discNote.text(discMsgText).toggleClass('d-none', !bad);
 
             // standard price vs what is being charged
             const list = $r.data('list');
@@ -158,7 +162,7 @@
         const pay = paise($('#pay_amount').val());
         const payMsg = pay > grand ? 'Payment cannot exceed the grand total.' : '';
         $('#pay_amount')[0].setCustomValidity(payMsg);
-        $('#pay_amount').toggleClass('is-invalid', !!payMsg).next('.invalid-feedback').text(payMsg || '');
+        $('#pay_amount').toggleClass('is-invalid', !!payMsg).closest('.d-flex').next('.invalid-feedback').text(payMsg || '');   // the message line sits after the row that holds the field and its buttons
 
         const mode = modeOf($('#pay_mode').val());
         const needRef = pay > 0 && mode && mode.ref;

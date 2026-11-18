@@ -102,7 +102,7 @@ initPatientSelect();
     if (!el) return;
     const $m = $(el), $in = $('#gsInput'), $res = $('#gsResults'), $status = $('#gsStatus'), $more = $('#gsMore');
     const cfg = { url: el.dataset.url, profile: el.dataset.profile, register: el.dataset.register, bill: el.dataset.bill, appt: el.dataset.canAppt === '1' };
-    let page = 1, term = '', timer, token = 0;
+    let page = 1, term = '', timer, token = 0, seeded = '';   // seeded: keys typed in the top bar before the pop-up has taken over focus
 
     const row = r => {
         const prof = cfg.profile.replace('__ID__', r.id);
@@ -133,8 +133,12 @@ initPatientSelect();
     };
     window.openGlobalSearch = open;
 
-    $m.on('shown.bs.modal', () => { $in.trigger('focus').select(); term = $in.val().trim(); load(true); });
-    $m.on('hidden.bs.modal', () => { $top.val(''); });
+    $m.on('shown.bs.modal', () => {
+        $in.trigger('focus');
+        if (seeded) { const n = $in.val().length; $in[0].setSelectionRange(n, n); } else { $in.select(); }   // keep typing after the letters already entered, never replace them
+        term = $in.val().trim(); load(true);
+    });
+    $m.on('hidden.bs.modal', () => { $top.val(''); seeded = ''; });
     $in.on('input', () => { clearTimeout(timer); timer = setTimeout(() => { term = $in.val().trim(); load(true); }, 200); });
     $more.on('click', 'button', () => { page++; load(false); });
     $('.modal-body', el).on('scroll', function () { if (!$more.hasClass('d-none') && this.scrollTop + this.clientHeight >= this.scrollHeight - 40) { $more.addClass('d-none'); page++; load(false); } });
@@ -154,7 +158,7 @@ initPatientSelect();
 
     // the top-bar box: a click, or the first key typed, opens the pop-up
     $top.on('focus click', () => open($top.val()));
-    $top.on('keydown', e => { if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); open(e.key); } });
+    $top.on('keydown', e => { if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); seeded += e.key; open(seeded); } });
     $(document).on('keydown', e => {
         if (e.key === '/' && !e.ctrlKey && !e.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.isContentEditable) { e.preventDefault(); open(''); }
     });
