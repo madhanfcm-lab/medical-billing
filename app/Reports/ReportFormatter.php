@@ -34,8 +34,14 @@ final class ReportFormatter
             'money' => round((float) $value, 2),
             'int' => (int) round((float) $value),
             'date' => ExcelDate::PHPToExcel($value instanceof DateTimeInterface ? $value : new \DateTimeImmutable((string) $value)),
-            default => (string) $value,
+            default => self::defuse((string) $value),
         };
+    }
+
+    /** Text a spreadsheet could read as a formula gets a leading apostrophe (patient names, notes, etc. are typed by staff). */
+    private static function defuse(string $text): string
+    {
+        return $text !== '' && in_array($text[0], ['=', '+', '-', '@', "\t", "\r"], true) ? "'".$text : $text;
     }
 
     public static function excelFormat(string $type): string

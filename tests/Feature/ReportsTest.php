@@ -24,6 +24,7 @@ use App\Reports\ReportResult;
 use App\Reports\ReportSection;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use Maatwebsite\Excel\Excel as ExcelWriter;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -533,6 +534,22 @@ class ReportsTest extends TestCase
         } finally {
             @unlink($path);
         }
+    }
+
+    public function test_excel_text_cells_that_look_like_formulas_are_neutralised(): void
+    {
+        foreach (['=1+1', '+SUM(A1)', '-2+3', '@cmd', "\tx", "\rx"] as $evil) {
+            $this->assertSame("'".$evil, ReportFormatter::excel($evil, 'text'));
+        }
+        $this->assertSame('Plain', ReportFormatter::excel('Plain', 'text'));
+        $this->assertSame(12.5, ReportFormatter::excel('12.5', 'money'));       // numbers are untouched
+
+        $section = new ReportSection('Names', [ReportSection::column('name', 'Name'), ReportSection::column('amt', 'Amount', 'money')], [['name' => '=HYPERLINK("http://x","y")', 'amt' => -5]]);
+        $book = $this->loadXlsx(Excel::raw(new ReportExport(new ReportResult('T', 'S', [], [$section])), ExcelWriter::XLSX));
+        $cell = $book->getSheet(0)->getCell('A5');
+        $this->assertSame(DataType::TYPE_STRING, $cell->getDataType());
+        $this->assertSame("'=HYPERLINK(\"http://x\",\"y\")", $cell->getValue());
+        $this->assertEquals(-5.0, $book->getSheet(0)->getCell('B5')->getValue());
     }
 
     public function test_excel_has_a_summary_and_one_sheet_per_table_with_native_values(): void
