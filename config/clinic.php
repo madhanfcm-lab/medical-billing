@@ -74,8 +74,9 @@ return [
     'path_sites' => (bool) env('PATH_SITES', true),
 
     /*
-    | What the bare address (yourapp.com/) shows when no clinic is named: "coming_soon" (a Coming soon page; the clinics' sites live
-    | under their own names) or "clinic" (the first clinic's website, as before the main site existed).
+    | The bare address (yourapp.com/) always shows the Coming soon page: the clinics' sites live under their own names. The old
+    | "clinic" value (first clinic at the bare address) was removed so that an address naming no clinic can never show another
+    | clinic's website. Any other value is treated as "coming_soon".
     */
     'root_page' => env('ROOT_PAGE', 'coming_soon'),
 

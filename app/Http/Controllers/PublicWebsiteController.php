@@ -195,7 +195,7 @@ class PublicWebsiteController extends Controller
     {
         $text = "User-agent: *\nAllow: /\n"
             .collect(['admin', 'login', 'register', 'dashboard', 'platform', 'track', 'enquiry', 'enquiries', 'patients', 'invoices', 'settings', 'website', 'users'])->map(fn ($p) => "Disallow: /{$p}")->implode("\n")
-            ."\n\nSitemap: ".url('/sitemap.xml')."\n";
+            .(app(\App\Support\TenantHost::class)->organization() ? "\n\nSitemap: ".url('/sitemap.xml')."\n" : "\n");
 
         return response($text, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }

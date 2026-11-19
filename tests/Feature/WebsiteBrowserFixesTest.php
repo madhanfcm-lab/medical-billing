@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Models\Organization;
 use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\UsesClinicAddress;
 use Tests\TestCase;
 
 /** Defects found by the browser pass: an "&" in the clinic name was escaped twice in the page title, and the name wordmark could push the menu off a phone. */
 class WebsiteBrowserFixesTest extends TestCase
 {
+    use UsesClinicAddress;
     use RefreshDatabase;
 
     public function test_an_ampersand_in_the_clinic_name_is_escaped_once_in_the_page_title(): void

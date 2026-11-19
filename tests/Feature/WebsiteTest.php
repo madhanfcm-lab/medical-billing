@@ -17,11 +17,13 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\UsesClinicAddress;
 use Tests\TestCase;
 
 /** The public website: what it shows comes from the system, never from invented text. */
 class WebsiteTest extends TestCase
 {
+    use UsesClinicAddress;
     use RefreshDatabase;
 
     private Branch $main;
@@ -218,11 +220,11 @@ class WebsiteTest extends TestCase
     {
         $xml = $this->get('/sitemap.xml')->assertOk()->assertHeader('content-type', 'application/xml')->getContent();
 
-        $this->assertStringContainsString(url('/treatments/root-canal-treatment'), $xml);
-        $this->assertStringContainsString(url('/contact'), $xml);
+        $this->assertStringContainsString($this->clinicUrl('/treatments/root-canal-treatment'), $xml);
+        $this->assertStringContainsString($this->clinicUrl('/contact'), $xml);
         $this->assertStringNotContainsString('/gallery', $xml);   // no photos uploaded yet
         WebsitePhoto::create(['path' => 'website/a.webp', 'category' => 'clinic', 'is_active' => true]);
-        $this->assertStringContainsString(url('/gallery'), $this->get('/sitemap.xml')->getContent());
+        $this->assertStringContainsString($this->clinicUrl('/gallery'), $this->get('/sitemap.xml')->getContent());
     }
 
     // ═══ gallery ═══
@@ -262,7 +264,7 @@ class WebsiteTest extends TestCase
         $this->get('/')->assertDontSee('hero-bg', false);   // no picture uploaded: no hero photo, and nothing stands in for it
         Setting::setMany(['site_hero_image' => 'website/hero.webp', 'site_about_image' => 'website/about.webp']);
         Storage::disk('public')->put('website/about.webp', 'x');
-        $media = fn ($f) => route('site.media', ['file' => $f, 'v' => substr(md5('website/'.$f), 0, 6)]);
+        $media = fn ($f) => $this->clinicMedia(route('site.media', ['file' => $f, 'v' => substr(md5('website/'.$f), 0, 6)]));
         $this->get('/')->assertSee('hero-bg" src="'.$media('hero.webp'), false)->assertSee('og:image" content="'.$media('hero.webp'), false)->assertSee('about-media', false)->assertSee($media('about.webp'), false);
     }
 
@@ -365,7 +367,8 @@ class WebsiteTest extends TestCase
 
         $this->get('http://beta.example.test/')->assertOk()->assertSee('Beta Main Branch')->assertSee('Beta special')->assertDontSee('Kundrathur Main Branch')->assertDontSee('Dr. Priya Raman');
         $this->get('http://beta.example.test/team')->assertSee('Dr. Beta Only')->assertDontSee('Dr. Priya Raman');
-        $this->get('http://example.test/')->assertOk()->assertSee('Kundrathur Main Branch')->assertDontSee('Beta Main Branch')->assertDontSee('Beta special');
+        $this->get('http://example.test/')->assertOk()->assertSee('Coming soon')->assertDontSee('Kundrathur Main Branch')->assertDontSee('Beta Main Branch');   // no clinic named: never "the first clinic"
+        $this->get('/')->assertOk()->assertSee('Kundrathur Main Branch')->assertDontSee('Beta Main Branch')->assertDontSee('Beta special');   // the first clinic, by its own name in the path
         $this->get('http://example.test/treatments/beta-special')->assertNotFound();
 
         $this->postJson('http://beta.example.test/enquiry', ['name' => 'Beta Person', 'phone' => '9811100055', 'branch_id' => $this->main->id, 'consent' => '1'])->assertOk();   // another clinic's branch: ignored

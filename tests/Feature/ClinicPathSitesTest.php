@@ -51,12 +51,12 @@ class ClinicPathSitesTest extends TestCase
         }
     }
 
-    public function test_the_old_behaviour_is_one_setting_away(): void
+    public function test_no_setting_shows_the_first_clinic_at_an_address_that_names_none(): void
     {
-        config(['clinic.root_page' => 'clinic']);
+        config(['clinic.root_page' => 'clinic']);   // the removed value: it must behave as coming_soon, never as "first clinic"
 
-        $this->get('/')->assertOk()->assertDontSee('Coming soon');
-        $this->get('/about')->assertOk();
+        $this->get('/')->assertOk()->assertSee('Coming soon')->assertDontSee('Harya Dental Care')->assertDontSee('Beta Physio');
+        $this->get('/about')->assertNotFound();
     }
 
     public function test_a_clinic_site_answers_under_its_name_and_shows_only_its_own_content(): void

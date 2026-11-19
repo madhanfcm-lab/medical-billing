@@ -26,6 +26,12 @@ class PortalController extends Controller
         return Auth::guard('patient')->user()->patient;
     }
 
+    /** The patient's own clinic's branding: a signed-in patient is always shown their own clinic, whatever address they came in on. */
+    private function site(): WebsiteContent
+    {
+        return new WebsiteContent($this->patient()->organization_id);
+    }
+
     /** @template T of \Illuminate\Database\Eloquent\Model @param class-string<T> $model */
     private function mine(string $model)
     {
@@ -38,7 +44,7 @@ class PortalController extends Controller
         $bills = $this->mine(Invoice::class)->where('status', '!=', 'cancelled');
 
         return view('portal.home', [
-            'site' => new WebsiteContent, 'patient' => $p,
+            'site' => $this->site(), 'patient' => $p,
             'balance' => from_paise((clone $bills)->get(['balance_amount'])->sum(fn ($i) => to_paise($i->balance_amount))),
             'upcoming' => $this->mine(Appointment::class)->with('doctor:id,name')->whereDate('appointment_date', '>=', today())->whereIn('status', [AppointmentStatus::Scheduled->value, AppointmentStatus::Confirmed->value])->orderBy('appointment_date')->orderBy('appointment_time')->limit(5)->get(),
             'followUps' => $this->mine(FollowUp::class)->whereDate('follow_up_date', '>=', today())->where('status', 'scheduled')->orderBy('follow_up_date')->limit(5)->get(),
@@ -49,14 +55,14 @@ class PortalController extends Controller
 
     public function visits(): View
     {
-        return view('portal.visits', ['site' => new WebsiteContent, 'patient' => $this->patient(), 'visits' => $this->mine(Visit::class)->with('doctor:id,name')->latest('visit_date')->latest('id')->paginate(15)]);
+        return view('portal.visits', ['site' => $this->site(), 'patient' => $this->patient(), 'visits' => $this->mine(Visit::class)->with('doctor:id,name')->latest('visit_date')->latest('id')->paginate(15)]);
     }
 
     public function visit(int $id): View
     {
         $visit = $this->mine(Visit::class)->with('doctor:id,name')->findOrFail($id);
 
-        return view('portal.visit', ['site' => new WebsiteContent, 'patient' => $this->patient(), 'visit' => $visit,
+        return view('portal.visit', ['site' => $this->site(), 'patient' => $this->patient(), 'visit' => $visit,
             'invoices' => $this->mine(Invoice::class)->where('visit_id', $visit->id)->get()]);
     }
 
@@ -64,14 +70,14 @@ class PortalController extends Controller
     {
         $paid = $this->mine(Payment::class)->with('invoice:id,invoice_number')->latest('payment_date')->latest('id')->limit(10)->get();
 
-        return view('portal.bills', ['site' => new WebsiteContent, 'patient' => $this->patient(), 'invoices' => $this->mine(Invoice::class)->with('doctor:id,name')->latest('invoice_date')->latest('id')->paginate(15), 'payments' => $paid]);
+        return view('portal.bills', ['site' => $this->site(), 'patient' => $this->patient(), 'invoices' => $this->mine(Invoice::class)->with('doctor:id,name')->latest('invoice_date')->latest('id')->paginate(15), 'payments' => $paid]);
     }
 
     public function bill(int $id): View
     {
         $invoice = $this->mine(Invoice::class)->with(['items', 'doctor:id,name'])->findOrFail($id);
 
-        return view('portal.bill', ['site' => new WebsiteContent, 'patient' => $this->patient(), 'invoice' => $invoice,
+        return view('portal.bill', ['site' => $this->site(), 'patient' => $this->patient(), 'invoice' => $invoice,
             'payments' => $this->mine(Payment::class)->where('invoice_id', $invoice->id)->orderBy('payment_date')->orderBy('id')->get()]);
     }
 }

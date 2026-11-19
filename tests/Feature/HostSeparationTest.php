@@ -7,11 +7,13 @@ use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use Tests\Concerns\UsesClinicAddress;
 use Tests\TestCase;
 
 /** Marketing, app and admin hosts (docs/CONTRACTS.md section 1): who answers what, and that sessions never cross. */
 class HostSeparationTest extends TestCase
 {
+    use UsesClinicAddress;
     use RefreshDatabase;
 
     private const MARKETING = 'http://yourproduct.localhost';
@@ -71,7 +73,7 @@ class HostSeparationTest extends TestCase
 
         $this->get(self::APP.'/login')->assertOk();
         $this->get(self::APP.'/start')->assertOk();
-        $this->get(self::APP.'/patient/login')->assertOk();
+        $this->get(self::APP.'/patient/login')->assertNotFound();      // the patient sign-in belongs to a clinic's own address; the app host names no clinic
         $this->get(self::APP.'/dashboard')->assertRedirect();            // not signed in: sent to sign-in (the route exists)
         $this->get(self::APP.'/')->assertRedirect(self::APP.'/login');
         $this->post(self::APP.'/webhooks/razorpay')->assertStatus(400);   // reaches the webhook, which rejects the missing signature

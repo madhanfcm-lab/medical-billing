@@ -10,11 +10,13 @@ use App\Services\WebsiteContent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\UsesClinicAddress;
 use Tests\TestCase;
 
 /** B-2: the public website takes its wording, treatments and schema.org type from the clinic's primary specialty. */
 class SpecialtyWebsiteTest extends TestCase
 {
+    use UsesClinicAddress;
     use RefreshDatabase;
 
     private Organization $org;

@@ -1,5 +1,5 @@
 @php
-    $site = $site ?? new \App\Services\WebsiteContent;
+    $site = $site ?? new \App\Services\WebsiteContent(auth('patient')->user()?->patient?->organization_id);
     $clinic = $site->name();
     $account = auth('patient')->user();
 @endphp

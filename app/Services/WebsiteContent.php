@@ -27,13 +27,27 @@ class WebsiteContent
 {
     private readonly int $orgId;
 
+    /** What a visitor may ever be given about a doctor. Fee, phone, login and audit columns are deliberately not loaded. */
+    private const PUBLIC_DOCTOR_COLUMNS = ['id', 'organization_id', 'department_id', 'name', 'specialization', 'qualifications', 'languages', 'bio', 'experience_years', 'photo_path', 'show_on_website', 'website_order', 'is_active'];
+
     /** @var array<string, mixed> */
     private array $memo = [];
 
-    /** @param  int|null  $organizationId  null for the public site (resolved from the address); the admin screens pass their own clinic */
+    /**
+     * @param  int|null  $organizationId  null for the public site (resolved from the address); the admin screens pass their own clinic.
+     *                                    An address that names no clinic is a 404: it never falls back to "the first clinic".
+     */
     public function __construct(?int $organizationId = null)
     {
-        $this->orgId = $organizationId ?? app(TenantHost::class)->organization()?->id ?? (int) Organization::query()->orderBy('id')->value('id');
+        $orgId = $organizationId ?? app(TenantHost::class)->organization()?->id;
+        abort_if($orgId === null, 404, 'There is no clinic at this address.');
+        $this->orgId = $orgId;
+    }
+
+    /** The signed-in staff member's own clinic. No signed-in clinic is a 404, never "the first clinic". */
+    public static function forCurrentClinic(): self
+    {
+        return new self(app(\App\Support\CurrentBranch::class)->filterOrganizationId());
     }
 
     // ---- specialty wording ----------------------------------------------------------------------------------------------
@@ -150,7 +164,7 @@ class WebsiteContent
     /** @return Collection<int, Doctor> */
     public function doctors(): Collection
     {
-        return $this->memo['doctors'] ??= Doctor::query()->withoutGlobalScope('organization')->with('department')->where('organization_id', $this->orgId)->where('is_active', true)
+        return $this->memo['doctors'] ??= Doctor::query()->withoutGlobalScope('organization')->select(self::PUBLIC_DOCTOR_COLUMNS)->with('department')->where('organization_id', $this->orgId)->where('is_active', true)
             ->where('show_on_website', true)->orderBy('website_order')->orderBy('name')->get();
     }
 

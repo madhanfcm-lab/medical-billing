@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\WebsiteEvent;
 use App\Services\VisitTracker;
-use App\Services\WebsiteContent;
+use App\Support\TenantHost;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -15,8 +15,9 @@ class WebsiteTrackController extends Controller
     {
         $data = $request->validate(['type' => ['required', 'in:'.implode(',', array_keys(WebsiteEvent::TYPES))], 'label' => ['nullable', 'string', 'max:120'], 'path' => ['nullable', 'string', 'max:300']]);
 
-        if (! $request->user()) {
-            $tracker->event($request, (new WebsiteContent)->organizationId(), $data['type'], $data['label'] ?? null, $data['path'] ?? null);
+        $org = app(TenantHost::class)->organization();
+        if (! $request->user() && $org !== null) {
+            $tracker->event($request, $org->id, $data['type'], $data['label'] ?? null, $data['path'] ?? null);
         }
 
         return response()->noContent();

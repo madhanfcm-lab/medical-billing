@@ -12,11 +12,13 @@ use App\Models\Visit;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Tests\Concerns\UsesClinicAddress;
 use Tests\TestCase;
 
 /** The patient portal: staff give a patient a login, and the patient sees only their own visits, treatment, bills and payments. */
 class PatientPortalTest extends TestCase
 {
+    use UsesClinicAddress;
     use RefreshDatabase;
 
     private User $admin;
@@ -89,11 +91,11 @@ class PatientPortalTest extends TestCase
 
         $this->post('/patient/login', ['uhid' => $this->asha->uhid, 'password' => 'wrong'])->assertSessionHasErrors('uhid');
         $this->signIn($this->asha, $pw);
-        $this->get('/patient')->assertRedirect('/patient/password');
+        $this->get('/patient')->assertRedirect('/my-clinic/patient/password');
         $this->get('/patient/password')->assertOk()->assertSee('Choose your own password');
 
         $this->put('/patient/password', ['current_password' => $pw, 'password' => 'short', 'password_confirmation' => 'short'])->assertSessionHasErrors('password');
-        $this->put('/patient/password', ['current_password' => $pw, 'password' => 'Smile2026x', 'password_confirmation' => 'Smile2026x'])->assertRedirect('/patient');
+        $this->put('/patient/password', ['current_password' => $pw, 'password' => 'Smile2026x', 'password_confirmation' => 'Smile2026x'])->assertRedirect('/my-clinic/patient');
         $this->get('/patient')->assertOk()->assertSee('Hello, Asha')->assertSee($this->asha->uhid);
     }
 
@@ -130,9 +132,9 @@ class PatientPortalTest extends TestCase
 
     public function test_the_portal_is_closed_to_signed_out_visitors_and_staff_logins_do_not_open_it(): void
     {
-        $this->get('/patient')->assertRedirect('/patient/login');
-        $this->get('/patient/bills/1')->assertRedirect('/patient/login');
-        $this->actingAs($this->admin)->get('/patient')->assertRedirect('/patient/login');   // a staff session is not a patient session
+        $this->get('/patient')->assertRedirect('/my-clinic/patient/login');
+        $this->get('/patient/bills/1')->assertRedirect('/my-clinic/patient/login');
+        $this->actingAs($this->admin)->get('/patient')->assertRedirect('/my-clinic/patient/login');   // a staff session is not a patient session
         $this->get('/patient/login')->assertOk()->assertSee('Patient sign in')->assertSee('noindex', false);
     }
 
@@ -148,7 +150,7 @@ class PatientPortalTest extends TestCase
         $this->assertFalse(PatientAccount::firstOrFail()->is_active);
 
         $this->app['auth']->forgetGuards();
-        $this->get('/patient')->assertRedirect('/patient/login');   // the patient's open session is ended as soon as access is switched off
+        $this->get('/patient')->assertRedirect('/my-clinic/patient/login');   // the patient's open session is ended as soon as access is switched off
         $this->flushSession();
         $this->post('/patient/login', ['uhid' => $this->asha->uhid, 'password' => $pw])->assertSessionHasErrors('uhid');
 
@@ -188,8 +190,8 @@ class PatientPortalTest extends TestCase
         $this->put('/patient/password', ['current_password' => 'x', 'password' => 'Newpass123', 'password_confirmation' => 'Newpass123'])->assertForbidden();
         $this->assertDatabaseHas('activity_logs', ['event' => 'portal viewed as patient']);
 
-        $this->post('/patient/exit-view')->assertRedirect("/patients/{$this->asha->id}");
-        $this->get('/patient')->assertRedirect('/patient/login');
+        $this->post('/patient/exit-view')->assertRedirect("/my-clinic/patients/{$this->asha->id}");
+        $this->get('/patient')->assertRedirect('/my-clinic/patient/login');
     }
 
     public function test_only_staff_who_may_manage_patients_can_view_as_a_patient(): void

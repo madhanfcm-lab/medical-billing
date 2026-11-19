@@ -26,11 +26,13 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\UsesClinicAddress;
 use Tests\TestCase;
 
 /** Search-engine readiness of the public website, and the visitor log that staff read. */
 class SeoAndVisitorsTest extends TestCase
 {
+    use UsesClinicAddress;
     use RefreshDatabase;
 
     private Branch $main;
@@ -56,7 +58,7 @@ class SeoAndVisitorsTest extends TestCase
     {
         $this->assertSame('kundrathur-main-branch', $this->main->slug);
         $this->get('/branches/kundrathur-main-branch')->assertOk()->assertSee('<title>Dental Clinic in Kundrathur Main Branch', false)->assertSee('Our first clinic.')->assertSee('Porur, Pammal')
-            ->assertSee('"latitude":12.9967', false)->assertSee('BreadcrumbList', false)->assertSee('rel="canonical" href="'.url('/branches/kundrathur-main-branch').'"', false);
+            ->assertSee('"latitude":12.9967', false)->assertSee('BreadcrumbList', false)->assertSee('rel="canonical" href="'.$this->clinicUrl('/branches/kundrathur-main-branch').'"', false);
         $this->get('/branches/nowhere')->assertNotFound();
     }
 
@@ -73,7 +75,7 @@ class SeoAndVisitorsTest extends TestCase
         WebsiteArticle::create(['slug' => 'draft-one', 'title' => 'Draft', 'excerpt' => 'x', 'body' => 'x', 'published_at' => now(), 'is_published' => false]);
 
         $this->get('/sitemap.xml')->assertOk()->assertSee('/branches/kundrathur-main-branch', false)->assertSee('/blog/toothache-tips', false)->assertSee('<lastmod>', false)->assertDontSee('draft-one');
-        $this->get('/robots.txt')->assertOk()->assertSee('Sitemap: '.url('/sitemap.xml'), false)->assertSee('Disallow: /dashboard');
+        $this->get('/robots.txt')->assertOk()->assertSee('Sitemap: '.$this->clinicUrl('/sitemap.xml'), false)->assertSee('Disallow: /dashboard');
     }
 
     public function test_the_staff_system_is_kept_out_of_search_engines_but_the_website_is_not(): void
@@ -278,7 +280,7 @@ class SeoAndVisitorsTest extends TestCase
         Branch::create(['name' => 'Second Branch', 'code' => 'SEC', 'is_active' => true]);
         $this->get('/')->assertSee('role="tablist"', false)->assertSee('Second Branch');
         $this->get('/contact')->assertOk()->assertSee('role="tabpanel"', false)->assertSee('Book here');
-        $this->get('/locations/kundrathur-main-branch')->assertRedirect('/branches/kundrathur-main-branch')->assertStatus(301);
+        $this->get('/locations/kundrathur-main-branch')->assertRedirect('/my-clinic/branches/kundrathur-main-branch')->assertStatus(301);
 
         $open = OpeningHours::isOpen([['days' => 'Monday – Saturday', 'time' => '9:30 AM – 9:00 PM']], Carbon::parse('2026-10-19 11:00'));   // a Monday
         $this->assertTrue($open);
@@ -361,7 +363,7 @@ class SeoAndVisitorsTest extends TestCase
 
         auth()->logout();
         $page = $this->get('/')->assertOk();
-        $page->assertSee('hero-bg" src="'.SiteImages::url($hero), false)->assertSee(SiteImages::url($about), false);
+        $page->assertSee('hero-bg" src="'.$this->clinicMedia(SiteImages::url($hero)), false)->assertSee($this->clinicMedia(SiteImages::url($about)), false);
 
         $this->actingAs($this->admin)->put('/website', ['remove_hero_image' => 1, 'remove_about_image' => 1])->assertSessionHasNoErrors();
         $this->assertNull(Setting::get('site_hero_image'));

@@ -9,8 +9,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The bare address is the main website, which is not built yet: it shows a Coming soon page, and the clinic website pages
- * answer only under a clinic's own address (yourapp.com/harya or harya.yourapp.com). Set ROOT_PAGE=clinic to get the old
- * behaviour back (the first clinic's website at the bare address).
+ * answer only under a clinic's own address (yourapp.com/harya or harya.yourapp.com). There is no setting that shows "the first clinic"
+ * at an address that names none: such an address is Coming soon at the root and 404 everywhere else.
  */
 class RootSiteGate
 {
@@ -18,7 +18,7 @@ class RootSiteGate
 
     public function handle(Request $request, Closure $next): Response
     {
-        if ($this->tenant->organization() !== null || config('clinic.root_page') !== 'coming_soon') {
+        if ($this->tenant->organization() !== null) {
             return $next($request);
         }
 

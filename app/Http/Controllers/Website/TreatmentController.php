@@ -62,7 +62,7 @@ class TreatmentController extends Controller
     /** The starter wording of the signed-in clinic's specialty (WebsiteContent for the clinic being managed, not the public address). */
     private function site(): WebsiteContent
     {
-        return new WebsiteContent(app(CurrentBranch::class)->organizationWriteId());
+        return WebsiteContent::forCurrentClinic();
     }
 
     /** Copy the starter treatments in so they can be edited (only when there are none yet). */

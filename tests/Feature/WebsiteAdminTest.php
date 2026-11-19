@@ -15,11 +15,13 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\UsesClinicAddress;
 use Tests\TestCase;
 
 /** The admin side of the website: content, treatments, gallery, and the website fields on doctors and branches. */
 class WebsiteAdminTest extends TestCase
 {
+    use UsesClinicAddress;
     use RefreshDatabase;
 
     private User $admin;

@@ -13,7 +13,7 @@ class SeoController extends Controller
 {
     public function index(): View
     {
-        $site = new WebsiteContent;
+        $site = WebsiteContent::forCurrentClinic();
         $cards = collect($site->branchCards());
         $treatments = $site->treatments();
         $own = WebsiteTreatment::query()->exists();
