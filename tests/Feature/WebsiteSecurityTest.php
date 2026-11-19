@@ -12,7 +12,11 @@ use App\Models\WebsiteTreatment;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Support\SiteImages;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 /** Stage 1 fixes: brand fallback, JSON-LD escaping, tenant-first branding, link validation, sitemap and tracking input. */
@@ -96,5 +100,54 @@ class WebsiteSecurityTest extends TestCase
             $this->assertStringNotContainsString($evil, $html, $url);
             $this->assertStringNotContainsString('<script>alert(1)', $html, $url);
         }
+    }
+
+    // ═══ E3 / E11 ═══
+
+    public function test_site_images_reject_huge_dimensions_and_unreadable_files_but_accept_normal_ones(): void
+    {
+        Storage::fake('public');
+
+        $path = SiteImages::store(UploadedFile::fake()->image('ok.jpg', 800, 600), 1400);
+        Storage::disk('public')->assertExists($path);
+
+        try {
+            SiteImages::store(UploadedFile::fake()->image('wide.jpg', 7000, 10), 1400, 'photo');
+            $this->fail('oversized picture accepted');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('photo', $e->errors());
+        }
+        $this->expectException(ValidationException::class);
+        SiteImages::store(UploadedFile::fake()->createWithContent('bad.jpg', 'not an image at all'), 1400);
+    }
+
+    public function test_a_corrupt_file_is_never_stored_raw(): void
+    {
+        Storage::fake('public');
+        $before = Storage::disk('public')->allFiles();
+        try {
+            SiteImages::store(UploadedFile::fake()->createWithContent('bad.png', 'garbage'), 1400);
+        } catch (ValidationException) {
+        }
+        $this->assertSame($before, Storage::disk('public')->allFiles());
+    }
+
+    public function test_the_old_picture_survives_a_failed_replacement(): void
+    {
+        Storage::fake('public');
+        $admin = $this->staff($this->a, $this->branchA);
+        $old = SiteImages::store(UploadedFile::fake()->image('old.jpg', 800, 600), 1400);
+        $t = $this->make(new WebsiteTreatment(['slug' => 'imp', 'title' => 'Imp', 'summary' => 's', 'icon' => 'bi-stars', 'is_active' => true, 'image_path' => $old]), $this->a);
+
+        $this->actingAs($admin)->from('/website/treatments')->put("/website/treatments/{$t->id}", [
+            'title' => 'Imp', 'slug' => 'imp', 'summary' => 's', 'icon' => 'bi-stars', 'image' => UploadedFile::fake()->image('huge.jpg', 7000, 10),
+        ])->assertSessionHasErrors('image');
+
+        Storage::disk('public')->assertExists($old);
+        $this->assertSame($old, $t->fresh()->image_path);
+
+        $this->put("/website/treatments/{$t->id}", ['title' => 'Imp', 'slug' => 'imp', 'summary' => 's', 'icon' => 'bi-stars', 'image' => UploadedFile::fake()->image('new.jpg', 900, 600)])->assertSessionHasNoErrors();
+        Storage::disk('public')->assertMissing($old);
+        $this->assertNotSame($old, $t->fresh()->image_path);
     }
 }

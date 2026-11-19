@@ -25,7 +25,14 @@ class CaseController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request, true);
-        $case = new WebsiteCase($data + ['before_path' => SiteImages::store($request->file('before'), 1400), 'after_path' => SiteImages::store($request->file('after'), 1400)]);
+        $before = SiteImages::store($request->file('before'), 1400, 'before');
+        try {
+            $after = SiteImages::store($request->file('after'), 1400, 'after');
+        } catch (\Throwable $e) {
+            SiteImages::delete($before);   // do not leave the first picture orphaned
+            throw $e;
+        }
+        $case = new WebsiteCase($data + ['before_path' => $before, 'after_path' => $after]);
         $case->save();
 
         return redirect()->route('website.cases.index')->with('success', __('Result added to the website.'));
@@ -39,13 +46,23 @@ class CaseController extends Controller
     public function update(Request $request, WebsiteCase $case): RedirectResponse
     {
         $data = $this->validated($request, false);
-        foreach (['before' => 'before_path', 'after' => 'after_path'] as $field => $column) {
-            if ($request->hasFile($field)) {
-                SiteImages::delete($case->$column);
-                $data[$column] = SiteImages::store($request->file($field), 1400);
+        $replaced = [];
+        $created = [];
+        try {
+            foreach (['before' => 'before_path', 'after' => 'after_path'] as $field => $column) {
+                if ($request->hasFile($field)) {
+                    $created[] = $data[$column] = SiteImages::store($request->file($field), 1400, $field);
+                    $replaced[] = $case->$column;
+                }
             }
+        } catch (\Throwable $e) {
+            array_map([SiteImages::class, 'delete'], $created);   // keep nothing half-saved
+            throw $e;
         }
         $case->update($data);
+        foreach ($replaced as $old) {
+            SiteImages::delete($old);   // the old pictures go only once the new ones are saved
+        }
 
         return redirect()->route('website.cases.index')->with('success', __('Result updated.'));
     }

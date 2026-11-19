@@ -77,8 +77,8 @@ class ArticleController extends Controller
         $out['published_at'] = filled($data['published_at'] ?? null) ? $data['published_at'].' 00:00:00' : ($article?->published_at ?? now());
 
         if ($request->hasFile('image')) {
-            SiteImages::delete($article?->image_path);
             $out['image_path'] = SiteImages::store($request->file('image'), 1400);
+            SiteImages::delete($article?->image_path);
         } elseif ($request->boolean('remove_image') && $article) {
             SiteImages::delete($article->image_path);
             $out['image_path'] = null;

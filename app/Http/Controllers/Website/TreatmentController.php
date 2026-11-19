@@ -115,8 +115,8 @@ class TreatmentController extends Controller
         ];
 
         if ($request->hasFile('image')) {
-            SiteImages::delete($treatment?->image_path);
             $out['image_path'] = SiteImages::store($request->file('image'), 1400);
+            SiteImages::delete($treatment?->image_path);
         } elseif ($request->boolean('remove_image') && $treatment) {
             SiteImages::delete($treatment->image_path);
             $out['image_path'] = null;

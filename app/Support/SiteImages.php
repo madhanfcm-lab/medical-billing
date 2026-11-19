@@ -5,6 +5,7 @@ namespace App\Support;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Pictures for the public website. Uploads are shrunk and saved as WebP in a few sizes, so a phone loads a small file and a
@@ -17,14 +18,30 @@ class SiteImages
     /** Smaller copies made next to the main picture (widths in pixels), used for the page's srcset. */
     public const SIZES = [480, 960];
 
-    /** Save an upload (longest side at most $max px) and return its path on the public disk. */
-    public static function store(UploadedFile $file, int $max = 1800): string
+    /** The largest picture accepted, checked before it is decoded (a small file can unpack to a huge bitmap). */
+    public const MAX_SIDE = 6000;
+
+    public const MAX_PIXELS = 24_000_000;
+
+    /**
+     * Save an upload (longest side at most $max px) and return its path on the public disk.
+     *
+     * @throws ValidationException (on $field) when the file is not a picture we can read or is too large in pixels
+     */
+    public static function store(UploadedFile $file, int $max = 1800, string $field = 'image'): string
     {
         $name = Str::random(24);
-        $source = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
+        $info = @getimagesize($file->getRealPath());
+        if ($info === false) {
+            throw ValidationException::withMessages([$field => __('This file could not be read as a picture. Please upload a PNG, JPG or WebP image.')]);
+        }
+        if ($info[0] > self::MAX_SIDE || $info[1] > self::MAX_SIDE || $info[0] * $info[1] > self::MAX_PIXELS) {
+            throw ValidationException::withMessages([$field => __('This picture is too large in pixels (at most :side px on a side). Please resize it and try again.', ['side' => self::MAX_SIDE])]);
+        }
 
+        $source = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
         if ($source === false || ! function_exists('imagewebp')) {
-            return $file->storeAs(self::FOLDER, $name.'.'.($file->guessExtension() ?: 'jpg'), 'public');   // not an image GD understands: keep as uploaded
+            throw ValidationException::withMessages([$field => __('This file could not be read as a picture. Please upload a PNG, JPG or WebP image.')]);
         }
 
         $source = self::upright($source, $file->getRealPath());

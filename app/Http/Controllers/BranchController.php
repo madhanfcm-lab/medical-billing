@@ -77,8 +77,8 @@ class BranchController extends Controller
         $data['facilities'] = $lines($request->input('facilities_text'))->all() ?: null;
 
         if ($request->hasFile('photo')) {
+            $data['photo_path'] = SiteImages::store($request->file('photo'), 1400, 'photo');
             SiteImages::delete($branch?->photo_path);
-            $data['photo_path'] = SiteImages::store($request->file('photo'), 1400);
         } elseif ($request->boolean('remove_photo') && $branch) {
             SiteImages::delete($branch->photo_path);
             $data['photo_path'] = null;

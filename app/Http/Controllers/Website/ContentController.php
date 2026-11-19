@@ -74,18 +74,25 @@ class ContentController extends Controller
         $values['site_whatsapp'] = filled($values['site_whatsapp'] ?? null) ? preg_replace('/\D+/', '', $values['site_whatsapp']) : null;
 
         // The two pictures on the website's front: the home page photo and the About photo.
-        foreach (['hero' => 'site_hero_image', 'about' => 'site_about_image'] as $field => $key) {
-            $old = Setting::get($key);
-            if ($request->hasFile($field.'_image')) {
-                $values[$key] = SiteImages::store($request->file($field.'_image'), 1800);
-                SiteImages::delete($old);
-            } elseif ($request->boolean('remove_'.$field.'_image')) {
-                $values[$key] = null;
-                SiteImages::delete($old);
+        $oldImages = [];
+        $newImages = [];
+        try {
+            foreach (['hero' => 'site_hero_image', 'about' => 'site_about_image'] as $field => $key) {
+                if ($request->hasFile($field.'_image')) {
+                    $oldImages[] = Setting::get($key);
+                    $newImages[] = $values[$key] = SiteImages::store($request->file($field.'_image'), 1800, $field.'_image');
+                } elseif ($request->boolean('remove_'.$field.'_image')) {
+                    $oldImages[] = Setting::get($key);
+                    $values[$key] = null;
+                }
             }
+        } catch (\Throwable $e) {
+            array_map([SiteImages::class, 'delete'], $newImages);
+            throw $e;
         }
 
         Setting::setMany($values);
+        array_map([SiteImages::class, 'delete'], $oldImages);   // the old pictures go only once the new ones are saved
 
         return back()->with('success', __('Website content saved.'));
     }

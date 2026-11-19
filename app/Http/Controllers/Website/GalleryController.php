@@ -31,7 +31,7 @@ class GalleryController extends Controller
 
         $next = (int) WebsitePhoto::max('sort_order');
         foreach ($request->file('photos') as $file) {
-            WebsitePhoto::create(['path' => SiteImages::store($file, 1800), 'category' => $request->input('category'), 'sort_order' => ++$next, 'is_active' => true]);
+            WebsitePhoto::create(['path' => SiteImages::store($file, 1800, 'photos'), 'category' => $request->input('category'), 'sort_order' => ++$next, 'is_active' => true]);
         }
 
         return back()->with('success', count($request->file('photos')).' photo(s) added.');

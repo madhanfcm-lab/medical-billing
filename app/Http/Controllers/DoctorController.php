@@ -72,8 +72,8 @@ class DoctorController extends Controller
         $data['website_order'] = (int) ($data['website_order'] ?? 0);
 
         if ($request->hasFile('photo')) {
+            $data['photo_path'] = SiteImages::store($request->file('photo'), 900, 'photo');
             SiteImages::delete($doctor?->photo_path);
-            $data['photo_path'] = SiteImages::store($request->file('photo'), 900);
         } elseif ($request->boolean('remove_photo') && $doctor) {
             SiteImages::delete($doctor->photo_path);
             $data['photo_path'] = null;
