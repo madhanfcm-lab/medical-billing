@@ -83,17 +83,12 @@ class OrganizationForeignKeysTest extends TestCase
         }
     }
 
-    public function test_a_row_for_a_missing_organization_is_rejected_but_null_is_allowed(): void
+    public function test_a_row_for_a_missing_organization_is_rejected(): void
     {
         $this->requireMysql();
         $now = now();
-        $this->expectException(QueryException::class);
-        try {
-            DB::table('inventory_categories')->insert(['organization_id' => null, 'name' => 'No clinic', 'created_at' => $now, 'updated_at' => $now]);
-            DB::table('inventory_categories')->insert(['organization_id' => 987654321, 'name' => 'Ghost clinic', 'created_at' => $now, 'updated_at' => $now]);
-        } finally {
-            DB::table('inventory_categories')->where('name', 'No clinic')->delete();
-        }
+        $this->expectException(QueryException::class);   // a clinic that does not exist: the foreign key refuses it
+        DB::table('inventory_categories')->insert(['organization_id' => 987654321, 'name' => 'Ghost clinic', 'created_at' => $now, 'updated_at' => $now]);
     }
 
     public function test_rolling_back_removes_the_keys_and_running_again_restores_them(): void

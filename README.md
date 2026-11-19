@@ -904,14 +904,19 @@ only if you reach it by the marketing host name). The marketing site therefore w
   that view go to the person's first branch.
 - **What a second clinic can never see:** any patient, visit, bill, payment, stock item, expense, employee, setting, logo
   or audit entry of another clinic; the portal shows a patient only their own rows.
-- **The 20 foreign keys.** Twenty clinic tables (doctor schedules and time off; inventory batches, categories, items,
-  movements, purchase returns, purchases, stocks, suppliers, transfers; patient notes, conditions, documents, medical
+- **The 20 foreign keys, and NOT NULL.** Twenty clinic tables (doctor schedules and time off; inventory batches, categories,
+  items, movements, purchase returns, purchases, stocks, suppliers, transfers; patient notes, conditions, documents, medical
   profiles, medications, prescriptions; therapy plans and sessions; visit consultations) were created with an
-  `organization_id` column but no database-level link to `organizations`. The last migration
-  (`2027_03_12_100000_add_missing_organization_foreign_keys`) adds the missing foreign keys (restrict on delete), so the
-  database itself refuses a row that points at a clinic that does not exist, and refuses deleting a clinic that still has
-  records. It does this on MySQL only (SQLite cannot add a key to an existing table). The columns themselves stay
-  **nullable** (section Q).
+  `organization_id` column that had no database-level link to `organizations` and could be empty. Two migrations fix that:
+  `2027_03_12_100000_add_missing_organization_foreign_keys` adds the foreign key (restrict on delete), so the database
+  refuses a row that points at a clinic that does not exist and refuses deleting a clinic that still has records (MySQL
+  only; SQLite cannot add a key to an existing table); and `2027_03_13_100000_make_organization_id_not_null_on_tenant_tables`
+  makes the column **NOT NULL**, so a row with no clinic at all is refused too. Together they mean a bug in a global scope
+  cannot silently save an orphan row in these tables. The NOT NULL migration refuses to run, changing nothing, if a table
+  already holds a row with no clinic (it never deletes or invents one). **Other tenant tables still accept an empty
+  `organization_id`** (about 21 more, for example `patients`, `invoices`, `payments`, `appointments`, `users`, `settings`):
+  some must stay that way (the platform owner's login belongs to no clinic) and the rest have not been reviewed one by
+  one (section Q).
 - **What a super admin can see.** The platform panel reads across clinics: names, branch counts, usage figures (patients,
   bills this month, logins), last sign-in, subscription and payments, the activity log. The super admin has no clinic and the
   staff area redirects them away; to look inside a clinic they must use **Sign in as this clinic** (support mode, logged and
@@ -1304,7 +1309,7 @@ Stated plainly, so nobody is surprised.
 - The Content-Security-Policy allows inline scripts, so it does not stop an injected inline script (section K).
 - A **receptionist can read diagnoses**: they may open visits (visit view and edit rights), and a visit holds the
   complaint, diagnosis, treatment and notes. They cannot open the medical record, prescriptions or documents.
-- Twenty clinic tables still have a **nullable** `organization_id` (they now have a foreign key, but a row may still hold no clinic).
+- About 21 other tenant tables (for example `patients`, `invoices`, `payments`, `appointments`, `visits`, `employees`, `users`, `settings`) still accept an empty `organization_id`. The 20 tables listed in section F are now NOT NULL with a foreign key. Making the rest NOT NULL needs a table-by-table review (some, such as the platform owner's row in `users`, are empty on purpose).
 - `DemoDataSeeder` has no production guard and uses a published demo password; do not run it on a real database.
 
 **Money and accounting**
