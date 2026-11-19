@@ -70,6 +70,21 @@ class BillingTest extends TestCase
         $this->assertSame(0, $inv->payments()->count());
     }
 
+    public function test_invoice_amounts_that_overflow_the_column_get_a_friendly_error(): void
+    {
+        $row = fn ($qty, $price) => ['service_id' => $this->braces->id, 'quantity' => $qty, 'unit_price' => $price, 'discount_amount' => 0, 'gst_percent' => 0];
+
+        // one line of 9999 x 9,999,999.99 is about 100 billion: over decimal(12,2)
+        $this->as('receptionist')->post('/invoices', $this->payload(['items' => [$row(9999, '9999999.99')]]))->assertSessionHasErrors('items.0.unit_price');
+        // each line fits, but the grand total does not
+        $this->as('receptionist')->post('/invoices', $this->payload(['items' => [$row(1000, '9999999.99'), $row(1, '9999999.99')]]))->assertSessionHasErrors('items');
+        $this->assertSame(0, Invoice::count());
+
+        // just under the cap is still accepted
+        $this->as('receptionist')->post('/invoices', $this->payload(['items' => [$row(999, '9999999.99')]]))->assertSessionHasNoErrors();
+        $this->assertSame(1, Invoice::count());
+    }
+
     public function test_partial_payment_at_billing_time(): void
     {
         $inv = $this->createInvoice(['pay_amount' => '10000']);

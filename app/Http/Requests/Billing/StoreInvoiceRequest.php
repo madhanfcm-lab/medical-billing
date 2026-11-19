@@ -99,6 +99,20 @@ class StoreInvoiceRequest extends FormRequest
                 return;
             }
 
+            // every stored amount is decimal(12,2): refuse a bill that would overflow instead of failing in the database
+            $max = 999999999999;   // 9,999,999,999.99 in paise
+            foreach ($calc['lines'] as $i => $line) {
+                if (to_paise($line['gross']) > $max || to_paise($line['total']) > $max) {
+                    $v->errors()->add("items.$i.unit_price", 'The amount on row '.($i + 1).' is too large. Reduce the quantity or price.');
+                }
+            }
+            if (collect(['subtotal', 'tax_amount', 'grand_total'])->contains(fn ($k) => to_paise($calc[$k]) > $max)) {
+                $v->errors()->add('items', __('The bill total is too large. Split it into smaller bills.'));
+            }
+            if ($v->errors()->isNotEmpty()) {
+                return;
+            }
+
             $hasDiscount = to_paise($calc['discount_amount']) > 0;
             if ($hasDiscount && blank($this->input('discount_reason'))) {
                 $v->errors()->add('discount_reason', __('Please give a reason for the discount.'));
