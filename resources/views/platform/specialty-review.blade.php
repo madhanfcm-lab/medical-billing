@@ -14,7 +14,7 @@
 @forelse ($rows as $row)
     @php
         $o = $row['organization']; $e = $row['evidence'];
-        $dentalSignals = $e['dental_doctors'] + $e['dental_departments'] + $e['dental_services'] + $e['dental_treatments'];
+        $dentalSignals = $e['dental_doctors'] + $e['dental_departments'] + $e['dental_services'];
     @endphp
     <div class="card mb-3" id="org-{{ $o->id }}">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">

@@ -9,7 +9,6 @@ use App\Models\Enquiry;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\SalaryPayment;
-use App\Services\WebsiteContent;
 use App\Support\CurrentBranch;
 use App\Support\TenantHost;
 use Illuminate\Auth\Events\Login;
@@ -50,8 +49,6 @@ class AppServiceProvider extends ServiceProvider
         // The platform owner (not a clinic admin) manages customers.
         Gate::define('platform', fn ($user) => (bool) $user->is_super_admin);
 
-        // The website's booking form is public: a few tries a minute and a day per visitor keeps robots from filling the diary.
-        RateLimiter::for('website-booking', fn (Request $request) => [Limit::perMinute(5)->by($request->ip()), Limit::perDay(40)->by($request->ip())]);
 
         // When someone last signed in: shown to you on the Customers page.
         Event::listen(Login::class, function (Login $e) {
@@ -60,12 +57,6 @@ class AppServiceProvider extends ServiceProvider
             }
         });
         $this->app->singleton(TenantHost::class);
-        // A fresh WebsiteContent for each page (it remembers its queries for the length of one page only).
-        View::composer(['website.home', 'website.about', 'website.treatments', 'website.treatment', 'website.doctors', 'website.gallery', 'website.contact', 'website.location', 'website.book', 'website.doctor', 'website.technology', 'website.resources', 'website.blog', 'website.article', 'website.privacy'], function ($view) {
-            $site = $view->getData()['site'] ?? app(WebsiteContent::class);
-            $view->with(['site' => $site, 'clinic' => $site->name(), 'cards' => $site->branchCards(), 'phone' => $site->phone(), 'phoneDigits' => preg_replace('/\D+/', '', (string) $site->phone()), 'wa' => $site->whatsapp()]);
-        });
-
         Relation::morphMap([
             'invoice' => Invoice::class,
             'payment' => Payment::class,

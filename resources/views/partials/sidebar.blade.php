@@ -34,14 +34,12 @@
         ]],
         ['title' => __('Insights'), 'items' => [
             ['Reports', 'bi-bar-chart-line', 'reports.index', 'reports.*', 'reports.view'],
-            ['Website visitors', 'bi-graph-up-arrow', 'website.visitors', 'website.visitors', 'website.manage'],
             ['Audit log', 'bi-shield-check', 'audit.index', 'audit.*', 'audit.view'],
         ]],
         ['title' => __('Setup'), 'items' => [
             ['Departments', 'bi-diagram-3', 'departments.index', 'departments.*', 'masters.manage'],
             ['Doctors', 'bi-person-badge', 'doctors.index', 'doctors.*', 'masters.manage'],
             ['Services', 'bi-list-check', 'services.index', 'services.*', 'masters.manage'],
-            ['Website', 'bi-globe2', 'website.content', 'website.content*|website.treatments.*|website.gallery.*|website.articles.*|website.cases.*|website.seo', 'website.manage'],
             ['Branches', 'bi-buildings', 'branches.index', 'branches.*', 'branches.manage'],
             ['Settings', 'bi-gear', 'settings.edit', 'settings.*', 'settings.manage'],
             ['Subscription', 'bi-credit-card-2-front', 'subscription.show', 'subscription.*', 'settings.manage'],

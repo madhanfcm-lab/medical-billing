@@ -16,9 +16,3 @@ Schedule::command('followups:mark-missed')->dailyAt('00:15')->withoutOverlapping
 
 // Phase 6: recurring expenses that fell due are created (as "submitted") for approval. Idempotent.
 Schedule::command('expenses:generate-recurring')->dailyAt('00:20')->withoutOverlapping();
-
-// Website visit records are kept for just over a year.
-Schedule::command('website:prune-visits')->dailyAt('02:30')->withoutOverlapping();
-
-// The clinic's Google rating and reviews are read again every morning (only when a Google key and Place ID are set).
-Schedule::command('website:sync-google')->dailyAt('03:10')->withoutOverlapping();

@@ -122,7 +122,7 @@ class EnquiryController extends Controller
 
         // The pop-up asks for what to fill in; the enquiry's own wishes carry over.
         if ($request->expectsJson()) {
-            $slot = $enquiry->time_slot ? (config('website.time_slots')[$enquiry->time_slot] ?? null) : null;
+            $slot = $enquiry->time_slot ? (config('clinic.enquiry_time_slots')[$enquiry->time_slot] ?? null) : null;
 
             return response()->json(['patientId' => $patient->id, 'patientLabel' => "{$patient->name} · {$patient->phone} · {$patient->uhid}", 'enquiryId' => $enquiry->id,
                 'date' => $enquiry->preferred_date && $enquiry->preferred_date->gte(today()) ? $enquiry->preferred_date->toDateString() : today()->toDateString(), 'time' => $slot,

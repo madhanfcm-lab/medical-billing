@@ -82,7 +82,7 @@ class AppointmentController extends Controller
 
         // "Book" from an enquiry: carry over what they asked for.
         $enquiry = $request->filled('enquiry') ? Enquiry::query()->open()->find($request->integer('enquiry')) : null;
-        $slotTime = $enquiry?->time_slot ? (config('website.time_slots')[$enquiry->time_slot] ?? null) : null;
+        $slotTime = $enquiry?->time_slot ? (config('clinic.enquiry_time_slots')[$enquiry->time_slot] ?? null) : null;
 
         // "Book appointment" from a follow-up: carry over the patient, doctor and reason.
         $followUp = $request->filled('follow_up') ? FollowUp::query()->with('patient')->find($request->integer('follow_up')) : null;

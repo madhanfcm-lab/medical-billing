@@ -71,12 +71,10 @@ class SeparateHosts
         };
     }
 
-    /** The old public clinic website (home, /about, /book...): kept in the code for now, served on no host while separation is on. */
+    /** The bare-address page (Coming soon, or a clinic's root): served on no host while separation is on. */
     private function isLegacyPublicSite(string $name): bool
     {
-        return $name === 'home'
-            || ($name !== 'site.media' && str_starts_with($name, 'site.'))
-            || str_starts_with($name, 'public.');
+        return $name === 'home';
     }
 
     private function notFound(): Response

@@ -30,9 +30,6 @@
     </aside>
     <main class="auth-form-wrap position-relative">
         <div class="position-absolute top-0 end-0 p-3 d-flex align-items-center gap-2">
-            <a href="{{ url('/') }}" class="btn btn-sm btn-outline-secondary" title="{{ __('Return to the public website') }}">
-                <i class="bi bi-arrow-left me-1"></i>{{ __('Website') }}
-            </a>
             @include('partials.theme-toggle', ['id' => 'guestThemePickerBtn', 'btnClass' => 'btn-sm btn-light'])
         </div>
         <div class="auth-form">

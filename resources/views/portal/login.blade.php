@@ -7,16 +7,16 @@
     <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-16x16.png') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/apple-touch-icon.png') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
-    @include('website.partials.theme-head')
+    @include('partials.public.theme-head')
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}" rel="stylesheet">
-    @include('website.partials.theme-style')
+    @include('partials.public.theme-style')
 </head>
 <body class="portal">
-<div style="position:absolute;top:14px;right:14px">@include('website.partials.theme-switch')</div>
+<div style="position:absolute;top:14px;right:14px">@include('partials.public.theme-switch')</div>
 <main class="portal-login">
     <div class="form-card">
-        <div style="display:flex;justify-content:center;margin-bottom:22px">@include('website.partials.logo')</div>
+        <div style="display:flex;justify-content:center;margin-bottom:22px">@include('partials.public.logo')</div>
         <h1 style="font-size:2rem;text-align:center">{{ __('Patient sign in') }}</h1>
         <p class="sub" style="text-align:center">{{ __('See your visits, treatment details, bills and payments.') }}</p>
         @if (session('info'))<div class="flash-box"><i class="bi bi-info-circle-fill"></i>{{ session('info') }}</div>@endif
@@ -30,7 +30,6 @@
             <button class="btn btn-gold btn-block" style="margin-top:22px">{{ __('Sign in') }}</button>
         </form>
         <p class="form-note" style="justify-content:center"><i class="bi bi-lock-fill"></i>{{ __('No password yet? Ask the front desk to give you portal access.') }}</p>
-        <p style="text-align:center;margin-top:10px"><a href="{{ route('home') }}" style="color:var(--teal-700);font-weight:600;text-decoration:none">&larr; {{ __('Back to the website') }}</a></p>
     </div>
 </main>
 </body></html>

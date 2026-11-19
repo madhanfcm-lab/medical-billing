@@ -10,7 +10,7 @@ use App\Models\Invoice;
 use App\Models\Patient;
 use App\Models\Payment;
 use App\Models\Visit;
-use App\Services\WebsiteContent;
+use App\Support\ClinicBrand;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -27,9 +27,9 @@ class PortalController extends Controller
     }
 
     /** The patient's own clinic's branding: a signed-in patient is always shown their own clinic, whatever address they came in on. */
-    private function site(): WebsiteContent
+    private function site(): ClinicBrand
     {
-        return new WebsiteContent($this->patient()->organization_id);
+        return new ClinicBrand($this->patient()->organization_id);
     }
 
     /** @template T of \Illuminate\Database\Eloquent\Model @param class-string<T> $model */

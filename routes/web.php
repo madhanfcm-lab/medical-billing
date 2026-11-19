@@ -29,58 +29,23 @@ use App\Http\Controllers\Platform\OrganizationController;
 use App\Http\Controllers\Portal\AuthController as PortalAuthController;
 use App\Http\Controllers\Portal\PortalController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\PublicWebsiteController;
 use App\Http\Controllers\RazorpayWebhookController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SalaryPaymentController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\SettingsController;
-use App\Http\Controllers\SiteMediaController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VisitController;
-use App\Http\Controllers\Website\ArticleController;
-use App\Http\Controllers\Website\CaseController;
-use App\Http\Controllers\Website\ContentController;
-use App\Http\Controllers\Website\GalleryController;
-use App\Http\Controllers\Website\SeoController;
-use App\Http\Controllers\Website\TreatmentController;
-use App\Http\Controllers\Website\VisitorController;
-use App\Http\Controllers\WebsiteTrackController;
 use App\Http\Middleware\RootSiteGate;
 use Illuminate\Support\Facades\Route;
 
 // The product website and the roots of the app and admin hosts (host-bound routes: they come first).
 require __DIR__.'/marketing.php';
 
-/*
-|--------------------------------------------------------------------------
-| Public Dental Clinic Website (Harya Dental Care, Kundrathur)
-|--------------------------------------------------------------------------
-*/
-Route::middleware([RootSiteGate::class, 'track.visit'])->group(function () {
-    Route::get('/', [PublicWebsiteController::class, 'home'])->name('home');
-    Route::get('/about', [PublicWebsiteController::class, 'about'])->name('site.about');
-    Route::get('/treatments', [PublicWebsiteController::class, 'treatments'])->name('site.treatments');
-    Route::get('/treatments/{slug}', [PublicWebsiteController::class, 'treatment'])->where('slug', '[a-z0-9-]+')->name('site.treatment');
-    Route::get('/team', [PublicWebsiteController::class, 'doctors'])->name('site.doctors');   // not /doctors: that is the staff screen
-    Route::get('/team/{slug}', [PublicWebsiteController::class, 'doctor'])->where('slug', '[a-z0-9-]+')->name('site.doctor');
-    Route::get('/technology', [PublicWebsiteController::class, 'technology'])->name('site.technology');
-    Route::get('/patient-resources', [PublicWebsiteController::class, 'resources'])->name('site.resources');
-    Route::get('/gallery', [PublicWebsiteController::class, 'gallery'])->name('site.gallery');
-    Route::get('/contact', [PublicWebsiteController::class, 'contact'])->name('site.contact');
-    // (the slug pattern leaves the staff screen /branches/create alone)
-    Route::get('/branches/{slug}', [PublicWebsiteController::class, 'location'])->where('slug', '(?!create$)[a-z0-9-]+')->name('site.location');
-    Route::redirect('/locations/{slug}', '/branches/{slug}', 301)->where('slug', '[a-z0-9-]+');
-    Route::get('/blog', [PublicWebsiteController::class, 'blog'])->name('site.blog');
-    Route::get('/blog/{slug}', [PublicWebsiteController::class, 'article'])->where('slug', '[a-z0-9-]+')->name('site.article');
-    Route::get('/book', [PublicWebsiteController::class, 'book'])->name('site.book');
-    Route::get('/privacy', [PublicWebsiteController::class, 'privacy'])->name('site.privacy');
-});
-Route::get('/sitemap.xml', [PublicWebsiteController::class, 'sitemap'])->middleware(RootSiteGate::class)->name('site.sitemap');
-Route::get('/robots.txt', [PublicWebsiteController::class, 'robots'])->name('site.robots');
-Route::post('/track', WebsiteTrackController::class)->middleware('throttle:120,1')->name('site.track');
-Route::post('/enquiry', [PublicWebsiteController::class, 'enquiry'])->middleware('throttle:website-booking')->name('public.enquiry');
+// The bare address: Coming soon (no clinic named), or a clinic's own address, which goes to that clinic's staff sign-in.
+// Every other bare public path is a 404 (the clinic websites are separate projects).
+Route::get('/', fn () => abort(404))->middleware(RootSiteGate::class)->name('home');
 
 // The patient portal: a patient's own sign-in (separate from staff) to see their visits, treatment, bills and payments.
 Route::prefix('patient')->name('portal.')->group(function () {
@@ -110,7 +75,6 @@ Route::get('/admin', function () {
     return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
 })->name('admin');
 
-Route::get('/site-media/{file}', SiteMediaController::class)->name('site.media');
 Route::get('/brand/logo', [BrandController::class, 'logo'])->name('brand.logo');
 Route::get('/brand/login-image', [BrandController::class, 'loginImage'])->name('brand.login-image');
 
@@ -319,23 +283,6 @@ Route::middleware(['auth', 'active', 'verified.if.required', 'branch', 'subscrip
         Route::get('/subscription', [SubscriptionController::class, 'show'])->name('subscription.show');
         Route::post('/subscription/pay', [SubscriptionController::class, 'pay'])->name('subscription.pay');
         Route::post('/subscription/verify', [SubscriptionController::class, 'verify'])->name('subscription.verify');
-    });
-
-    // Website management (admin)
-    Route::middleware('permission:website.manage')->prefix('website')->name('website.')->group(function () {
-        Route::get('/', [ContentController::class, 'edit'])->name('content');
-        Route::put('/', [ContentController::class, 'update'])->name('content.update');
-        Route::post('/treatments/load-starters', [TreatmentController::class, 'loadStarters'])->name('treatments.load-starters');
-        Route::resource('treatments', TreatmentController::class)->except('show');
-        Route::get('/visitors', [VisitorController::class, 'index'])->name('visitors');
-        Route::get('/seo', [SeoController::class, 'index'])->name('seo');
-        Route::resource('cases', CaseController::class)->except('show');
-        Route::post('/google-sync', [ContentController::class, 'syncGoogle'])->name('google-sync');
-        Route::resource('articles', ArticleController::class)->except('show');
-        Route::get('/gallery', [GalleryController::class, 'index'])->name('gallery.index');
-        Route::post('/gallery', [GalleryController::class, 'store'])->name('gallery.store');
-        Route::put('/gallery/{photo}', [GalleryController::class, 'update'])->name('gallery.update');
-        Route::delete('/gallery/{photo}', [GalleryController::class, 'destroy'])->name('gallery.destroy');
     });
 
     // Branches (admin)

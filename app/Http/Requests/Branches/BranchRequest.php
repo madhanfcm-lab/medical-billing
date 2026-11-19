@@ -18,7 +18,7 @@ class BranchRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge(['code' => strtoupper(trim((string) $this->input('code'))), 'is_active' => $this->boolean('is_active'), 'show_on_website' => $this->boolean('show_on_website'), 'remove_photo' => $this->boolean('remove_photo')]);
+        $this->merge(['code' => strtoupper(trim((string) $this->input('code'))), 'is_active' => $this->boolean('is_active')]);
     }
 
     public function rules(): array
@@ -30,20 +30,6 @@ class BranchRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'email', 'max:150'],
             'is_active' => ['boolean'],
-            'landmark' => ['nullable', 'string', 'max:200'],
-            'maps_url' => ['nullable', 'url:http,https', 'max:500'],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
-            'seo_title' => ['nullable', 'string', 'max:70'],
-            'seo_description' => ['nullable', 'string', 'max:170'],
-            'about' => ['nullable', 'string', 'max:2000'],
-            'areas' => ['nullable', 'string', 'max:300'],
-            'whatsapp' => ['nullable', 'regex:/^\+?\d[\d\s]{8,17}$/'],
-            'hours_text' => ['nullable', 'string', 'max:600'],
-            'facilities_text' => ['nullable', 'string', 'max:600'],
-            'show_on_website' => ['boolean'],
-            'photo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:6144'],
-            'remove_photo' => ['boolean'],
         ];
     }
 
@@ -70,8 +56,6 @@ class BranchRequest extends FormRequest
         return [
             'name.required' => __('Please enter the branch name.'),
             'code.required' => __('Please enter a short code, e.g. VEL.'),
-            'maps_url.url' => __('Paste the full Google Maps link (it starts with https://).'),
-            'whatsapp.regex' => __('Enter the WhatsApp number with digits only, e.g. 919597815229.'),
             'code.unique' => __('Another branch already uses this code.'),
         ];
     }

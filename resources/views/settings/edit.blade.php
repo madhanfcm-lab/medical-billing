@@ -20,7 +20,7 @@
                 <label for="brand_accent" class="form-label fw-semibold">{{ __('Brand colour') }}</label>
                 <div class="d-flex align-items-center gap-3">
                     <input type="color" name="brand_accent" id="brand_accent" value="{{ old('brand_accent', $values['brand_accent']) }}" class="form-control form-control-color @error('brand_accent') is-invalid @enderror" style="width:64px">
-                    <span class="small text-muted">{{ __('The accent colour of your public website, patient portal and error pages. Text on it stays readable in Light and Dark. The default is a warm gold.') }}</span>
+                    <span class="small text-muted">{{ __('The accent colour of your patient portal and error pages. Text on it stays readable in Light and Dark. The default is a warm gold.') }}</span>
                 </div>
                 @error('brand_accent')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
             </div>

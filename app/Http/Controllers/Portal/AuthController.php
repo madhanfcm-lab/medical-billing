@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Portal;
 use App\Http\Controllers\Controller;
 use App\Models\Patient;
 use App\Models\PatientAccount;
-use App\Services\WebsiteContent;
+use App\Support\ClinicBrand;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,7 +23,7 @@ class AuthController extends Controller
             return redirect()->route('portal.home');
         }
 
-        return view('portal.login', ['site' => new WebsiteContent]);
+        return view('portal.login', ['site' => new ClinicBrand]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -39,7 +39,7 @@ class AuthController extends Controller
         }
 
         $patient = Patient::query()->withoutGlobalScope('organization')->withoutGlobalScope('branch')
-            ->where('organization_id', (new WebsiteContent)->organizationId())->whereRaw('lower(uhid) = ?', [$uhid])->first();
+            ->where('organization_id', (new ClinicBrand)->organizationId())->whereRaw('lower(uhid) = ?', [$uhid])->first();
         $account = $patient?->portalAccount;
 
         // The same work whether or not the UHID exists, so the answer does not reveal which UHIDs are real.

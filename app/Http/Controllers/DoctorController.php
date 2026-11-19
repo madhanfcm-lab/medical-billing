@@ -7,7 +7,6 @@ use App\Http\Requests\Masters\DoctorRequest;
 use App\Models\Department;
 use App\Models\Doctor;
 use App\Models\User;
-use App\Support\SiteImages;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,7 +52,7 @@ class DoctorController extends Controller
 
     public function update(DoctorRequest $request, Doctor $doctor): RedirectResponse
     {
-        $doctor->update($this->data($request, $doctor));
+        $doctor->update($this->data($request));
 
         return redirect()->route('doctors.index')->with('success', __('Doctor updated.'));
     }
@@ -65,21 +64,10 @@ class DoctorController extends Controller
         return redirect()->route('doctors.index')->with('success', __('Doctor deleted.'));
     }
 
-    /** The validated fields, with the photo uploaded (and the old one removed) when asked. @return array<string, mixed> */
-    private function data(DoctorRequest $request, ?Doctor $doctor = null): array
+    /** The validated fields. @return array<string, mixed> */
+    private function data(DoctorRequest $request): array
     {
-        $data = collect($request->validated())->except(['photo', 'remove_photo'])->all();
-        $data['website_order'] = (int) ($data['website_order'] ?? 0);
-
-        if ($request->hasFile('photo')) {
-            $data['photo_path'] = SiteImages::store($request->file('photo'), 900, 'photo');
-            SiteImages::delete($doctor?->photo_path);
-        } elseif ($request->boolean('remove_photo') && $doctor) {
-            SiteImages::delete($doctor->photo_path);
-            $data['photo_path'] = null;
-        }
-
-        return $data;
+        return $request->validated();
     }
 
     /** @return array<string, mixed> */

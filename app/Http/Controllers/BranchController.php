@@ -6,7 +6,6 @@ use App\Http\Requests\Branches\BranchRequest;
 use App\Models\Branch;
 use App\Models\Organization;
 use App\Support\CurrentBranch;
-use App\Support\SiteImages;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,39 +75,15 @@ class BranchController extends Controller
 
     public function update(BranchRequest $request, Branch $branch): RedirectResponse
     {
-        $data = $this->data($request, $branch);
+        $data = $this->data($request);
         $this->withinPlan($request, $branch, fn () => $branch->update($data));
 
         return redirect()->route('branches.index')->with('success', "Branch {$branch->name} updated.");
     }
 
-    /**
-     * The validated fields. Opening hours ("Monday – Saturday | 9:30 AM – 9:00 PM", one per line) and facilities (one per line)
-     * are typed as plain lines and stored as lists; the photo is resized and replaces the old one.
-     *
-     * @return array<string, mixed>
-     */
-    private function data(BranchRequest $request, ?Branch $branch = null): array
+    /** @return array<string, mixed> */
+    private function data(BranchRequest $request): array
     {
-        $data = collect($request->validated())->except(['hours_text', 'facilities_text', 'photo', 'remove_photo'])->all();
-        $data['whatsapp'] = filled($data['whatsapp'] ?? null) ? preg_replace('/\D+/', '', $data['whatsapp']) : null;
-
-        $lines = fn (?string $text) => collect(preg_split('/\R/', (string) $text))->map(fn ($l) => trim($l))->filter()->values();
-        $data['hours'] = $lines($request->input('hours_text'))->map(function ($line) {
-            [$days, $time] = array_pad(array_map('trim', explode('|', $line, 2)), 2, '');
-
-            return $time === '' ? ['days' => $line, 'time' => ''] : ['days' => $days, 'time' => $time];
-        })->all() ?: null;
-        $data['facilities'] = $lines($request->input('facilities_text'))->all() ?: null;
-
-        if ($request->hasFile('photo')) {
-            $data['photo_path'] = SiteImages::store($request->file('photo'), 1400, 'photo');
-            SiteImages::delete($branch?->photo_path);
-        } elseif ($request->boolean('remove_photo') && $branch) {
-            SiteImages::delete($branch->photo_path);
-            $data['photo_path'] = null;
-        }
-
-        return $data;
+        return $request->validated();
     }
 }

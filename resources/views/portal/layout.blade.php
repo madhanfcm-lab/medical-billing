@@ -1,5 +1,5 @@
 @php
-    $site = $site ?? new \App\Services\WebsiteContent(auth('patient')->user()?->patient?->organization_id);
+    $site = $site ?? new \App\Support\ClinicBrand(auth('patient')->user()?->patient?->organization_id);
     $clinic = $site->name();
     $account = auth('patient')->user();
 @endphp
@@ -14,10 +14,10 @@
     <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-16x16.png') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/apple-touch-icon.png') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
-    @include('website.partials.theme-head')
+    @include('partials.public.theme-head')
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}" rel="stylesheet">
-    @include('website.partials.theme-style')
+    @include('partials.public.theme-style')
 </head>
 <body class="portal">
     @if (session('portal_viewer'))
@@ -25,8 +25,8 @@
             <form method="POST" action="{{ route('portal.exit-view') }}">@csrf<button class="btn btn-light btn-sm">{{ __('Back to the patient page') }}</button></form></div></div>
     @endif
     <header class="header"><div class="wrap">
-        <a href="{{ route('home') }}" class="brand" aria-label="{{ $clinic }}">@include('website.partials.logo')</a>
-        <div style="margin-left:auto;order:2">@include('website.partials.theme-switch')</div>
+        <a href="{{ route('portal.home') }}" class="brand" aria-label="{{ $clinic }}">@include('partials.public.logo')</a>
+        <div style="margin-left:auto;order:2">@include('partials.public.theme-switch')</div>
         @if ($account)
             <nav class="portal-nav" aria-label="{{ __('Portal') }}">
                 <a href="{{ route('portal.home') }}" @if (request()->routeIs('portal.home')) aria-current="page" @endif>{{ __('Overview') }}</a>
