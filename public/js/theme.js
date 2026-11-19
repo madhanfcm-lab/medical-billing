@@ -1,5 +1,5 @@
 /**
- * Light / Dark: the one display setting of the product (staff app, patient portal, public website, sign-in and error pages).
+ * Light / Dark: the one display setting of the product (staff app, patient portal, sign-in and error pages).
  * The choice is stored in localStorage under `clinic_theme` as `light` or `dark`; anything else (an old or unknown value) means light. The same snippet runs inline in every <head> (partials/theme-boot)
  * so the page never flashes the wrong mode; this file adds the switcher.
  *
