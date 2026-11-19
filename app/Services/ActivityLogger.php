@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ActivityLog;
+use App\Support\CurrentBranch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
@@ -21,12 +22,12 @@ class ActivityLogger
             array_diff_key($model->getAttributes(), array_flip(self::IGNORED)),
             fn ($v) => $v !== null,
         );
-        $this->write($model, 'created', null, $values);
+        $this->write($model, 'created', null, $this->safe($model, $values));
     }
 
     public function updated(Model $model): void
     {
-        $changes = array_diff_key($model->getChanges(), array_flip(self::IGNORED));
+        $changes = array_diff_key($model->getChanges(), array_flip(self::IGNORED), array_flip($this->ignoredBy($model)));
         if ($changes === []) {
             return;
         }
@@ -35,7 +36,7 @@ class ActivityLogger
         foreach (array_keys($changes) as $key) {
             $old[$key] = $model->getRawOriginal($key);
         }
-        $this->write($model, $model->auditEvent($changes), $old, $changes);
+        $this->write($model, $model->auditEvent($changes), $this->safe($model, $old), $this->safe($model, $changes));
     }
 
     public function deleted(Model $model): void
@@ -43,9 +44,35 @@ class ActivityLogger
         $this->write($model, 'deleted', null, null);
     }
 
+    /** @return list<string> */
+    private function ignoredBy(Model $model): array
+    {
+        return method_exists($model, 'auditIgnored') ? $model->auditIgnored() : [];
+    }
+
+    /** Secrets and long clinical text are recorded by field name only. @param  array<string, mixed>  $values @return array<string, mixed> */
+    private function safe(Model $model, array $values): array
+    {
+        $values = array_diff_key($values, array_flip($this->ignoredBy($model)));
+        foreach (method_exists($model, 'auditMasked') ? $model->auditMasked() : [] as $field) {
+            if (array_key_exists($field, $values)) {
+                $values[$field] = '[not recorded]';
+            }
+        }
+
+        return $values;
+    }
+
     /** Also used directly by services for events that are not a plain model save (e.g. a salary structure's components changing). */
     public function write(Model $model, string $event, ?array $old, ?array $new): void
     {
+        // A write with no signed-in context (a new clinic registering, the platform owner creating a customer) is stamped with the
+        // first clinic: never put another clinic's record in that clinic's trail.
+        $org = $model->getAttribute('organization_id');
+        if ($org !== null && (int) $org !== (int) app(CurrentBranch::class)->organizationWriteId()) {
+            return;
+        }
+
         $alias = $model->getMorphClass();
         $label = $model->auditLabel();
         $type = ActivityLog::types()[$alias] ?? $alias;

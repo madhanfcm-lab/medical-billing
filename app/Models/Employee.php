@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToBranch;
 use App\Models\Concerns\TracksUser;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,7 +15,7 @@ use Illuminate\Support\Carbon;
 
 class Employee extends Model
 {
-    use BelongsToBranch, HasFactory, SoftDeletes, TracksUser;
+    use Auditable, BelongsToBranch, HasFactory, SoftDeletes, TracksUser;
 
     protected $fillable = ['branch_id', 'user_id', 'employee_code', 'name', 'designation', 'phone', 'joining_date', 'is_active'];
 
@@ -24,6 +25,11 @@ class Employee extends Model
     }
 
     /** The login this person uses, if any. */
+    public function auditLabel(): string
+    {
+        return trim(($this->employee_code ? $this->employee_code.' ' : '').$this->name);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class)->withTrashed();

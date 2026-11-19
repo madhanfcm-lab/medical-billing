@@ -29,6 +29,18 @@ trait Auditable
         return '#'.$this->getKey();
     }
 
+    /** Columns that are never written to the trail at all (secrets that change on their own, e.g. a remember-me token). @return list<string> */
+    public function auditIgnored(): array
+    {
+        return [];
+    }
+
+    /** Columns whose change is recorded by NAME only, never by value (secrets, long clinical free text). @return list<string> */
+    public function auditMasked(): array
+    {
+        return [];
+    }
+
     /** @param  array<string, mixed>  $changes  the changed attributes (raw values) */
     public function auditEvent(array $changes): string
     {

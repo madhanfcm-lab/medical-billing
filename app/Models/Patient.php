@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\BloodGroup;
 use App\Enums\Gender;
+use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToBranch;
 use App\Models\Concerns\TracksUser;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,12 +16,23 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Patient extends Model
 {
-    use BelongsToBranch, HasFactory, SoftDeletes, TracksUser;
+    use Auditable, BelongsToBranch, HasFactory, SoftDeletes, TracksUser;
 
     protected $fillable = [
         'name', 'gender', 'date_of_birth', 'phone', 'alternate_phone', 'email', 'address',
         'blood_group', 'allergies', 'emergency_contact_name', 'emergency_contact_phone', 'state_code',
     ];
+
+    public function auditLabel(): string
+    {
+        return trim(($this->uhid ? $this->uhid.' ' : '').$this->name);
+    }
+
+    /** Health details are recorded by field name only. */
+    public function auditMasked(): array
+    {
+        return ['allergies', 'blood_group'];
+    }
 
     protected function casts(): array
     {

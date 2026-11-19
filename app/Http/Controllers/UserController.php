@@ -7,6 +7,7 @@ use App\Http\Requests\Users\StoreUserRequest;
 use App\Http\Requests\Users\UpdateUserRequest;
 use App\Models\Branch;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use App\Services\EmployeeService;
 use App\Support\CurrentBranch;
 use Illuminate\Http\JsonResponse;
@@ -53,6 +54,7 @@ class UserController extends Controller
         $user->email_verified_at = now();   // the admin vouches for the people they add
         $user->save();
         $user->assignRole($data['role']);
+        app(ActivityLogger::class)->write($user, 'role changed', null, ['role' => $data['role']]);
         $user->branches()->sync($data['branches'] ?? []);
 
         // Anyone who works here and can log in is usually also on the staff list (attendance, salary).
@@ -83,8 +85,13 @@ class UserController extends Controller
         $user->save();
         if (! empty($data['password'])) {
             app(\App\Services\ApiTokenService::class)->revokeAll($user);   // other sessions end through AuthenticateSession
+            app(ActivityLogger::class)->write($user, 'password reset', null, null);   // never the password itself
         }
+        $oldRoles = $user->getRoleNames()->sort()->values()->all();
         $user->syncRoles([$data['role']]);
+        if ($oldRoles !== [$data['role']]) {
+            app(ActivityLogger::class)->write($user, 'role changed', ['role' => implode(', ', $oldRoles)], ['role' => $data['role']]);
+        }
         // An admin's own branches are left alone (they can always use every branch), so the form cannot lock them out.
         if (isset($data['branches'])) {
             $user->branches()->sync($data['branches']);

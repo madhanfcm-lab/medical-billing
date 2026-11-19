@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToOrganization;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -19,7 +20,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use BelongsToOrganization, HasFactory, HasRoles, Notifiable, SoftDeletes;
+    use Auditable, BelongsToOrganization, HasFactory, HasRoles, Notifiable, SoftDeletes;
 
     /**
      * The attributes that are mass assignable.
@@ -49,6 +50,32 @@ class User extends Authenticatable implements MustVerifyEmail
      *
      * @return array<string, string>
      */
+    public function auditLabel(): string
+    {
+        return $this->name.' <'.$this->email.'>';
+    }
+
+    /** The remember-me token changes on every sign-in/out: not worth a line, and a secret. */
+    public function auditIgnored(): array
+    {
+        return ['remember_token', 'last_login_at'];
+    }
+
+    /** The password is never recorded: only that it changed. */
+    public function auditMasked(): array
+    {
+        return ['password'];
+    }
+
+    public function auditEvent(array $changes): string
+    {
+        if (array_key_exists('is_active', $changes)) {
+            return $changes['is_active'] ? 'activated' : 'deactivated';
+        }
+
+        return array_key_exists('password', $changes) && count($changes) === 1 ? 'password changed' : 'updated';
+    }
+
     /** This login's staff record (attendance, salary), if they are on the staff list. */
     public function employee(): HasOne
     {

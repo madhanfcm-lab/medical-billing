@@ -99,7 +99,7 @@ class VisitController extends Controller
     public function update(VisitRequest $request, Visit $visit): RedirectResponse
     {
         $this->authorize('update', $visit);
-        $visit->update($request->validated());
+        $visit->update($request->safe()->except(['patient_id', 'follow_up_id']));   // a visit never moves to another patient
 
         return redirect()->route('visits.show', $visit)->with('success', __('Visit updated.'));
     }

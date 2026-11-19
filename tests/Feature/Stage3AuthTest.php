@@ -85,4 +85,33 @@ class Stage3AuthTest extends TestCase
         $this->post('/login', ['email' => $this->admin->email, 'password' => 'password'])->assertSessionHasErrors('email');
         $this->assertGuest();
     }
+
+    public function test_user_and_patient_changes_are_audited_without_secrets(): void
+    {
+        $this->actingAs($this->admin)->post('/users', $this->newUser())->assertSessionHasNoErrors();
+        $nila = User::where('email', 'nila@example.test')->firstOrFail();
+        $this->assertDatabaseHas('activity_logs', ['subject_type' => User::class, 'subject_id' => $nila->id, 'event' => 'created', 'user_id' => $this->admin->id]);
+
+        $this->put("/users/{$nila->id}", $this->newUser(['role' => 'doctor', 'password' => 'Reset1234', 'password_confirmation' => 'Reset1234']))->assertSessionHasNoErrors();
+
+        $roleLog = \App\Models\ActivityLog::where('subject_type', User::class)->where('subject_id', $nila->id)->where('event', 'role changed')->latest('id')->firstOrFail();
+        $this->assertSame('receptionist', $roleLog->old_values['role']);
+        $this->assertSame('doctor', $roleLog->new_values['role']);
+        $this->assertDatabaseHas('activity_logs', ['subject_type' => User::class, 'subject_id' => $nila->id, 'event' => 'password reset']);
+
+        $all = \App\Models\ActivityLog::where('subject_type', User::class)->get()->map(fn ($l) => json_encode([$l->old_values, $l->new_values]))->implode('');
+        $this->assertStringNotContainsString('Reset1234', $all);
+        $this->assertStringNotContainsString('abcd1234', $all);
+        $this->assertStringNotContainsString('$2y$', $all);   // no password hash either
+        $this->assertStringNotContainsString('remember_token', $all);
+
+        $this->put("/users/{$nila->id}", $this->newUser(['role' => 'doctor', 'is_active' => 0]))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('activity_logs', ['subject_type' => User::class, 'subject_id' => $nila->id, 'event' => 'deactivated']);
+
+        $patient = \App\Models\Patient::factory()->create(['phone' => '9811100001']);
+        $this->put("/patients/{$patient->id}", ['name' => $patient->name, 'gender' => 'male', 'phone' => '9811100002'])->assertSessionHasNoErrors();
+        $log = \App\Models\ActivityLog::where('subject_type', \App\Models\Patient::class)->where('subject_id', $patient->id)->where('event', 'updated')->firstOrFail();
+        $this->assertSame('9811100002', $log->new_values['phone']);
+        $this->assertSame($this->admin->id, $log->user_id);
+    }
 }

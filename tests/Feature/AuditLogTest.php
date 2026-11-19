@@ -137,11 +137,11 @@ class AuditLogTest extends TestCase
 
         DB::beginTransaction();
         app(InvoiceService::class)->create($data);
-        $this->assertSame(1, ActivityLog::count());
+        $this->assertSame(1, ActivityLog::where('subject_type', 'invoice')->count());
         DB::rollBack();
 
         $this->assertSame(0, Invoice::count());
-        $this->assertSame(0, ActivityLog::count());    // no log line without its change
+        $this->assertSame(0, ActivityLog::where('subject_type', 'invoice')->count());    // no log line without its change
     }
 
     // --- EMI ------------------------------------------------------------------------------------

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToBranch;
 use App\Models\Concerns\TracksUser;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,9 +12,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Visit extends Model
 {
-    use BelongsToBranch, HasFactory, TracksUser;
+    use Auditable, BelongsToBranch, HasFactory, TracksUser;
 
     protected $fillable = ['patient_id', 'doctor_id', 'visit_date', 'chief_complaint', 'diagnosis', 'treatment_given', 'notes'];
+
+    public function auditLabel(): string
+    {
+        return 'for '.($this->patient?->name ?? 'patient #'.$this->patient_id).' on '.($this->visit_date?->format('Y-m-d') ?? '');
+    }
+
+    /** Clinical free text is never copied into the trail: only that it changed. */
+    public function auditMasked(): array
+    {
+        return ['chief_complaint', 'diagnosis', 'treatment_given', 'notes'];
+    }
 
     protected function casts(): array
     {

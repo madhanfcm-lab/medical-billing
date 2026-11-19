@@ -93,6 +93,27 @@ class VisitTest extends TestCase
         $this->assertSame('Pulpitis', $visit->fresh()->diagnosis);
     }
 
+    public function test_editing_a_visit_cannot_move_it_to_another_patient_and_is_audited_without_note_text(): void
+    {
+        $visit = Visit::factory()->create(['diagnosis' => 'Cavity']);
+        $original = $visit->patient_id;
+        $other = Patient::factory()->create();
+
+        $admin = User::factory()->create()->assignRole('admin');
+        $this->actingAs($admin)->put("/visits/{$visit->id}", $this->payload([
+            'patient_id' => $other->id, 'doctor_id' => $visit->doctor_id, 'diagnosis' => 'Secret diagnosis text',
+        ]))->assertSessionHasNoErrors();
+
+        $visit->refresh();
+        $this->assertSame($original, $visit->patient_id);
+        $this->assertSame('Secret diagnosis text', $visit->diagnosis);
+
+        $log = \App\Models\ActivityLog::query()->where('subject_type', Visit::class)->where('subject_id', $visit->id)->where('event', 'updated')->latest('id')->firstOrFail();
+        $this->assertSame($admin->id, $log->user_id);
+        $this->assertArrayHasKey('diagnosis', $log->new_values);
+        $this->assertStringNotContainsString('Secret diagnosis text', json_encode($log->new_values).json_encode($log->old_values));
+    }
+
     public function test_screens_render_and_show_create_bill_button(): void
     {
         $visit = Visit::factory()->create();
