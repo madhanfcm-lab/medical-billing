@@ -19,7 +19,7 @@ class Setting extends Model
 
     /** Keys the Settings screen manages, with their defaults. */
     public const DEFAULTS = [
-        'hospital_name' => 'Harya Dental Care',
+        'hospital_name' => null,   // falls back to the organization's own name (see get())
         'hospital_logo' => null,
         'login_image' => null,
         'brand_accent' => '#C9952B',   // the one brand colour of the website, portal and error pages (see App\Services\BrandAccent)
@@ -101,6 +101,14 @@ class Setting extends Model
         // no customer to speak for (e.g. the platform login page): the product name, not someone's clinic
         if ($key === 'hospital_name' && ($organizationId ?? self::organizationId()) === null) {
             return $default ?? config('app.name');
+        }
+
+        // a clinic that has not named itself shows its own organization name, never another clinic's brand
+        if ($key === 'hospital_name' && $default === null && ($orgId = $organizationId ?? self::organizationId()) !== null) {
+            $name = Organization::query()->withoutGlobalScopes()->whereKey($orgId)->value('name');
+            if ($name !== null && $name !== '') {
+                return $name;
+            }
         }
 
         return $default ?? self::DEFAULTS[$key] ?? null;
