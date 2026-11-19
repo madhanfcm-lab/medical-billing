@@ -145,4 +145,59 @@ class Stage2MoneyHrTest extends TestCase
         $this->allMode()->post('/attendance', $row(['check_in' => '09:30', 'check_out' => '6:15 PM']))->assertSessionHasNoErrors();
         $this->allMode()->post('/attendance', $row(['check_in' => '09:30:00']))->assertSessionHasNoErrors();
     }
+
+    // --- D8 ------------------------------------------------------------------------------------------------------
+
+    public function test_deactivating_a_login_deactivates_the_employee_and_payroll_skips_them(): void
+    {
+        $login = User::factory()->create()->assignRole('receptionist');
+        $login->branches()->sync([$this->north->id]);
+        $this->nina->update(['user_id' => $login->id]);
+        $this->in($this->north, fn () => app(PayrollStructureService::class)->save($this->nina, ['effective_from' => '2026-01-01', 'basic_salary' => '30000.00', 'lines' => []]));
+
+        $this->allMode()->patch("/users/{$login->id}/toggle")->assertSessionHas('success');
+        $this->assertFalse($login->fresh()->is_active);
+        $this->assertFalse($this->nina->fresh()->is_active);
+
+        $this->allMode()->post('/payroll/runs', ['month' => '2026-11']);
+        $this->assertSame(0, PayrollEntry::withoutGlobalScopes()->where('employee_id', $this->nina->id)->count());
+
+        // reactivating the login does not silently bring the employee back
+        $this->allMode()->patch("/users/{$login->id}/toggle");
+        $this->assertTrue($login->fresh()->is_active);
+        $this->assertFalse($this->nina->fresh()->is_active);
+    }
+
+    public function test_editing_a_user_to_inactive_also_deactivates_the_employee(): void
+    {
+        $login = User::factory()->create()->assignRole('receptionist');
+        $login->branches()->sync([$this->north->id]);
+        $this->nina->update(['user_id' => $login->id]);
+
+        $this->allMode()->put("/users/{$login->id}", [
+            'name' => $login->name, 'email' => $login->email, 'phone' => $login->phone, 'role' => 'receptionist',
+            'branches' => [$this->north->id], 'is_active' => 0,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertFalse($this->nina->fresh()->is_active);
+    }
+
+    // --- D9 ------------------------------------------------------------------------------------------------------
+
+    public function test_an_employee_with_unfinished_payroll_cannot_be_deleted(): void
+    {
+        foreach ([PayrollStatus::Draft, PayrollStatus::Approved] as $status) {
+            $entry = $this->liveEntry($status);
+            $this->allMode()->delete("/employees/{$this->nina->id}")->assertSessionHas('error');
+            $this->assertNotSoftDeleted($this->nina);
+            \DB::table('payroll_entries')->where('id', $entry->id)->delete();
+        }
+    }
+
+    public function test_an_employee_with_only_paid_or_reversed_payroll_can_be_deleted(): void
+    {
+        $this->liveEntry(PayrollStatus::Paid);
+        $this->allMode()->delete("/employees/{$this->nina->id}")->assertSessionHas('success');
+        $this->assertSoftDeleted($this->nina);
+    }
 }

@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Enums\AttendanceStatus;
 use App\Enums\Role;
 use App\Http\Requests\Employees\EmployeeRequest;
+use App\Enums\PayrollStatus;
 use App\Models\Employee;
+use App\Models\PayrollEntry;
 use App\Models\User;
 use App\Services\AttendanceService;
 use App\Services\EmployeeService;
@@ -86,6 +88,12 @@ class EmployeeController extends Controller
 
     public function destroy(Employee $employee): RedirectResponse
     {
+        $open = PayrollEntry::query()->where('employee_id', $employee->id)
+            ->whereIn('status', [PayrollStatus::Draft->value, PayrollStatus::Reviewed->value, PayrollStatus::Approved->value])->count();
+        if ($open > 0) {
+            return back()->with('error', __('This employee has payroll that is not finished yet (draft, reviewed or approved but unpaid). Finish or reverse it before removing the employee.'));
+        }
+
         $employee->delete();   // soft delete: attendance and salary history keep pointing at them
 
         return redirect()->route('employees.index')->with('success', __('Employee removed. Their history is kept.'));

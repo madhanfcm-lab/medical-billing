@@ -40,6 +40,14 @@ class EmployeeService
         Employee::withoutGlobalScope('branch')->where('user_id', $user->id)->update(['name' => $user->name, 'phone' => $user->phone]);
     }
 
+    /** A login that is switched off must not stay on the active staff list (payroll, attendance sheets). One direction only: never re-activates. */
+    public function deactivateFromUser(User $user): void
+    {
+        if (! $user->is_active) {
+            Employee::withoutGlobalScope('branch')->where('user_id', $user->id)->where('is_active', true)->get()->each->update(['is_active' => false]);
+        }
+    }
+
     /**
      * One click for everyone who can log in but is not on the staff list yet.
      *

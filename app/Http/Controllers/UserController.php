@@ -88,6 +88,7 @@ class UserController extends Controller
         }
 
         $employees->syncFromUser($user);
+        $employees->deactivateFromUser($user);
         if (! empty($data['add_as_employee'])) {
             $employees->createForUser($user, $data);
         }
@@ -95,11 +96,12 @@ class UserController extends Controller
         return redirect()->route('users.index')->with('success', "User {$user->name} updated.");
     }
 
-    public function toggle(Request $request, User $user): RedirectResponse
+    public function toggle(Request $request, User $user, EmployeeService $employees): RedirectResponse
     {
         abort_if($user->is($request->user()), 403, 'You cannot deactivate your own account.');
 
         $user->update(['is_active' => ! $user->is_active]);
+        $employees->deactivateFromUser($user);
 
         return back()->with('success', $user->name.($user->is_active ? ' activated.' : ' deactivated.'));
     }
