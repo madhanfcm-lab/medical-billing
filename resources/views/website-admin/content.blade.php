@@ -11,6 +11,7 @@
     <div class="row g-4">
         <div class="col-lg-7">
             <div class="card mb-4"><div class="card-header">{{ __('The top of the home page') }}</div><div class="card-body row g-3">
+                <div class="col-12">@include('partials.field', ['name' => 'site_name', 'label' => __('Website name'), 'value' => $values['site_name'], 'maxlength' => 150, 'placeholder' => setting('hospital_name'), 'help' => __('The name your public website shows. Blank uses the clinic name from Settings. It does not change invoices, receipts or reports.')])</div>
                 <div class="col-md-6">@include('partials.field', ['name' => 'site_location', 'label' => __('Where you are'), 'value' => $values['site_location'], 'maxlength' => 80, 'placeholder' => $defaults['location'], 'help' => __('Town and city, shown above the headline.')])</div>
                 <div class="col-12">@include('partials.field', ['name' => 'site_tagline', 'label' => __('Headline'), 'value' => $values['site_tagline'], 'maxlength' => 120, 'placeholder' => $defaults['tagline'], 'help' => __('Blank uses the standard headline.')])</div>
                 <div class="col-12">@include('partials.field', ['name' => 'site_intro', 'label' => __('Sentence under it'), 'value' => $values['site_intro'], 'maxlength' => 300, 'placeholder' => $defaults['intro']])</div>

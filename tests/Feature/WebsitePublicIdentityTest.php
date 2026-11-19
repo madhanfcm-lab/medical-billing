@@ -90,4 +90,51 @@ class WebsitePublicIdentityTest extends TestCase
         $this->assertSame('harya', setting('hospital_name'));
         Auth::logout();
     }
+
+    public function test_the_website_name_is_edited_in_website_content_and_changes_only_the_public_site(): void
+    {
+        $this->actingAs($this->admin);
+        $this->get('/website')->assertOk()->assertSee('name="site_name"', false)->assertSee('value="Harya Dental Care"', false);
+
+        $this->put('/website', ['site_name' => 'Harya Dental Care Kundrathur'])->assertRedirect();
+
+        $this->assertSame('Harya Dental Care Kundrathur', Setting::get('site_name', null, $this->org->id));
+        $this->assertSame('harya', Setting::get('hospital_name', null, $this->org->id));   // the clinic name is untouched
+        $this->get('/website')->assertSee('value="Harya Dental Care Kundrathur"', false);
+        $this->get('/harya')->assertOk()->assertSee('<title>Dental Clinic in Kundrathur, Chennai | Harya Dental Care Kundrathur</title>', false);
+        $header = view('partials.doc-header', ['docTitle' => 'INVOICE', 'docMeta' => 'INV-1', 'pdf' => false, 'branch' => null])->render();
+        $this->assertStringContainsString('>harya<', $header);
+        $this->assertStringNotContainsString('Kundrathur</div>', $header);
+        $this->assertSame(1, Setting::query()->withoutGlobalScopes()->where('organization_id', $this->org->id)->where('key', 'hospital_name')->count());
+    }
+
+    public function test_saving_other_website_content_leaves_the_website_name_alone_and_blank_falls_back(): void
+    {
+        $this->actingAs($this->admin);
+        $this->put('/website', ['site_tagline' => 'A new headline'])->assertRedirect();
+        $this->assertSame('Harya Dental Care', Setting::get('site_name', null, $this->org->id));
+
+        $this->put('/website', ['site_name' => ''])->assertRedirect();   // blank = "use the clinic name"
+        $this->get('/harya')->assertOk()->assertSee('| harya</title>', false)->assertDontSee('Harya Dental Care');
+
+        $this->put('/website', ['site_name' => str_repeat('x', 151)])->assertSessionHasErrors('site_name');
+    }
+
+    public function test_only_the_clinic_with_the_right_may_edit_its_website_name(): void
+    {
+        $other = Organization::create(['name' => 'Beta Dental', 'max_branches' => 1, 'is_active' => true]);
+        $branch = new Branch(['name' => 'Beta Main', 'code' => 'MAIN', 'is_active' => true]);
+        $branch->organization_id = $other->id;
+        $branch->save();
+        $adminB = User::factory()->create(['organization_id' => $other->id])->assignRole('admin');
+        $adminB->branches()->sync([$branch->id]);
+        $rita = User::factory()->create(['organization_id' => $this->org->id])->assignRole('receptionist');
+
+        $this->actingAs($adminB)->put('/website', ['site_name' => 'Beta Smiles'])->assertRedirect();
+        $this->assertSame('Beta Smiles', Setting::get('site_name', null, $other->id));
+        $this->assertSame('Harya Dental Care', Setting::get('site_name', null, $this->org->id));   // another clinic's name is never touched
+
+        $this->actingAs($rita)->put('/website', ['site_name' => 'Hacked'])->assertForbidden();
+        $this->assertSame('Harya Dental Care', Setting::get('site_name', null, $this->org->id));
+    }
 }

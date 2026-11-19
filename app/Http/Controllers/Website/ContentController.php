@@ -13,7 +13,7 @@ use Illuminate\View\View;
 /** Website → Content: the words, links and picture at the top of the public website. */
 class ContentController extends Controller
 {
-    private const KEYS = ['site_tagline', 'site_intro', 'site_about', 'site_whatsapp', 'site_public_phone', 'site_public_email', 'site_review_url',
+    private const KEYS = ['site_name', 'site_tagline', 'site_intro', 'site_about', 'site_whatsapp', 'site_public_phone', 'site_public_email', 'site_review_url',
         'site_rating_value', 'site_rating_count', 'site_instagram', 'site_facebook', 'site_youtube', 'site_established', 'site_location',
         'site_technology', 'site_payment_info', 'site_patients_treated', 'site_insurance', 'site_seo_title', 'site_seo_description', 'site_google_place_id', 'site_google_verification', 'site_ga4_id'];
 
@@ -30,6 +30,7 @@ class ContentController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $data = $request->validate([
+            'site_name' => ['nullable', 'string', 'max:150'],
             'site_tagline' => ['nullable', 'string', 'max:120'],
             'site_intro' => ['nullable', 'string', 'max:300'],
             'site_about' => ['nullable', 'string', 'max:3000'],
