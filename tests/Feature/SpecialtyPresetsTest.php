@@ -53,8 +53,7 @@ class SpecialtyPresetsTest extends TestCase
         $this->assertNotEmpty($preset['departments']);
         $this->assertNotEmpty($preset['services']);
         $this->assertNotEmpty($preset['inventory_categories']);
-        $this->assertNotEmpty($preset['website']['treatments']);
-        $this->assertNotEmpty($preset['website']['schema_type']);
+        $this->assertArrayNotHasKey('website', $preset);   // the website wording moved out with the client website
         foreach ($preset['services'] as $s) {
             $this->assertContains($s['category'], ['consultation', 'procedure', 'lab', 'pharmacy', 'other']);
             $this->assertGreaterThanOrEqual(0, $s['fee']);

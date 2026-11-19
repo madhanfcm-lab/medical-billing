@@ -76,7 +76,7 @@ class SpecialtyBackfillTest extends TestCase
         $cases = [
             ['doctors', ['specialization' => 'Orthodontist']], ['doctors', ['specialization' => 'MDS Endodontics']],
             ['departments', ['name' => 'Dental']], ['services', ['name' => 'Root canal', 'category' => 'procedure']],
-            ['services', ['name' => 'Consultation', 'category' => 'Dental care']], ['website_treatments', ['title' => 'Dental implants']],
+            ['services', ['name' => 'Consultation', 'category' => 'Dental care']],
         ];
         foreach ($cases as $i => [$table, $values]) {
             $o = $this->clinic("cfg{$i}");

@@ -36,7 +36,7 @@ class SeedersAndSetupGuideTest extends TestCase
 
         $this->assertGreaterThan(0, DB::table('permissions')->count());
         $this->assertSame(0, User::withoutGlobalScopes()->count());
-        foreach (['patients', 'doctors', 'employees', 'invoices', 'payments', 'appointments', 'services', 'departments', 'inventory_items', 'enquiries', 'website_treatments'] as $table) {
+        foreach (['patients', 'doctors', 'employees', 'invoices', 'payments', 'appointments', 'services', 'departments', 'inventory_items', 'enquiries'] as $table) {
             $this->assertSame(0, DB::table($table)->count(), "$table must be empty on a fresh install");
         }
         $this->assertSame(1, Organization::count());   // the placeholder every migration creates

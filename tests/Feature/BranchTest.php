@@ -286,13 +286,17 @@ class BranchTest extends TestCase
         $this->assertSame('East Wing', $east->fresh()->name);
     }
 
-    public function test_branch_maps_link_must_be_http_or_https(): void
+    public function test_the_branch_form_has_no_website_fields_and_ignores_them_if_sent(): void
     {
-        $base = ['name' => 'East Branch', 'code' => 'EA', 'is_active' => 1];
-        foreach (['javascript:alert(1)', 'data:text/html,x', 'ftp://example.com/m'] as $bad) {
-            $this->actingAs($this->admin)->post('/branches', $base + ['maps_url' => $bad])->assertSessionHasErrors('maps_url');
+        $page = $this->actingAs($this->admin)->get('/branches/create')->assertOk();
+        foreach (['show_on_website', 'maps_url', 'seo_title', 'hours_text', 'facilities_text', 'name="photo"', 'landmark', 'name="about"'] as $field) {
+            $page->assertDontSee($field, false);
         }
-        $this->actingAs($this->admin)->post('/branches', $base + ['maps_url' => 'https://maps.google.com/?q=clinic'])->assertSessionHasNoErrors();
+
+        $this->post('/branches', ['name' => 'East Branch', 'code' => 'EA', 'is_active' => 1, 'maps_url' => 'javascript:alert(1)', 'about' => 'x'])->assertSessionHasNoErrors();
+        $east = Branch::where('name', 'East Branch')->firstOrFail();
+        $this->assertNull($east->maps_url);
+        $this->assertNull($east->about);
     }
 
     public function test_branch_code_must_be_unique_and_the_last_active_branch_cannot_be_switched_off(): void

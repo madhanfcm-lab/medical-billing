@@ -7,13 +7,11 @@ use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
-use Tests\Concerns\UsesClinicAddress;
 use Tests\TestCase;
 
 /** Marketing, app and admin hosts (docs/CONTRACTS.md section 1): who answers what, and that sessions never cross. */
 class HostSeparationTest extends TestCase
 {
-    use UsesClinicAddress;
     use RefreshDatabase;
 
     private const MARKETING = 'http://yourproduct.localhost';
@@ -36,7 +34,7 @@ class HostSeparationTest extends TestCase
     {
         $org = Organization::create(['name' => 'Harya Dental Care', 'max_branches' => 1, 'is_active' => true]);
         $org->forceFill(['subdomain' => $slug])->save();
-        $branch = new Branch(['name' => 'Main', 'code' => 'MAIN', 'is_active' => true, 'show_on_website' => true]);
+        $branch = new Branch(['name' => 'Main', 'code' => 'MAIN', 'is_active' => true]);
         $branch->organization_id = $org->id;
         $branch->save();
     }
@@ -145,7 +143,7 @@ class HostSeparationTest extends TestCase
         // The plain local address: Coming soon at the root, sign-in, path sites, the platform panel and the old pages.
         $this->get('http://localhost/')->assertOk()->assertSee('Coming soon');
         $this->get('http://localhost/login')->assertOk();
-        $this->get('http://localhost/harya')->assertOk()->assertSee('Harya Dental Care');
+        $this->get('http://localhost/harya')->assertRedirect('http://localhost/harya/login');   // a clinic's root goes to its sign-in
         $this->get('http://127.0.0.1:8002/harya/login')->assertOk();
         $this->actingAs($this->superAdmin())->get('http://localhost/platform/organizations')->assertOk();
         $this->actingAs($this->superAdmin())->get(self::APP.'/platform/organizations')->assertOk();   // no separation: any host

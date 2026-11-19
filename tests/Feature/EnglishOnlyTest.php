@@ -132,7 +132,7 @@ class EnglishOnlyTest extends TestCase
         $pages = [
             'login' => $this->get('/login'),
             'portal login' => $this->get('/patient/login'),
-            'website' => $this->get('/'),
+            'coming soon' => $this->get('/'),
             'dashboard' => $this->actingAs($admin)->get('/dashboard'),
         ];
         foreach ($pages as $name => $res) {

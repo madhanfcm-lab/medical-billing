@@ -24,7 +24,7 @@ class UiPolishTest extends TestCase
         'inventory.movements.index', 'inventory.purchases.index', 'inventory.returns.index', 'inventory.settings.edit', 'inventory.suppliers.index',
         'inventory.transfers.index', 'inventory.usage.create', 'inventory.valuation', 'invoices.index', 'patients.index', 'payments.index',
         'payroll.index', 'payroll.my', 'payroll.structures.index', 'reports.index', 'salary-payments.index', 'services.index', 'settings.edit',
-        'specialties.index', 'subscription.show', 'therapy.plans.index', 'users.index', 'visits.index', 'website.content', 'website.visitors',
+        'specialties.index', 'subscription.show', 'therapy.plans.index', 'users.index', 'visits.index',
     ];
 
     protected function setUp(): void

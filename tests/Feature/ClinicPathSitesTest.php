@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Branch;
-use App\Models\Enquiry;
 use App\Models\Organization;
 use App\Models\Setting;
 use App\Services\OrganizationService;
@@ -11,7 +10,7 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The bare address is a Coming soon page; each clinic's website and sign-in live under its own name in the path (yourapp.com/harya). */
+/** The bare address is a Coming soon page; each clinic's sign-in lives under its own name in the path (yourapp.com/harya goes to yourapp.com/harya/login). */
 class ClinicPathSitesTest extends TestCase
 {
     use RefreshDatabase;
@@ -34,19 +33,19 @@ class ClinicPathSitesTest extends TestCase
     {
         $org = Organization::create(['name' => $name, 'max_branches' => 1, 'is_active' => true]);
         $org->forceFill(['subdomain' => $slug])->save();
-        $branch = new Branch(['name' => $name.' Main', 'code' => 'MAIN', 'is_active' => true, 'show_on_website' => true]);
+        $branch = new Branch(['name' => $name.' Main', 'code' => 'MAIN', 'is_active' => true]);
         $branch->organization_id = $org->id;
         $branch->save();
-        Setting::setMany(['hospital_name' => $name, 'site_name' => $name, 'site_location' => $location, 'site_phone' => '+91 99999 '.random_int(10000, 99999)], $org->id);
+        Setting::setMany(['hospital_name' => $name, 'hospital_phone' => '+91 99999 '.random_int(10000, 99999)], $org->id);
 
         return $org;
     }
 
-    public function test_the_bare_address_says_coming_soon_and_the_clinic_pages_are_not_there(): void
+    public function test_the_bare_address_says_coming_soon_and_no_public_page_is_there(): void
     {
         $this->get('/')->assertOk()->assertSee('Coming soon')->assertDontSee('Harya Dental Care')->assertDontSee('Beta Physio');
 
-        foreach (['/about', '/treatments', '/book', '/gallery', '/blog', '/team', '/privacy', '/sitemap.xml'] as $path) {
+        foreach (['/about', '/treatments', '/book', '/gallery', '/blog', '/team', '/privacy', '/sitemap.xml', '/robots.txt'] as $path) {
             $this->get($path)->assertNotFound();
         }
     }
@@ -59,22 +58,21 @@ class ClinicPathSitesTest extends TestCase
         $this->get('/about')->assertNotFound();
     }
 
-    public function test_a_clinic_site_answers_under_its_name_and_shows_only_its_own_content(): void
+    public function test_a_clinics_root_goes_to_its_own_sign_in_and_has_no_public_pages(): void
     {
-        $this->get('/harya')->assertOk()->assertSee('Kundrathur, Chennai')->assertDontSee('Pune, Maharashtra');
-        $this->get('/beta')->assertOk()->assertSee('Pune, Maharashtra')->assertDontSee('Kundrathur, Chennai');
+        $this->get('/harya')->assertRedirect('http://localhost/harya/login');
+        $this->get('/beta')->assertRedirect('http://localhost/beta/login');
 
-        foreach (['/about', '/treatments', '/book', '/blog', '/team', '/privacy', '/contact'] as $path) {   // /gallery answers 404 until the clinic has photos
-            $this->get('/harya'.$path)->assertOk($path);
+        foreach (['/about', '/treatments', '/book', '/blog', '/team', '/privacy', '/contact', '/gallery', '/sitemap.xml'] as $path) {
+            $this->get('/harya'.$path)->assertNotFound();
         }
     }
 
-    public function test_links_on_a_clinic_site_keep_the_clinic_name_but_assets_do_not(): void
+    public function test_links_on_a_clinics_sign_in_keep_the_clinic_name_but_assets_do_not(): void
     {
-        $html = $this->get('/harya')->assertOk()->getContent();
+        $html = $this->get('/harya/patient/login')->assertOk()->getContent();
 
-        $this->assertStringContainsString('href="http://localhost/harya/about"', $html);
-        $this->assertStringContainsString('href="http://localhost/harya/book"', $html);
+        $this->assertStringContainsString('http://localhost/harya/patient/login', $html);
         $this->assertStringContainsString('http://localhost/css/site.css', $html);
         $this->assertStringNotContainsString('/harya/css/', $html);
         $this->assertStringNotContainsString('/harya/js/', $html);
@@ -83,7 +81,7 @@ class ClinicPathSitesTest extends TestCase
 
     public function test_the_forced_address_does_not_leak_into_the_next_request(): void
     {
-        $this->get('/harya')->assertOk();
+        $this->get('/harya/login')->assertOk();
         $html = $this->get('/')->assertOk()->getContent();   // the bare address right afterwards
 
         $this->assertStringContainsString('Coming soon', $html);
@@ -96,15 +94,6 @@ class ClinicPathSitesTest extends TestCase
         $this->get('/harya/login')->assertOk();
         $this->get('/login')->assertOk();
         $this->get('/dashboard')->assertRedirect(route('login'));
-    }
-
-    public function test_an_enquiry_sent_from_a_clinic_site_is_saved_for_that_clinic(): void
-    {
-        $this->post('/harya/enquiry', ['name' => 'Asha Verma', 'phone' => '9876543210', 'message' => 'I would like to book a check-up.', 'consent' => '1'])->assertRedirect();
-
-        $enquiry = Enquiry::query()->withoutGlobalScopes()->latest('id')->first();
-        $this->assertNotNull($enquiry);
-        $this->assertSame($this->harya->id, $enquiry->organization_id);
     }
 
     public function test_unknown_names_and_platform_words_are_never_taken_for_a_clinic(): void

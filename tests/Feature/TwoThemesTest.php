@@ -111,7 +111,6 @@ class TwoThemesTest extends TestCase
         auth()->logout();
         $pages += [
             'login' => $this->get('/login'),
-            'website' => $this->get('/'),
             'portal login' => $this->get('/patient/login'),
             'not found' => $this->get('/no-such-page'),
         ];
@@ -147,7 +146,7 @@ class TwoThemesTest extends TestCase
         $this->assertSame('', app(BrandAccent::class)->css());
         $this->assertSame(BrandAccent::DEFAULT, app(BrandAccent::class)->current());
         $this->assertStringContainsString('--color-accent:'.BrandAccent::DEFAULT, file_get_contents(public_path('css/site.css')));
-        $this->get('/')->assertOk()->assertDontSee('brand-accent', false);
+        $this->get('/patient/login')->assertOk()->assertDontSee('brand-accent', false);
     }
 
     public function test_any_accent_gives_readable_tokens_in_both_modes(): void
@@ -166,10 +165,10 @@ class TwoThemesTest extends TestCase
         $this->assertSame('', $svc->css('not-a-colour'));
     }
 
-    public function test_a_clinic_accent_reaches_the_website_portal_and_error_pages_for_both_modes(): void
+    public function test_a_clinic_accent_reaches_the_portal_and_error_pages_for_both_modes(): void
     {
         Setting::setMany(['brand_accent' => '#0E4D55']);
-        foreach (['/', '/about', '/patient/login', '/no-such-page'] as $url) {
+        foreach (['/patient/login', '/no-such-page'] as $url) {
             $html = $this->get($url)->getContent();
             $this->assertStringContainsString('<style id="brand-accent">', $html, $url);
             $this->assertStringContainsString('--color-accent:#0E4D55', $html, $url);
