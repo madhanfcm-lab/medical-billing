@@ -225,7 +225,7 @@ Route::middleware(['auth', 'active', 'verified.if.required', 'branch', 'subscrip
         Route::get('/appointments/{appointment}/slip', [AppointmentController::class, 'slip'])->name('appointments.slip');
     });
 
-    // Enquiries (the website form, phone calls, walk-ins)
+    // Enquiries (phone calls, WhatsApp, walk-ins)
     Route::middleware('permission:enquiries.manage')->group(function () {
         Route::get('/enquiries/create', [EnquiryController::class, 'create'])->name('enquiries.create');
         Route::post('/enquiries', [EnquiryController::class, 'store'])->name('enquiries.store');

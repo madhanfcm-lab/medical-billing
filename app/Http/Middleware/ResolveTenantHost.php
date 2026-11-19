@@ -19,7 +19,7 @@ class ResolveTenantHost
     public function handle(Request $request, Closure $next): Response
     {
         $base = strtolower((string) config('clinic.base_domain'));
-        // A clinic named in the path (yourapp.com/harya) was already found before routing; do not forget it.
+        // A clinic named in the path (yourapp.com/alpha) was already found before routing; do not forget it.
         if (! $request->attributes->has('clinic_path')) {
             $this->tenant->set(null);
         }

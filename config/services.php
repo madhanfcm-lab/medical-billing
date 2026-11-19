@@ -28,11 +28,6 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
-    // Google Places: reads the clinic's real rating and reviews from its Google Business listing.
-    'google' => [
-        'places_key' => env('GOOGLE_PLACES_API_KEY'),
-    ],
-
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

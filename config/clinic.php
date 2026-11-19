@@ -68,26 +68,18 @@ return [
     'base_domain' => env('BASE_DOMAIN'),
 
     /*
-    | Each clinic's sign-in also works under its name in the path: yourapp.com/harya/login (yourapp.com/harya goes there). This is what works on a plain address such as http://127.0.0.1:8000 (no wildcard DNS needed).
+    | Each clinic's sign-in also works under its name in the path: yourapp.com/alpha/login (yourapp.com/alpha goes there). This is what works on a plain address such as http://127.0.0.1:8000 (no wildcard DNS needed).
     */
     'path_sites' => (bool) env('PATH_SITES', true),
 
     /*
-    | Preferred-time windows of an enquiry, and the time each one is booked at (kept from the old website enquiry form: existing
-    | enquiries store the window's label).
+    | Preferred-time windows of an enquiry, and the time each one is booked at (existing enquiries store the window's label).
     */
     'enquiry_time_slots' => [
         'Morning (10:00 AM - 01:00 PM)' => '10:00',
         'Afternoon (02:00 PM - 05:00 PM)' => '14:00',
         'Evening (05:00 PM - 09:00 PM)' => '17:30',
     ],
-
-    /*
-    | The bare address (yourapp.com/) always shows the Coming soon page: the clinics' sites live under their own names. The old
-    | "clinic" value (first clinic at the bare address) was removed so that an address naming no clinic can never show another
-    | clinic's website. Any other value is treated as "coming_soon".
-    */
-    'root_page' => env('ROOT_PAGE', 'coming_soon'),
 
     /* New clinics that sign themselves up must confirm their e-mail before they can use the system. */
     'require_email_verification' => (bool) env('REQUIRE_EMAIL_VERIFICATION', false),

@@ -30,7 +30,7 @@ class ClinicIsolationTest extends TestCase
     {
         parent::setUp();
         $this->seed(RolesAndPermissionsSeeder::class);
-        config(['clinic.root_page' => 'coming_soon', 'app.name' => 'Clinic Platform']);
+        config(['app.name' => 'Clinic Platform']);
         [$this->a, $this->branchA] = $this->clinic('Alpha Dental', 'alpha');
         [$this->b, $this->branchB] = $this->clinic('Beta Dental', 'beta');
     }

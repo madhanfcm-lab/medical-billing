@@ -22,7 +22,7 @@ class Setting extends Model
         'hospital_name' => null,   // falls back to the organization's own name (see get())
         'hospital_logo' => null,
         'login_image' => null,
-        'brand_accent' => '#C9952B',   // the one brand colour of the website, portal and error pages (see App\Services\BrandAccent)
+        'brand_accent' => '#C9952B',   // the one brand colour of the portal, sign-in and error pages (see App\Services\BrandAccent)
         'hospital_address' => null,
         'hospital_phone' => null,
         'hospital_email' => null,

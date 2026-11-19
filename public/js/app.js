@@ -524,7 +524,7 @@ $('#sidebarToggle, #sidebarBackdrop').on('click', function () {
     });
 })();
 
-/* ---- picture pickers (Settings, Doctors, Branches, Website): show a chosen picture straight away, before saving ---- */
+/* ---- picture pickers (Settings, Doctors, Branches): show a chosen picture straight away, before saving ---- */
 $(document).on('change', '.js-img-input', function () {
     const f = this.files && this.files[0];
     if (!f) return;

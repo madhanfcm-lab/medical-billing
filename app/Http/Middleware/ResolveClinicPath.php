@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A clinic's name in the path is its address: yourapp.com/harya is clinic "harya" (it goes to its sign-in), /harya/patient/login its patient portal,
- * /harya/login its sign-in. This runs before routing: it finds the clinic, strips the name from the path so the ordinary
+ * A clinic's name in the path is its address: yourapp.com/alpha is clinic "alpha" (it goes to its sign-in), /alpha/patient/login its patient portal,
+ * /alpha/login its sign-in. This runs before routing: it finds the clinic, strips the name from the path so the ordinary
  * routes match, and makes every generated link carry the name again (assets are not prefixed: they live at the root).
  * Words that are already the first part of a platform route (login, patients, platform, api...) are never read as a clinic.
  */

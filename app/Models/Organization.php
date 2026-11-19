@@ -134,16 +134,6 @@ class Organization extends Model
         return "{$scheme}://{$this->subdomain}.{$base}".($port ? ":{$port}" : '');
     }
 
-    /** Where its public website is: its own address when a base domain is set up, else its name in the path (yourapp.com/harya). */
-    public function siteUrl(): ?string
-    {
-        if ($this->url()) {
-            return $this->url();
-        }
-
-        return $this->subdomain && config('clinic.path_sites') ? url('/'.$this->subdomain) : null;
-    }
-
     /** Words that cannot be a clinic's address because they belong to the platform. */
     public const RESERVED_SUBDOMAINS = [
         'www', 'app', 'admin', 'api', 'platform', 'mail', 'ftp', 'support', 'help', 'billing', 'status', 'static', 'cdn', 'login', 'start', 'demo', 'test',

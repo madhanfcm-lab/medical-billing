@@ -60,7 +60,7 @@
                         </div>
                     </div>
                 @empty
-                    <div class="list-group-item text-muted small">{{ __('No requests waiting. New website enquiries and walk-ins appear here.') }}</div>
+                    <div class="list-group-item text-muted small">{{ __('No requests waiting. New enquiries and walk-ins appear here.') }}</div>
                 @endforelse
                 @if ($requestCount > $requests->count())<a href="{{ route('enquiries.index') }}" class="list-group-item list-group-item-action small text-center">{{ __('See all :v1 requests', ['v1' => $requestCount]) }}</a>@endif
             </div>

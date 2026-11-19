@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', __('Enquiries'))
-@section('subtitle', __('People asking about treatment: from the website, the phone, WhatsApp or the front desk.'))
+@section('subtitle', __('People asking about treatment: from the phone, WhatsApp or the front desk.'))
 @section('breadcrumbs')<li class="breadcrumb-item active">{{ __('Enquiries') }}</li>@endsection
 @section('actions')
     @can('enquiries.manage')<a href="{{ route('enquiries.create') }}" data-modal-form class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>{{ __('Log an enquiry') }}</a>@endcan

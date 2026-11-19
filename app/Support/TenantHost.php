@@ -9,7 +9,7 @@ class TenantHost
 {
     private ?Organization $organization = null;
 
-    /** The clinic name in the path (yourapp.com/harya) that this request came in under, if any. */
+    /** The clinic name in the path (yourapp.com/alpha) that this request came in under, if any. */
     private ?string $pathSlug = null;
 
     public function set(?Organization $organization): void

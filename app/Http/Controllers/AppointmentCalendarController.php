@@ -39,7 +39,7 @@ class AppointmentCalendarController extends Controller
             'modes' => ConfirmationMode::cases(),   // for the confirm pop-up shared with the list
             'serverNow' => now()->format('Y-m-d\TH:i:s'),
             'canManage' => $user->can('appointments.manage'),
-            // website, phone and walk-in enquiries waiting for someone to book them
+            // phone, WhatsApp and walk-in enquiries waiting for someone to book them
             'requests' => $user->can('enquiries.view')
                 ? Enquiry::query()->open()->with('branch:id,name')->orderBy('created_at')->limit(8)->get()
                 : collect(),

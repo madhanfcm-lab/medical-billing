@@ -22,7 +22,7 @@ class ClinicPathSitesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['clinic.root_page' => 'coming_soon', 'app.name' => 'Clinic Platform']);   // the Coming soon page shows the product name, not a clinic's
+        config(['app.name' => 'Clinic Platform']);   // the Coming soon page shows the product name, not a clinic's
         $first = Organization::query()->firstOrFail();   // the placeholder "My Clinic", no web address
         $this->harya = $this->makeClinic('Harya Dental Care', 'harya', 'Kundrathur, Chennai');
         $this->other = $this->makeClinic('Beta Physio', 'beta', 'Pune, Maharashtra');
@@ -52,8 +52,6 @@ class ClinicPathSitesTest extends TestCase
 
     public function test_no_setting_shows_the_first_clinic_at_an_address_that_names_none(): void
     {
-        config(['clinic.root_page' => 'clinic']);   // the removed value: it must behave as coming_soon, never as "first clinic"
-
         $this->get('/')->assertOk()->assertSee('Coming soon')->assertDontSee('Harya Dental Care')->assertDontSee('Beta Physio');
         $this->get('/about')->assertNotFound();
     }
@@ -112,12 +110,6 @@ class ClinicPathSitesTest extends TestCase
         foreach (['login', 'dashboard', 'patients', 'about', 'platform', 'api'] as $word) {
             $this->assertContains($word, Organization::RESERVED_SUBDOMAINS);
         }
-    }
-
-    public function test_the_site_address_is_shown_as_a_path_when_there_is_no_base_domain(): void
-    {
-        $this->assertSame('http://localhost/harya', $this->harya->siteUrl());
-        $this->assertNull(Organization::query()->orderBy('id')->firstOrFail()->siteUrl());   // no web address yet
     }
 
     public function test_a_new_clinic_gets_an_address_automatically(): void

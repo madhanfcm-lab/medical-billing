@@ -26,7 +26,6 @@ class ClinicPathFixesTest extends TestCase
     {
         parent::setUp();
         $this->seed(RolesAndPermissionsSeeder::class);
-        config(['clinic.root_page' => 'coming_soon']);
         $this->org = Organization::create(['name' => 'Alpha Dental', 'max_branches' => 2, 'is_active' => true]);
         $this->org->forceFill(['subdomain' => 'alpha', 'primary_specialty' => 'dental', 'specialty_state' => 'confirmed'])->save();
         $branch = new Branch(['name' => 'Alpha Main', 'code' => 'MAIN', 'is_active' => true]);

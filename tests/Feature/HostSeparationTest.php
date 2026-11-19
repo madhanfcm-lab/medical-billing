@@ -22,7 +22,7 @@ class HostSeparationTest extends TestCase
 
     private function enforce(bool $on = true): void
     {
-        config(['hosts.enforce' => $on, 'clinic.root_page' => 'coming_soon']);
+        config(['hosts.enforce' => $on]);
     }
 
     private function superAdmin(): User
