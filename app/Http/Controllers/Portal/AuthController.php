@@ -35,7 +35,7 @@ class AuthController extends Controller
         $ipKey = 'portal-login-ip|'.$request->ip();   // across every UHID: UHIDs are easy to guess
 
         if (RateLimiter::tooManyAttempts($key, 5) || RateLimiter::tooManyAttempts($ipKey, 20)) {
-            return back()->withInput($request->only('uhid'))->withErrors(['uhid' => 'Too many attempts. Please wait a few minutes and try again.']);
+            return $this->backOr($request, 'portal.login')->withInput($request->only('uhid'))->withErrors(['uhid' => 'Too many attempts. Please wait a few minutes and try again.']);
         }
 
         $patient = Patient::query()->withoutGlobalScope('organization')->withoutGlobalScope('branch')
@@ -49,7 +49,7 @@ class AuthController extends Controller
             RateLimiter::hit($key, 600);
             RateLimiter::hit($ipKey, 60);
 
-            return back()->withInput($request->only('uhid'))->withErrors(['uhid' => 'The UHID or password is not right. If you have not been given a password, please ask the clinic.']);
+            return $this->backOr($request, 'portal.login')->withInput($request->only('uhid'))->withErrors(['uhid' => 'The UHID or password is not right. If you have not been given a password, please ask the clinic.']);
         }
 
         RateLimiter::clear($key);

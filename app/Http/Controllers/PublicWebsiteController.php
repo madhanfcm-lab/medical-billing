@@ -125,7 +125,7 @@ class PublicWebsiteController extends Controller
         if (! $branch) {
             $message = 'Online enquiries are not available right now. Please call us.';
 
-            return $request->expectsJson() ? response()->json(['success' => false, 'message' => $message], 422) : back()->withErrors(['name' => $message])->withInput();
+            return $request->expectsJson() ? response()->json(['success' => false, 'message' => $message], 422) : $this->backOr($request, 'site.book')->withErrors(['name' => $message])->withInput();
         }
 
         $enquiry = $enquiries->capture($data, $branch, 'website', $request->ip());
@@ -212,6 +212,6 @@ class PublicWebsiteController extends Controller
             return response()->json(['success' => true, 'reference' => $reference, 'message' => $message, 'whatsapp_url' => $site->whatsapp() ? 'https://wa.me/'.$site->whatsapp().'?text='.rawurlencode("Hello, I just sent an enquiry on your website. My name is {$name}.") : null]);
         }
 
-        return back()->with('enquiry_sent', $message);
+        return $this->backOr($request, 'site.book')->with('enquiry_sent', $message);
     }
 }

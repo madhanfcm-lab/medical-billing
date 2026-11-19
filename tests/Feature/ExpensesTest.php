@@ -656,8 +656,12 @@ class ExpensesTest extends TestCase
     {
         $bad = $this->schedule(['title' => 'Orphan']);
         $good = $this->schedule(['title' => 'Good']);
-        \DB::statement('PRAGMA defer_foreign_keys = ON');
+        $mysql = \DB::getDriverName() === 'mysql';
+        \DB::statement($mysql ? 'SET FOREIGN_KEY_CHECKS=0' : 'PRAGMA defer_foreign_keys = ON');   // portable: the orphan row is the point of this test
         \DB::table('expense_recurrings')->where('id', $bad->id)->update(['branch_id' => 987654]);
+        if ($mysql) {
+            \DB::statement('SET FOREIGN_KEY_CHECKS=1');
+        }
         \Log::spy();
 
         $this->assertSame(3, app(ExpenseRecurringService::class)->generateDue());   // only the good schedule produced expenses
