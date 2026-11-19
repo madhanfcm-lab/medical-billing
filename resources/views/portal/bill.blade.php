@@ -4,7 +4,7 @@
 <p class="portal-back"><a href="{{ route('portal.bills') }}"><i class="bi bi-arrow-left"></i> {{ __('All bills') }}</a></p>
 <h1 class="portal-h">{{ __('Bill :v1', ['v1' => $invoice->invoice_number]) }}</h1>
 <p class="portal-sub">{{ format_date($invoice->invoice_date) }}@if ($invoice->doctor) · {{ $invoice->doctor->name }}@endif · <span class="badge-s {{ $invoice->isCancelled() ? 'x' : ((float) $invoice->balance_amount > 0 ? 'w' : 'g') }}">{{ $invoice->status->label() }}</span></p>
-@if ($invoice->isCancelled())<p class="notice" style="margin-bottom:20px">{{ __('This bill was cancelled:v1.', ['v1' => $invoice->cancel_reason ? ': '.$invoice->cancel_reason : '']) }}</p>@endif
+@if ($invoice->isCancelled())<p class="notice" style="margin-bottom:20px">{{ __('This bill was cancelled.') }}</p>@endif
 <div class="ptable-wrap"><table class="ptable">
     <thead><tr><th>{{ __('Treatment / service') }}</th><th class="r">{{ __('Qty') }}</th><th class="r">{{ __('Price') }}</th><th class="r">{{ __('Amount') }}</th></tr></thead>
     <tbody>@foreach ($invoice->items as $it)<tr><td data-l="Treatment">{{ $it->description }}</td><td class="r" data-l="Qty">{{ $it->quantity }}</td><td class="r" data-l="Price">{{ money($it->unit_price) }}</td><td class="r" data-l="Amount">{{ money($it->line_total) }}</td></tr>@endforeach</tbody>

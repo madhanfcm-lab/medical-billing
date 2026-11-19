@@ -117,6 +117,18 @@ class PatientPortalTest extends TestCase
         $this->get("/patient/bills/{$inv->id}")->assertOk()->assertSee('Scaling')->assertSee('Balance due');
     }
 
+    public function test_a_cancelled_bill_shows_the_patient_no_staff_reason(): void
+    {
+        $inv = $this->bill($this->asha);
+        $this->actingAs($this->admin)->post("/invoices/{$inv->id}/cancel", ['reason' => 'STAFF-ONLY-REASON typed wrong patient'])->assertSessionHasNoErrors();
+        $this->assertSame('cancelled', $inv->fresh()->status->value ?? $inv->fresh()->status);
+        $pw = $this->grant($this->asha);
+        PatientAccount::firstOrFail()->forceFill(['must_change_password' => false])->save();
+        $this->signIn($this->asha, $pw);
+
+        $this->get("/patient/bills/{$inv->id}")->assertOk()->assertSee('This bill was cancelled.')->assertDontSee('STAFF-ONLY-REASON');
+    }
+
     public function test_a_patient_can_never_see_another_patients_record(): void
     {
         $inv = $this->bill($this->ravi);
