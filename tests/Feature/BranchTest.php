@@ -286,6 +286,15 @@ class BranchTest extends TestCase
         $this->assertSame('East Wing', $east->fresh()->name);
     }
 
+    public function test_branch_maps_link_must_be_http_or_https(): void
+    {
+        $base = ['name' => 'East Branch', 'code' => 'EA', 'is_active' => 1];
+        foreach (['javascript:alert(1)', 'data:text/html,x', 'ftp://example.com/m'] as $bad) {
+            $this->actingAs($this->admin)->post('/branches', $base + ['maps_url' => $bad])->assertSessionHasErrors('maps_url');
+        }
+        $this->actingAs($this->admin)->post('/branches', $base + ['maps_url' => 'https://maps.google.com/?q=clinic'])->assertSessionHasNoErrors();
+    }
+
     public function test_branch_code_must_be_unique_and_the_last_active_branch_cannot_be_switched_off(): void
     {
         $this->actingAs($this->admin)->post('/branches', ['name' => 'Copy', 'code' => 'MAIN', 'is_active' => 1])->assertSessionHasErrors('code');

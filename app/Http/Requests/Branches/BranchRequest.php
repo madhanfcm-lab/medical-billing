@@ -31,7 +31,7 @@ class BranchRequest extends FormRequest
             'email' => ['nullable', 'email', 'max:150'],
             'is_active' => ['boolean'],
             'landmark' => ['nullable', 'string', 'max:200'],
-            'maps_url' => ['nullable', 'url', 'max:500'],
+            'maps_url' => ['nullable', 'url:http,https', 'max:500'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'seo_title' => ['nullable', 'string', 'max:70'],
