@@ -55,7 +55,7 @@ Copy `.env.example` to `.env` and set every value below. Keep `.env` readable on
 | `DB_CONNECTION` | `mysql` | `mysql` | no |
 | `DB_HOST`, `DB_PORT` | `127.0.0.1`, `3306` | Your MySQL host and port | no |
 | `DB_DATABASE` | `clinic_billing` | Production database name. Confirm it before any command | no |
-| `DB_USERNAME` | `root` | **Create a dedicated user** with privileges on this database only. Do not use root | no |
+| `DB_USERNAME` | `clinic_billing_app` | **Create a dedicated user** with privileges on this database only. Do not use root | no |
 | `DB_PASSWORD` | blank | Password of that user | **yes** |
 | `SESSION_DRIVER` | `database` | Keep. Uses the `sessions` table from the first migration | no |
 | `SESSION_LIFETIME` | `120` | Minutes. Adjust to your clinic's policy | no |
@@ -92,6 +92,10 @@ Copy `.env.example` to `.env` and set every value below. Keep `.env` readable on
 | `RAZORPAY_KEY_ID` | blank | Razorpay key id. Blank hides the "Pay online" buttons (section 15) | no (identifier) |
 | `RAZORPAY_KEY_SECRET` | blank | Razorpay key secret | **yes** |
 | `RAZORPAY_WEBHOOK_SECRET` | blank | Secret set on the Razorpay webhook | **yes** |
+| `HOST_SEPARATION` | `false` (on automatically when `APP_ENV=production`) | Each surface answers only on its own host (see `HOST_*`). Set `true` explicitly in production | no |
+| `HOST_MARKETING`, `HOST_APP`, `HOST_ADMIN` | `yourproduct.localhost`, `app.` and `admin.` of it | Bare host names (no scheme or port): marketing site and Coming soon page; clinic sign-in, staff app, patient portal, REST API and Razorpay webhook; platform panel. Replace the placeholders with your real hosts | no |
+| `PATH_SITES` | `true` | `/clinicname/login` addresses next to the subdomains | no |
+| `GATE_DB_USERNAME`, `GATE_DB_PASSWORD` | blank | Test tooling only (`scripts/mysql-gate`), a login limited to databases named `zz_clinic_gate_*`. Not needed on a production server | **yes** |
 | `BASE_DOMAIN` | blank | Per-clinic subdomains, for example `yourapp.com` (section 11). Blank disables them | no |
 | `REQUIRE_EMAIL_VERIFICATION` | `false` | `true` if self-signed-up clinics must confirm their e-mail. Needs working `MAIL_*` | no |
 

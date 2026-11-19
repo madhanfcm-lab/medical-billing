@@ -15,8 +15,7 @@ A **medical / dental clinic billing and front-desk system**, sold as a **multi-t
 independent clinics ("organizations"), each of which can have several branches.
 
 It is built for **one person at the front desk doing everything**: register the patient, record the visit, bill, take payment,
-print the receipt. It is deliberately **not a full Hospital Management System** (no pharmacy stock, lab orders, payroll
-calculation, calendar drag-and-drop).
+print the receipt. It is deliberately **not a full Hospital Management System** (no pharmacy stock, no lab orders).
 
 **What it covers**
 
@@ -26,7 +25,7 @@ calculation, calendar drag-and-drop).
 | Money | Invoices (bills), payments and receipts, "receive payment across several bills", EMI / instalment plans |
 | Team | Employee list, daily attendance (check-in / check-out), manual salary entries |
 | Insight | Dashboard, 8 reports (screen / Excel / PDF), append-only audit log |
-| Coming soon and marketing site | The bare address shows a Coming soon page; the product's own marketing site (features, pricing, demo requests) is served on its own host. A clinic's public website is a separate static project, not part of this app |
+| Coming soon and marketing site | The bare address shows a Coming soon page; the product's own marketing site (features, pricing, demo requests) is served on its own host. A clinic's public website is a separate static project (`harya-website`), not part of this app |
 | Patient portal | Patients sign in separately to see their visits, bills and payments |
 | Platform ("super admin") | The owner of the software manages customers: create clinics, branch limits, subscriptions, payments (manual + Razorpay), invoices, support mode ("sign in as this clinic") |
 
@@ -35,7 +34,16 @@ A fresh install contains **no demo data**. The demo clinic and its sample data a
 
 ---
 
-## 1a. Multi-specialty transformation (Waves A-C)
+## 1a. Architecture: two independent Laravel projects
+
+- **`clinic-billing`** (this repository): the Coming soon page at `/`, the marketing site on the marketing host, the patient portal, the clinic admin panel, the super-admin (platform) panel, the REST API v1 and the Razorpay subscription webhook. One MySQL database, `clinic_billing`; clinics are isolated from each other by `organization_id`.
+- **`harya-website`** (`/Users/ology/Projects/ai/harya-website`): the static public website of Harya Dental Care. No database, no CMS, no login or admin. Its only link to this app is the "Patient Login" link to the patient-portal login URL (its `PATIENT_PORTAL_URL` setting).
+
+They share no code, data or deployment. Everything about the old integrated website and CMS (module, tables, columns, visitor log, Google reviews) was removed here by migrations `2027_03_10_100000_remove_website_module` and `2027_03_11_100000_drop_website_columns`; those two migrations are history and stay.
+
+---
+
+## 1b. Multi-specialty transformation (Waves A-C)
 
 The product was changed from a dental-first billing system into a multi-specialty clinic system. The plan, decisions, migrations and rollback limits are in `docs/transformation/PLAN.md`. Summary:
 
@@ -59,7 +67,7 @@ The product was changed from a dental-first billing system into a multi-specialt
 | Database | MySQL 8 in production/dev; **SQLite in-memory for tests** |
 | Front end | Server-rendered **Blade** + Bootstrap 5 + Bootstrap Icons; **no Node/npm build step** (libraries come from CDNs; app CSS/JS live in `public/`) |
 | UI libraries (CDN) | jQuery, DataTables (server-side), Select2, SweetAlert2, Toastr, Chart.js |
-| Auth | Laravel Breeze (login only, no self-registration for staff), separate `patient` guard for the portal |
+| Auth | Laravel Breeze scaffolding (staff login and its rate-limited `LoginRequest` only; no self-registration for staff), separate `patient` guard for the portal |
 | Roles / permissions | `spatie/laravel-permission` ^8.3 |
 | Lists | `yajra/laravel-datatables-oracle` ^12.7 (server-side search/sort/paginate) |
 | PDF | `barryvdh/laravel-dompdf` ^3.1 |
@@ -68,7 +76,7 @@ The product was changed from a dental-first billing system into a multi-specialt
 | Code style / tests | Laravel Pint, PHPUnit 11 |
 | Queue / cache / session | All `database` driver by default |
 
-Key sizes (after Phases 1-10): ~66 models, 54 services, 89 controllers, 95 Form Requests, 222 Blade views, **383 routes**, **54 migrations**, 50 test files.
+Key sizes: 67 models, 64 service/support classes in `app/Services`, 87 controllers, 104 Form Requests, 217 Blade views, **375 routes**, **67 migrations**, 72 test classes.
 
 ---
 
@@ -389,8 +397,11 @@ tests/                Feature/ (30 classes + Auth/), Unit/ (3 classes), Concerns
 | --- | --- | --- |
 | 00:10 | `emi:mark-overdue` | flag unpaid instalments past due |
 | 00:15 | `followups:mark-missed` | scheduled follow-ups before today → Missed |
+| 00:20 | `expenses:generate-recurring` | create recurring expenses that fell due (as "submitted") for approval |
 
-### Route map (228 routes, by prefix)
+Locally, run `php artisan schedule:work` instead of the cron line.
+
+### Route map (375 routes; the largest prefixes)
 `patients` (13) · `appointments` (11) · `patient` (11, portal) · `platform` (11, super admin) · `emi-plans` (10) · `follow-ups` (10) · `enquiries` (9) · `employees` (8) · `invoices` (8) · `services`/`doctors`/`departments`/`users`/`salary-payments`/`visits`/`branches` (6 each) · `reports` (4) · plus attendance, payments/receipts, subscription, profile, settings, brand, marketing and Coming soon pages, sign-up (`/start`), webhooks.
 Notable middleware stacks in `routes/web.php`:
 - Staff area: `['auth','active','verified.if.required','branch','subscription']` + `permission:<x>` or `role:admin`
@@ -413,6 +424,13 @@ Notable middleware stacks in `routes/web.php`:
 | `RAZORPAY_KEY_ID/KEY_SECRET/WEBHOOK_SECRET` | Online subscription payment (blank = buttons hidden). Webhook: `/webhooks/razorpay`, events `payment.captured`, `order.paid` |
 | `BASE_DOMAIN` | Per-clinic subdomains (needs wildcard DNS + certificate) |
 | `REQUIRE_EMAIL_VERIFICATION` | Self-signed-up clinics must verify e-mail first |
+| `HOST_SEPARATION`, `HOST_MARKETING`, `HOST_APP`, `HOST_ADMIN` | Host separation (`config/hosts.php`): marketing site and Coming soon page; staff app, patient portal, REST API and webhook; platform panel. Off unless true (on by default when `APP_ENV=production`). Bare host names; defaults `yourproduct.localhost`, `app.` and `admin.` of it are placeholders |
+| `PATH_SITES` | Each clinic's sign-in also works as `/clinicname/login` (default true) |
+| `PRODUCT_*` | The product's public identity on the marketing site (name, tagline, legal name, contact details, price text, social links); all optional |
+| `SECURITY_HEADERS`, `SECURITY_CSP`, `SECURITY_CSP_REPORT_ONLY`, `SECURITY_HSTS` | Security headers switches (`config/security.php`) |
+| `GATE_DB_USERNAME`, `GATE_DB_PASSWORD` | Test tooling only (`scripts/mysql-gate`): a MySQL login limited to databases named `zz_clinic_gate_*`. The application never reads them |
+
+**MySQL users.** Never run the app as root. The application user (`clinic_billing_app`) has privileges only on the `clinic_billing` database; the test tooling uses the separate `GATE_DB_*` login, which cannot touch it. Passwords exist only in the local `.env` (never committed).
 
 Config is read through `config('clinic.*')` (not `env()` in code) so `php artisan optimize` / config caching works in production.
 
@@ -428,7 +446,8 @@ php artisan migrate                # tables
 php artisan db:seed --class=RolesAndPermissionsSeeder   # roles and permissions only; no demo data
 php artisan storage:link
 php artisan clinic:make-owner you@example.com           # platform owner login
-php artisan serve                  # http://127.0.0.1:8000     (login: /login)
+php artisan serve --port=8002      # http://127.0.0.1:8002     (login: /login)
+php artisan schedule:work          # second terminal: the three scheduled jobs
 ```
 Then sign in as the platform owner and press **Set up this clinic** on Customers (see `docs/DEPLOYMENT.md`).
 Composer scripts: `composer setup` (install, `.env`, key, `migrate --force`, `db:seed --force`, `storage:link --force`), `composer dev` (`artisan serve`), `composer test` (`config:clear` then `artisan test`), and `composer demo` (`migrate:fresh --seed --force`, which drops every table first). Neither `setup` nor `demo` loads demo data. `php artisan migrate:fresh --seed` resets the database to the system seed, with no demo data.
@@ -443,12 +462,9 @@ Front-end libraries load from CDNs: an offline clinic must vendor them into `pub
 
 ## 12. Testing
 
-`php artisan test` runs against in-memory SQLite. Feature test classes: AccessControl, Appointment, AuditLog, Billing, Branch, DataTables,
-DemoData (checks the seeded clinic rupee-by-rupee), DeskRoundTwo, Emi, Enquiry, FollowUp(+Flow), Hr, Masters, PatientDesk, PatientPortal, Patient,
-PlatformExtras, Profile, Reports, SettingsAndUsers, Subscription, **Tenancy**, Visit, Auth/*.
-Unit: `InvoiceCalculatorTest`, `EmiScheduleGeneratorTest`.
-The suite currently has **687 tests / 5,548 assertions** (623 at the start of Phase 1 plus 64 new: `AppointmentCalendarTest`, `DoctorAvailabilityTest`; all passing, see the note at the end).
-Caveat: SQLite hides MySQL-only differences (row locks, collation); run the suite once against MySQL before go-live.
+`php artisan test` runs against in-memory SQLite and never touches a real database. The suite has **1,344 tests / 14,848 assertions** (1,340 pass; 4 MySQL-only tests skip on SQLite) (72 test classes: access control, appointments and calendar, audit, billing, EMI, branches, tenancy and clinic isolation, host separation, marketing site, inventory, records, consultations and therapy, payroll, GST, API, portal, subscriptions, security headers, and more).
+
+SQLite hides MySQL-only differences (row locks, foreign keys added to existing tables, collation), so the suite is also run on MySQL, only through the gate: `bash scripts/mysql-gate/gate.sh create <suffix>`, then `migrate <db>`, `phpunit <db>`, and `drop <db>` (throwaway databases named `zz_clinic_gate_*`, limited `GATE_DB_*` login; see `docs/transformation/MYSQL_GATE.md`). MySQL-only tests (such as `OrganizationForeignKeysTest`) are skipped on SQLite with a message.
 
 ---
 
@@ -459,15 +475,17 @@ Caveat: SQLite hides MySQL-only differences (row locks, collation); run the suit
 - Passwords hashed (`hashed` cast); login rate limiting on both the staff login (Breeze `LoginRequest`) and the patient-portal login (5 failed tries, 10-minute lockout); inactive/suspended accounts are logged out on the next request.
 - No self-registration for staff; password resets are admin-driven (no e-mail reset flow).
 - Money integrity: integer paise, row locks, no delete of financial records, audit log written in the same transaction.
-- Webhook authenticity via Razorpay HMAC signatures; CSRF exempt only for `webhooks/razorpay` and the anonymous `/track` beacon.
-- Public form protected by honeypot + throttle; analytics store no raw IPs or cookies.
+- Webhook authenticity via Razorpay HMAC signatures; CSRF exempt only for `webhooks/razorpay`.
+- The public Book a Demo form is protected by a honeypot and a throttle.
+- Security headers (`SecurityHeaders` middleware, `config/security.php`): nosniff, frame, referrer and permissions policies, a Content-Security-Policy and HSTS in production. The CSP still allows inline scripts and styles; `config/security.php` states the limits.
+- The database carries real foreign keys from every tenant table's `organization_id` to `organizations` (ON DELETE RESTRICT), including the 20 added by migration `2027_03_12_100000`; the columns remain nullable.
 - Private areas marked `noindex`.
 
 ---
 
 ## 14. Known limits (by design)
 
-- Not a full HMS: no pharmacy stock, lab orders, calendar drag-and-drop, payroll calculation, e-prescriptions, clinical imaging.
+- Not a full HMS: no pharmacy stock, lab orders, e-prescriptions, clinical imaging.
 - Cancelling an invoice that already has payments keeps those payments; refunds are manual/outside the app.
 - *Receive payment* covers unpaid bills only; EMI-linked bills are paid via the plan; saved invoices cannot be edited.
 - GST is per line (after item discount); no GST return / e-invoice integration.
@@ -485,9 +503,9 @@ Caveat: SQLite hides MySQL-only differences (row locks, collation); run the suit
 2. Automatic **reminders** (WhatsApp Business API / SMS / e-mail) for appointments, follow-ups, EMI dues and subscription expiry.
 3. **Refund / credit-note** flow instead of "handled outside the app"; patient **advance/wallet** balance.
 4. **Treatment plans** with tooth charting (dental), prescriptions and consent forms, file/X-ray attachments on visits.
-5. Inventory/consumables, lab/vendor payments, expense tracking → true profit reports.
+5. ~~Inventory/consumables, expense tracking, profit and loss~~ (done, Phases 5-6, A-3). Open: lab/vendor payments.
 6. GST-compliant e-invoicing / GSTR export; multiple tax slabs per bill.
-7. Payroll calculation from attendance; payslips.
+7. ~~Payroll calculation from attendance; payslips~~ (done, Phase 8).
 8. Self-service password reset (e-mail OTP) and **2FA** for admin/platform users.
 9. ~~Multi-language UI (English + Tamil/Hindi)~~ Removed by decision in the transformation: the app is English only.
 
@@ -495,7 +513,7 @@ Caveat: SQLite hides MySQL-only differences (row locks, collation); run the suit
 1. **Queue** the heavy work (PDF/Excel exports, subscription e-mails); run a real queue worker (`QUEUE_CONNECTION=database` is configured but jobs are largely synchronous).
 2. Cache dashboard/report aggregates; add DB indexes review for large tenants (the `organization_id`/`branch_id` global scopes are on every query: confirm composite indexes like `(organization_id, branch_id, created_at)`).
 3. Vendor or build front-end assets (Vite) instead of CDN dependencies; consider Livewire/Alpine or Inertia for the interactive bill and EMI forms (currently jQuery + hand-written JS that **duplicates** the PHP calculator logic and must be kept in sync).
-4. Add an **API layer** (Sanctum) for a mobile app / integrations; OpenAPI docs.
+4. ~~API layer~~ (done: REST API v1, `docs/api-v1.md`). Open: OpenAPI docs.
 5. Run the test suite against MySQL in CI; add browser tests (Playwright/Dusk) for the desk workflow; add static analysis (Larastan) and a CI pipeline.
 6. Make the global scopes safer against accidental `withoutGlobalScopes()` leaks (centralise and test each use; consider a database-level safety net such as MySQL views/row-level policies or per-tenant DBs for large customers).
 7. Backups and observability: scheduled DB dumps, Sentry/Bugsnag, structured logs, health checks beyond `/up`.
@@ -518,7 +536,7 @@ Each module plugs in through drop-in files (`docs/MODULE_CONTRACT.md`) and has i
 | 6 | Expenses, approval, recurring expenses, profit and loss | Finance menu | `expenses.view`, `expenses.manage`, `expenses.approve`, `finance.pnl` | `docs/phase-6-expenses.md` |
 | 7 | GST reports, CGST/SGST/IGST split, HSN/SAC, accountant exports | Insights > GST reports | `gst.view`, `gst.export` | `docs/phase-7-gst.md` |
 | 8 | Payroll: salary structures, monthly runs, review/approve/pay, payslips | Team > Payroll | `payroll.view`, `payroll.manage`, `payroll.approve`, `payroll.pay`, `payroll.self` | `docs/phase-8-payroll.md` |
-| 9 | ~~Languages: English, Tamil, Hindi~~ Removed: English only (historical record) | none | none | `docs/phase-9-i18n.md` (historical) |
+| 9 | ~~Languages: English, Tamil, Hindi~~ Removed: English only (historical record) | none | none | none (historical) |
 | 10 | REST API `/api/v1` (token login, patients, appointments, visits, invoices, payments, treatment plans, dashboard summary) | `routes/api.php` | `api.access` | `docs/phase-10-api.md`, `docs/api-v1.md` |
 | 10 | Mobile layout improvements | all screens | none | `docs/phase-10-mobile.md` |
 

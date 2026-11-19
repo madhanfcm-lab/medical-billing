@@ -7,11 +7,57 @@ reports, and an audit log.
 
 - Currency **₹** (Indian digit grouping: ₹1,23,456.50) · dates **DD-MM-YYYY** · timezone **Asia/Kolkata**
 - Laravel 12 · PHP 8.2+ · MySQL 8 · Blade + Bootstrap 5 · DataTables (server-side) · Select2 · SweetAlert2 · Toastr · Chart.js
-- barryvdh/laravel-dompdf (PDFs) · maatwebsite/excel (exports) · spatie/laravel-permission (roles) · Laravel Breeze (login only)
+- barryvdh/laravel-dompdf (PDFs) · maatwebsite/excel (exports) · spatie/laravel-permission (roles) · Laravel Breeze (login scaffolding only: staff sign-in and its rate-limited `LoginRequest`; no self-registration for staff)
 
 > **Why Laravel 12 and not 11?** Every Laravel 11 release now has published security advisories, and Composer refuses to
 > install it. For a system that stores patient and money records I did not switch that safety check off. The code is
 > ordinary Laravel and would run unchanged on 11.
+
+---
+
+## Architecture: two independent projects
+
+| Project | What it is | Database |
+| --- | --- | --- |
+| **`clinic-billing`** (this repository) | One Laravel 12 application with six surfaces: a **Coming soon** page at `/`; the product's **marketing site** (features, pricing, Book a Demo, privacy, terms) on the marketing host; the **patient portal**; the **clinic admin panel**; the **super-admin / platform panel**; and the **REST API v1** (`/api/v1`). It also receives the **Razorpay subscription webhook** (`/webhooks/razorpay`). | One MySQL database, `clinic_billing`. Clinics (organizations) are isolated from each other by `organization_id` (global Eloquent scopes, tested by `TenancyTest` and `ClinicIsolationTest`). |
+| **`harya-website`** (`/Users/ology/Projects/ai/harya-website`) | The separate, static public website of Harya Dental Care. A small Laravel app of hard-coded Blade views: **no database, no CMS, no login, no admin area**. | None. |
+
+The two share no code, database or deployment. The only connection is a link: the static site's "Patient Login" points to this app's patient-portal login URL (its `PATIENT_PORTAL_URL` setting). This app serves **no** clinic website, has no website CMS, and its branches and doctors carry no website fields (the old website module and its columns were removed by migrations `2027_03_10_100000` and `2027_03_11_100000`).
+
+### Local run (this app)
+
+```bash
+composer install
+cp .env.example .env && php artisan key:generate    # then set DB_DATABASE / DB_USERNAME / DB_PASSWORD in .env
+php artisan migrate && php artisan db:seed --class=RolesAndPermissionsSeeder
+php artisan clinic:make-owner you@yourcompany.com
+php artisan serve --port=8002                        # http://127.0.0.1:8002
+php artisan schedule:work                            # in a second terminal: runs the three scheduled jobs
+```
+
+### MySQL users (no secrets in the repository)
+
+Run the app and the test tooling under **different, limited MySQL logins**, never root. Names are conventions; passwords live only in your own `.env`, which is never committed.
+
+- **Application user** (`clinic_billing_app`): privileges only on the `clinic_billing` database. Set as `DB_USERNAME` / `DB_PASSWORD`.
+- **Test tooling login** (`GATE_DB_USERNAME` / `GATE_DB_PASSWORD`): may create and drop only databases named `zz_clinic_gate_*`. It is read by `scripts/mysql-gate/` and never by the application. It cannot touch `clinic_billing`.
+- Other `.env` keys by name: `DB_HOST`, `DB_PORT`, `DB_DATABASE`; host separation `HOST_SEPARATION`, `HOST_MARKETING`, `HOST_APP`, `HOST_ADMIN`, `BASE_DOMAIN`, `PATH_SITES`; marketing identity `PRODUCT_*`; billing `ALLOW_SIGNUP`, `TRIAL_DAYS`, `PRICE_PER_BRANCH`, `RAZORPAY_*`; the full list is in `.env.example` and `docs/DEPLOYMENT.md`.
+
+### Host separation
+
+With `HOST_SEPARATION=true` (it defaults to on when `APP_ENV=production`), each surface answers only on its own host (`config/hosts.php`):
+
+| Setting | Serves |
+| --- | --- |
+| `HOST_MARKETING` | the marketing site and the Coming soon page (`www.` of it redirects here) |
+| `HOST_APP` | clinic sign-in and staff area, the patient portal, the REST API and the Razorpay webhook |
+| `HOST_ADMIN` | the platform owner's panel |
+
+The values are bare host names (no scheme, no port) and default to `yourproduct.localhost`, `app.yourproduct.localhost` and `admin.yourproduct.localhost`: placeholders to replace for a real deployment. With separation off, a plain `http://127.0.0.1:8002` run works unchanged. `BASE_DOMAIN` adds a subdomain per clinic (`clinicname.yourdomain.com`; wildcard DNS and certificate) and `PATH_SITES` (default true) keeps the `/clinicname` path addresses working.
+
+### Security headers
+
+The `App\Http\Middleware\SecurityHeaders` middleware adds the baseline browser security headers (including a Content-Security-Policy) to every response; its switches and the list of allowed external script, style and font hosts are in `config/security.php` (`SECURITY_HEADERS`, `SECURITY_CSP`, `SECURITY_CSP_REPORT_ONLY`, `SECURITY_HSTS`). The views still contain inline scripts and styles, so the policy restricts where resources may load from but does not block inline script; `config/security.php` states these limits. `SecurityHeadersTest` covers it.
 
 ---
 
@@ -43,8 +89,8 @@ composer install
 cp .env.example .env
 php artisan key:generate
 
-# 2. database  (edit DB_USERNAME / DB_PASSWORD in .env first)
-mysql -u root -p -e "CREATE DATABASE clinic_billing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+# 2. database  (create it as a MySQL administrator, grant a limited app user on it only, and put that user in DB_USERNAME / DB_PASSWORD)
+mysql -u <admin> -p -e "CREATE DATABASE clinic_billing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 
 # 3. tables and system data (roles and permissions; no demo data)
 php artisan migrate
@@ -55,7 +101,7 @@ php artisan storage:link          # optional: the logo is served by the app and 
 php artisan clinic:make-owner you@yourcompany.com
 
 # 5. run it
-php artisan serve                 # http://127.0.0.1:8000
+php artisan serve --port=8002     # http://127.0.0.1:8002
 ```
 
 ### Setting up the first clinic
@@ -85,7 +131,7 @@ month's salary entries. It is built through the real services, so every number, 
 
 ### Scheduler (important)
 
-Five scheduled jobs keep statuses and stored data current (`routes/console.php`). Add one cron line on the server:
+Three scheduled jobs keep statuses and stored data current (`routes/console.php`). On a server add one cron line; on your own machine run `php artisan schedule:work` instead (it stays in the foreground and runs due jobs every minute):
 
 ```cron
 * * * * * cd /path/to/clinic-billing && php artisan schedule:run >> /dev/null 2>&1
@@ -345,25 +391,29 @@ add an entry to `ActivityLog::TYPES` and the morph map in `AppServiceProvider`.
 ## 7. Tests
 
 ```bash
-php artisan test                      # the whole suite (uses an in-memory SQLite database)
+php artisan test                      # the whole suite (in-memory SQLite; never touches a real database)
 php artisan test --filter=EmiTest     # one class
 ./vendor/bin/pint                     # code style
 ```
 
-**1,318 tests, ~13,400 assertions** (SQLite; the same suite also passes on MySQL, see `docs/transformation/MYSQL_GATE.md`). They cover, among others: invoice totals (item and bill discounts, GST, rounding); partial and
-full payments; overpayment and double-payment protection; cancellation rules; EMI schedule generation (months mode, monthly
-mode, due-day clamping, 60-month limit); EMI payment allocation (less / exact / more than an instalment, spanning several,
-oldest first, early settlement); EMI reschedule history; follow-up transitions and the nightly job; attendance
-uniqueness (also enforced by a DB unique key) and edit-window rules; every role's access; real DataTables search/sort on
-every list; every report and its Excel/PDF export; the audit trail; a seeded demo clinic checked rupee-by-rupee, and the front-desk workflow (billing + visit in one step, receive-payment
-allocation oldest-first, the combined receipt, the patient page for every role); branches (a bill, visit or appointment is only visible in its own branch, the switcher, access rules, route binding) and appointments (booking, clashes, confirmation, moving, check-in, doctors seeing only their own).
+**1,344 tests, ~14,850 assertions** on SQLite (1,340 pass; 4 are MySQL-only tests that skip there). The same suite also passes on MySQL, which matters because SQLite ignores row locks, foreign keys added after table creation and MySQL collation. MySQL runs go **only through the gate** (`scripts/mysql-gate/`), which uses the limited `GATE_DB_*` login and throwaway databases named `zz_clinic_gate_*`:
+
+```bash
+DB=$(bash scripts/mysql-gate/gate.sh create mytry | tail -1)   # prints the new database name
+bash scripts/mysql-gate/gate.sh migrate $DB                    # run the migrations on it
+bash scripts/mysql-gate/gate.sh phpunit $DB                    # the whole suite on MySQL (slow: tens of minutes)
+bash scripts/mysql-gate/gate.sh drop $DB                       # always drop it afterwards
+```
+
+Never point tests at `clinic_billing`. Details and the concurrency checks: `docs/transformation/MYSQL_GATE.md`, `docs/mysql-validation.md`. Tests marked MySQL-only (for example the organization foreign keys in `OrganizationForeignKeysTest`) are skipped on SQLite with a message saying so.
+
+They cover, among others: invoice totals (item and bill discounts, GST, rounding); partial and
+full payments; overpayment and double-payment protection; cancellation rules; EMI schedule generation and payment allocation; follow-up transitions and the nightly job; attendance
+rules; every role's access; real DataTables search/sort on every list; every report and its Excel/PDF export; the audit trail; a seeded demo clinic checked rupee-by-rupee; the front-desk workflow; branches and appointments; clinic isolation (`TenancyTest`, `ClinicIsolationTest`); host separation; the marketing site; and the security headers.
 
 The interface was also driven in a real browser (Chrome): a brand-new patient registered, billed and paid from the
 patient page; a returning patient's dues received as one combined receipt; the bill panel on a phone; and every page checked
 for sideways scrolling at 390px wide.
-
-The suite runs on SQLite, which hides MySQL-only differences. Before go-live, run it once against MySQL too
-(point `DB_CONNECTION=mysql` and a throw-away `DB_DATABASE` at it in `phpunit.xml`).
 
 ---
 
@@ -381,7 +431,7 @@ Each module plugs in through drop-in files (`docs/MODULE_CONTRACT.md`) and has i
 | 6 | Expenses, approval, recurring expenses, profit and loss | Finance menu | `expenses.view`, `expenses.manage`, `expenses.approve`, `finance.pnl` | `docs/phase-6-expenses.md` |
 | 7 | GST reports, CGST/SGST/IGST split, HSN/SAC, accountant exports | Insights > GST reports | `gst.view`, `gst.export` | `docs/phase-7-gst.md` |
 | 8 | Payroll: salary structures, monthly runs, review/approve/pay, payslips | Team > Payroll | `payroll.view`, `payroll.manage`, `payroll.approve`, `payroll.pay`, `payroll.self` | `docs/phase-8-payroll.md` |
-| 9 | ~~Languages: English, Tamil, Hindi~~ Removed: the app is English only (historical record) | none | none | `docs/phase-9-i18n.md` (historical) |
+| 9 | ~~Languages: English, Tamil, Hindi~~ Removed: the app is English only (historical record) | none | none | none (historical) |
 | 10 | REST API `/api/v1` (token login, patients, appointments, visits, invoices, payments, treatment plans, dashboard summary) | `routes/api.php` | `api.access` | `docs/phase-10-api.md`, `docs/api-v1.md` |
 | 10 | Mobile layout improvements | all screens | none | `docs/phase-10-mobile.md` |
 
@@ -424,7 +474,7 @@ those files into `public/vendor/` and point those two partials at them.
 
 ## 9. Known limits (by design)
 
-- Not a full HMS: no pharmacy stock, lab orders, a drag-and-drop appointments calendar, or payroll calculation (salary entries are typed in).
+- Not a full HMS: no pharmacy stock or lab orders.
 - Cancelling an invoice that already has payments keeps those payments on record; refunds are handled outside the app.
 - *Receive payment* covers unpaid bills only. Bills that belong to an open EMI plan are paid through the plan, and a saved bill
   cannot be edited (cancel it and make a new one), which is what keeps the books trustworthy.
