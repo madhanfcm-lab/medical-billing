@@ -150,4 +150,27 @@ class WebsiteSecurityTest extends TestCase
         Storage::disk('public')->assertMissing($old);
         $this->assertNotSame($old, $t->fresh()->image_path);
     }
+
+    // ═══ E4 ═══
+
+    public function test_a_signed_in_staff_member_sees_the_address_clinics_brand_not_their_own(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('logos/a.png', 'AAA-LOGO');
+        Storage::disk('public')->put('logos/b.png', 'BBB-LOGO');
+        Setting::setMany(['hospital_name' => 'Alpha Dental', 'site_name' => 'Alpha Dental', 'hospital_logo' => 'logos/a.png', 'brand_accent' => '#112233'], $this->a->id);
+        Setting::setMany(['hospital_name' => 'Beta Dental', 'site_name' => 'Beta Dental', 'hospital_logo' => 'logos/b.png', 'brand_accent' => '#AA3355'], $this->b->id);
+        $staffA = $this->staff($this->a, $this->branchA);
+
+        $html = $this->actingAs($staffA)->get('/beta')->assertOk()->getContent();
+        $this->assertStringContainsString('Beta Dental', $html);
+        $this->assertStringNotContainsString('Alpha Dental', $html);
+        $this->assertStringContainsString('brand/logo?v='.substr(md5('logos/b.png'), 0, 8), $html);
+        $this->assertStringNotContainsString(substr(md5('logos/a.png'), 0, 8), $html);
+        $this->assertTrue(stripos($html, '#AA3355') !== false || stripos($html, 'aa3355') !== false);
+        $this->assertStringNotContainsStringIgnoringCase('#112233', $html);
+
+        $this->actingAs($staffA)->get('/beta/brand/logo')->assertOk();
+        $this->assertSame('BBB-LOGO', file_get_contents($this->actingAs($staffA)->get('/beta/brand/logo')->baseResponse->getFile()->getPathname()));
+    }
 }

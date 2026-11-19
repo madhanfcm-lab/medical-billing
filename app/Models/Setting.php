@@ -61,7 +61,7 @@ class Setting extends Model
     ];
 
     /**
-     * Which customer's settings to use: the signed-in person's. Where nobody is signed in (the login page, scripts) a
+     * Which customer's settings to use: the clinic address being browsed, else the signed-in person's. Where nobody is signed in (the login page, scripts) a
      * hospital that runs a single clinic keeps its own name and logo there; with several customers it is neutral.
      */
     public static function organizationId(): ?int
@@ -70,11 +70,11 @@ class Setting extends Model
         if ($current->filterOrganizationId() !== null) {
             return $current->filterOrganizationId();
         }
+        if ($host = app(TenantHost::class)->organization()) {   // a clinic's own address (public site, brand files, login) wins over whoever is signed in
+            return $host->id;
+        }
         if ($user = auth()->user()) {
             return $user->organization_id;
-        }
-        if ($host = app(TenantHost::class)->organization()) {   // a clinic's own address: its own login page
-            return $host->id;
         }
 
         return Organization::query()->count() === 1 ? Organization::query()->value('id') : null;
