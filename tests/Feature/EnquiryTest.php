@@ -17,7 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CallsDataTables;
 use Tests\TestCase;
 
-/** The Enquiries menu: where website, phone and walk-in enquiries are followed up and turned into appointments. */
+/** The Enquiries menu: where phone, WhatsApp and walk-in enquiries are followed up and turned into appointments. */
 class EnquiryTest extends TestCase
 {
     use CallsDataTables, RefreshDatabase;
@@ -44,7 +44,7 @@ class EnquiryTest extends TestCase
 
     private function make(array $over = []): Enquiry
     {
-        return app(EnquiryService::class)->capture(array_merge(['name' => 'Anbu Selvan', 'phone' => '9876543210', 'treatment' => 'Braces', 'message' => 'For my daughter'], $over), $this->branch, $over['source'] ?? 'website', '1.2.3.4');
+        return app(EnquiryService::class)->capture(array_merge(['name' => 'Anbu Selvan', 'phone' => '9876543210', 'treatment' => 'Braces', 'message' => 'For my daughter'], $over), $this->branch, $over['source'] ?? 'walk_in', '1.2.3.4');
     }
 
     private function tabCount(string $tab, array $extra = []): int
@@ -128,7 +128,7 @@ class EnquiryTest extends TestCase
     {
         $this->actingAs($this->rita);
         $this->post('/enquiries', ['name' => '', 'phone' => '123', 'source' => 'phone'])->assertSessionHasErrors(['name', 'phone']);
-        $this->post('/enquiries', ['name' => 'Ok Name', 'phone' => '9876543210', 'source' => 'website'])->assertSessionHasErrors('source');   // "website" is only set by the website
+        $this->post('/enquiries', ['name' => 'Ok Name', 'phone' => '9876543210', 'source' => 'website'])->assertSessionHasErrors('source');   // the old website source is no longer offered
         $this->post('/enquiries', ['name' => 'Ok Name', 'phone' => '9876543210', 'source' => 'phone', 'preferred_date' => today()->subDay()->toDateString()])->assertSessionHasErrors('preferred_date');
         $this->assertSame(0, Enquiry::count());
     }
@@ -237,13 +237,26 @@ class EnquiryTest extends TestCase
 
     // ═══ separation ═══
 
+    public function test_a_row_with_the_retired_website_source_still_shows_without_error(): void
+    {
+        $legacy = Enquiry::create(['name' => 'Old Row', 'phone' => '9811100555', 'source' => 'website', 'status' => 'new', 'branch_id' => $this->branch->id]);
+        $this->assertSame('Website', $legacy->source_label);
+        $this->assertArrayNotHasKey('website', Enquiry::SOURCES);
+
+        $this->actingAs($this->admin);
+        $this->get('/enquiries')->assertOk();
+        $this->get("/enquiries/{$legacy->id}")->assertOk()->assertSee('Website');
+        $this->assertSame(1, $this->tabCount('all', ['source' => 'website']));
+        $this->get('/enquiries/create')->assertOk()->assertDontSee('value="website"', false);
+    }
+
     public function test_the_enquiry_inbox_is_shared_by_every_branch_of_the_clinic(): void
     {
         $north = Branch::create(['name' => 'North', 'code' => 'NOR', 'is_active' => true]);
         $e = $this->make();
-        $northEnquiry = app(EnquiryService::class)->capture(['name' => 'North Person', 'phone' => '9811100077'], $north, 'website');
+        $northEnquiry = app(EnquiryService::class)->capture(['name' => 'North Person', 'phone' => '9811100077'], $north, 'phone');
 
-        // Working in one branch, the front desk still sees a website enquiry that chose another one (it shows which branch).
+        // Working in one branch, the front desk still sees an enquiry that chose another one (it shows which branch).
         $this->admin->branches()->syncWithoutDetaching([$north->id]);
         $this->actingAs($this->admin)->post('/branch/switch', ['branch' => $north->id]);
         $this->assertSame(2, $this->tabCount('all'));

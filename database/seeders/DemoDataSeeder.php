@@ -344,8 +344,8 @@ class DemoDataSeeder extends Seeder
     {
         $service = app(EnquiryService::class);
         $branch = Branch::main();
-        $service->capture(['name' => 'Gopal Krishnan', 'phone' => '9811100301', 'treatment' => 'Braces & clear aligners', 'message' => 'Want to know the cost for my son (14).', 'preferred_date' => today()->addDays(2)->toDateString(), 'time_slot' => 'Evening (05:00 PM - 09:00 PM)'], $branch, 'website', '203.0.113.7');
-        $service->capture(['name' => 'Sathya Priya', 'phone' => '9811100302', 'treatment' => 'Root canal treatment', 'message' => 'Severe pain in lower molar since last night.'], $branch, 'website', '203.0.113.8');
+        $service->capture(['name' => 'Gopal Krishnan', 'phone' => '9811100301', 'treatment' => 'Braces & clear aligners', 'message' => 'Want to know the cost for my son (14).', 'preferred_date' => today()->addDays(2)->toDateString(), 'time_slot' => 'Evening (05:00 PM - 09:00 PM)'], $branch, 'walk_in', '203.0.113.7');
+        $service->capture(['name' => 'Sathya Priya', 'phone' => '9811100302', 'treatment' => 'Root canal treatment', 'message' => 'Severe pain in lower molar since last night.'], $branch, 'whatsapp', '203.0.113.8');
         $called = $service->capture(['name' => 'Ramesh Babu', 'phone' => '9811100303', 'treatment' => 'Dental implants'], $branch, 'phone');
         $service->contacted($called, 'Rang back: will visit this weekend.');
     }

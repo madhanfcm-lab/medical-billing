@@ -87,7 +87,8 @@ class PlaceholderDetectorTest extends TestCase
     public function test_the_migration_uses_the_same_lists_as_the_detector(): void
     {
         $migration = require base_path('database/migrations/2027_01_02_100001_add_setup_state_to_organizations.php');
-        $this->assertSame(PlaceholderDetector::EVIDENCE_TABLES, $migration::EVIDENCE_TABLES);
+        // the migration is history and still lists the six website_* tables (dropped later, so absent from the detector)
+        $this->assertSame(PlaceholderDetector::EVIDENCE_TABLES, array_values(array_filter($migration::EVIDENCE_TABLES, fn (string $t) => ! str_starts_with($t, 'website_'))));
         $this->assertSame(PlaceholderDetector::CONFIG_TABLES_EMPTY, $migration::CONFIG_TABLES_EMPTY);
         $this->assertSame(PlaceholderDetector::SYSTEM_EXPENSE_CATEGORIES, $migration::SYSTEM_EXPENSE_CATEGORIES);
     }

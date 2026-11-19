@@ -118,7 +118,7 @@ class AppointmentCalendarTest extends TestCase
     {
         $this->actingAs($this->rita)->get('/appointments/calendar')->assertSee('Booking requests')->assertSee('No requests waiting');
 
-        Enquiry::create(['name' => 'Meena Iyer', 'phone' => '9811100777', 'treatment' => 'Braces', 'source' => 'website', 'status' => 'new', 'branch_id' => Branch::main()->id]);
+        Enquiry::create(['name' => 'Meena Iyer', 'phone' => '9811100777', 'treatment' => 'Braces', 'source' => 'phone', 'status' => 'new', 'branch_id' => Branch::main()->id]);
         $this->actingAs($this->rita)->get('/appointments/calendar')->assertSee('Meena Iyer')->assertSee('Braces')->assertSee('data-book-enquiry', false);
         // the doctor has no enquiries permission, so no such panel
         $this->actingAs($this->doctorUser)->get('/appointments/calendar')->assertDontSee('Booking requests');

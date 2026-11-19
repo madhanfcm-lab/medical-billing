@@ -59,7 +59,7 @@ class EnquiryController extends Controller
 
     public function create(): View
     {
-        return view('enquiries.create', ['branches' => Branch::active()->orderBy('name')->get(['id', 'name']), 'sources' => array_diff_key(Enquiry::SOURCES, ['website' => 1]), 'currentBranch' => app(CurrentBranch::class)->writeId()]);
+        return view('enquiries.create', ['branches' => Branch::active()->orderBy('name')->get(['id', 'name']), 'sources' => Enquiry::SOURCES, 'currentBranch' => app(CurrentBranch::class)->writeId()]);
     }
 
     public function store(StoreEnquiryRequest $request): RedirectResponse|JsonResponse

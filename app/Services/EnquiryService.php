@@ -11,7 +11,7 @@ use App\Support\CurrentBranch;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** Enquiries from the website, the phone or the front desk, and what happens to them. */
+/** Enquiries from the phone, WhatsApp or the front desk, and what happens to them. */
 class EnquiryService
 {
     public function __construct(private readonly PatientService $patients) {}
@@ -22,12 +22,12 @@ class EnquiryService
      *
      * @param  array<string, mixed>  $data
      */
-    public function capture(array $data, Branch $branch, string $source = 'website', ?string $ip = null): Enquiry
+    public function capture(array $data, Branch $branch, string $source, ?string $ip = null): Enquiry
     {
         $current = app(CurrentBranch::class);
         $hadContext = $current->resolved();
         if (! $hadContext) {
-            $current->set($branch, $branch);   // a visitor to the website is not signed in: work inside the chosen branch
+            $current->set($branch, $branch);   // work inside the chosen branch when no signed-in context exists
         }
 
         try {

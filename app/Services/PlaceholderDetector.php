@@ -38,7 +38,6 @@ class PlaceholderDetector
         'inventory_purchases', 'inventory_transfers', 'inventory_suppliers', 'dental_findings', 'dental_plans', 'dental_plan_items',
         'dental_notes', 'dental_attachments', 'patient_accounts', 'patient_medical_profiles', 'patient_conditions',
         'patient_medications', 'patient_clinical_notes', 'patient_prescriptions', 'patient_documents', 'enquiries',
-        'website_articles', 'website_cases', 'website_events', 'website_photos', 'website_treatments', 'website_visits',   // dropped by the remove-website migration; skipped while absent
         'number_sequences',
         // later waves (skipped while the table does not exist)
         'inventory_purchase_returns', 'visit_consultations', 'therapy_plans', 'therapy_sessions',
@@ -190,15 +189,12 @@ class PlaceholderDetector
         if ($b->name !== 'Main Branch' || $b->code !== 'MAIN' || ! (bool) $b->is_active) {
             return false;
         }
-        foreach (['address', 'phone', 'email', 'photo_path', 'landmark', 'maps_url', 'hours', 'facilities', 'whatsapp', 'latitude', 'longitude', 'seo_title', 'seo_description', 'about', 'areas'] as $field) {
+        foreach (['address', 'phone', 'email'] as $field) {
             if (array_key_exists($field, $attrs) && $attrs[$field] !== null && $attrs[$field] !== '') {
                 return false;
             }
         }
-        if (array_key_exists('show_on_website', $attrs) && ! (bool) $attrs['show_on_website']) {
-            return false;
-        }
 
-        return ! array_key_exists('slug', $attrs) || in_array($attrs['slug'], [null, '', 'main-branch'], true);
+        return true;
     }
 }

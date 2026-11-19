@@ -9,14 +9,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Someone asking about treatment: from the website, a phone call or the front desk. Becomes a patient and an appointment when staff book it. */
+/** Someone asking about treatment: from a phone call, WhatsApp or the front desk. Becomes a patient and an appointment when staff book it. */
 class Enquiry extends Model
 {
     // The enquiry inbox is shared by the whole clinic: whoever is at the front desk sees every enquiry, whichever branch it was
     // for, with the branch shown on each one. (Patients, bills and so on stay inside their branch.)
     use Auditable, BelongsToOrganization;
 
-    public const SOURCES = ['website' => 'Website', 'phone' => 'Phone call', 'whatsapp' => 'WhatsApp', 'walk_in' => 'Walk-in'];
+    public const SOURCES = ['phone' => 'Phone call', 'whatsapp' => 'WhatsApp', 'walk_in' => 'Walk-in'];
 
     protected $guarded = ['id', 'branch_id', 'organization_id'];
 

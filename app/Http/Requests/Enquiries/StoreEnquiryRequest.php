@@ -31,7 +31,7 @@ class StoreEnquiryRequest extends FormRequest
             'preferred_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
             'time_slot' => ['nullable', 'string', 'max:60'],
             'message' => ['nullable', 'string', 'max:1000'],
-            'source' => ['required', Rule::in(array_diff(array_keys(Enquiry::SOURCES), ['website']))],
+            'source' => ['required', Rule::in(array_keys(Enquiry::SOURCES))],
         ];
     }
 
