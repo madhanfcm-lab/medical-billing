@@ -368,7 +368,10 @@ Route::middleware(['auth', 'active', 'verified.if.required', 'branch', 'subscrip
     Route::middleware('role:admin')->group(function () {
         Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    });
 
+    // Staff logins: the same permission the form requests check (the admin role has it by default).
+    Route::middleware('permission:users.manage')->group(function () {
         Route::resource('users', UserController::class)->except(['show', 'destroy']);
         Route::patch('/users/{user}/toggle', [UserController::class, 'toggle'])->name('users.toggle');
     });

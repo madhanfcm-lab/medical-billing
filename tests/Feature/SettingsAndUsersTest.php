@@ -120,4 +120,15 @@ class SettingsAndUsersTest extends TestCase
         $this->assertSame('₹0.00', money(null));
         $this->assertSame('15-10-2026', format_date('2026-10-15'));
     }
+
+    public function test_user_screens_follow_the_users_manage_permission(): void
+    {
+        $this->actingAs($this->admin)->get('/users')->assertOk();
+        $this->get('/users/create')->assertOk();
+
+        $rita = User::factory()->create()->assignRole('receptionist');
+        $this->actingAs($rita)->get('/users')->assertForbidden();
+        $this->get('/users/create')->assertForbidden();
+        $this->patch("/users/{$this->admin->id}/toggle")->assertForbidden();
+    }
 }
