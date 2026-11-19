@@ -83,6 +83,10 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         $query = $this->hasRole(Role::Admin->value) ? Branch::query()->where('branches.organization_id', $this->organization_id) : $this->branches();
 
+        if ($this->organization_id !== null) {
+            $query->where('branches.organization_id', $this->organization_id);   // a stray branch_user row to another clinic's branch grants nothing
+        }
+
         return $query->where('branches.is_active', true)->orderBy('branches.name')->get();
     }
 
