@@ -32,32 +32,6 @@ class Setting extends Model
         'patient_prefix' => 'PAT',
         'invoice_footer' => 'Thank you. Get well soon!',
 
-        // The public website (edited under Website → Content)
-        'site_tagline' => null,        // the big headline
-        'site_intro' => null,          // the sentence under it
-        'site_about' => null,          // "our story", paragraphs separated by a blank line
-        'site_hero_image' => null,
-        'site_whatsapp' => null,       // digits with country code, e.g. 919597815229
-        'site_public_phone' => null,
-        'site_public_email' => null,
-        'site_technology' => null,
-        'site_payment_info' => null,
-        'site_patients_treated' => null,
-        'site_insurance' => null,
-        'site_review_url' => null,     // the Google "write a review" link
-        'site_rating_value' => null,   // a REAL rating, e.g. 4.9
-        'site_rating_count' => null,
-        'site_instagram' => null,
-        'site_facebook' => null,
-        'site_youtube' => null,
-        'site_established' => null,    // the year the clinic opened
-        'site_location' => null,       // e.g. "Kundrathur, Chennai"
-        'site_seo_title' => null,      // the home page's title in search results
-        'site_seo_description' => null,
-        'site_google_place_id' => null,   // links the website to the Google Business listing (for the real rating and reviews)
-        'site_google_cache' => null,      // what Google last told us (JSON)
-        'site_google_verification' => null,   // Google Search Console verification code
-        'site_ga4_id' => null,         // optional Google Analytics 4 measurement ID
     ];
 
     /**

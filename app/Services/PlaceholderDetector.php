@@ -38,7 +38,6 @@ class PlaceholderDetector
         'inventory_purchases', 'inventory_transfers', 'inventory_suppliers', 'dental_findings', 'dental_plans', 'dental_plan_items',
         'dental_notes', 'dental_attachments', 'patient_accounts', 'patient_medical_profiles', 'patient_conditions',
         'patient_medications', 'patient_clinical_notes', 'patient_prescriptions', 'patient_documents', 'enquiries',
-        'website_articles', 'website_cases', 'website_events', 'website_photos', 'website_treatments', 'website_visits',
         'number_sequences',
         // later waves (skipped while the table does not exist)
         'inventory_purchase_returns', 'visit_consultations', 'therapy_plans', 'therapy_sessions',

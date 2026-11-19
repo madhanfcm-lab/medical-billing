@@ -202,7 +202,7 @@ class SpecialtyService
     /**
      * What the review screen and the report show for one organization.
      *
-     * @return array{dental_records: int, dental_doctors: int, dental_departments: int, dental_services: int, dental_treatments: int, doctors: int, departments: int, services: int, patients: int, invoices: int, hints: list<string>}
+     * @return array{dental_records: int, dental_doctors: int, dental_departments: int, dental_services: int, doctors: int, departments: int, services: int, patients: int, invoices: int, hints: list<string>}
      */
     public function evidence(Organization|int $organization): array
     {
@@ -237,7 +237,6 @@ class SpecialtyService
             'dental_doctors' => $matching('doctors', ['specialization'], self::DENTAL_TERMS),
             'dental_departments' => $matching('departments', ['name'], self::DENTAL_TERMS),
             'dental_services' => $matching('services', ['name', 'category'], array_merge(self::DENTAL_TERMS, self::SERVICE_EXTRA_TERMS)),
-            'dental_treatments' => $matching('website_treatments', ['title', 'category'], self::DENTAL_TERMS),
             'doctors' => $count('doctors'), 'departments' => $count('departments'), 'services' => $count('services'),
             'patients' => $count('patients'), 'invoices' => $count('invoices'),
             'hints' => $hints,

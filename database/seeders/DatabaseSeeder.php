@@ -12,7 +12,6 @@ class DatabaseSeeder extends Seeder
      *
      * Demo data stays available for demos and tests, on purpose and never by default:
      *   php artisan db:seed --class=DemoDataSeeder --force
-     * (HaryaTeamSeeder likewise: `--class=HaryaTeamSeeder`.)
      */
     public function run(): void
     {

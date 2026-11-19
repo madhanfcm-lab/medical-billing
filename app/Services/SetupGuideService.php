@@ -45,7 +45,7 @@ class SetupGuideService
         $item = fn (string $key, string $label, string $hint, string $route, string $icon, bool $done) => ['key' => $key, 'label' => $label, 'hint' => $hint, 'url' => route($route), 'icon' => $icon, 'done' => $done];
 
         return [
-            $item('branch', 'Branch details', 'Add the address and phone of your branch so they print on bills and show on your website.', 'branches.index', 'bi-geo-alt',
+            $item('branch', 'Branch details', 'Add the address and phone of your branch so they print on bills.', 'branches.index', 'bi-geo-alt',
                 Branch::query()->whereNotNull('address')->where('address', '!=', '')->whereNotNull('phone')->where('phone', '!=', '')->exists()),
             $item('doctors', 'Doctors', 'Add the doctors who see patients, with their consultation fees.', 'doctors.index', 'bi-person-badge', Doctor::query()->exists()),
             $item('employees', 'Employees', 'Add your staff for attendance and payroll.', 'employees.index', 'bi-people', Employee::query()->exists()),

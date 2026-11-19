@@ -27,12 +27,12 @@ class SpecialtyBackfillReport extends Command
 
             return [
                 $o->id, $o->name, $o->primarySpecialty()?->label() ?? '-', $e['dental_records'],
-                $e['dental_doctors'].'/'.$e['dental_departments'].'/'.$e['dental_services'].'/'.$e['dental_treatments'],
+                $e['dental_doctors'].'/'.$e['dental_departments'].'/'.$e['dental_services'],
                 $e['doctors'], $e['services'], $e['patients'], $e['invoices'], implode(', ', $e['hints']) ?: '-',
             ];
         })->all();
 
-        $this->table(['ID', 'Clinic', 'Suggested', 'Dental records', 'Dental-looking doctors/depts/services/treatments', 'Doctors', 'Services', 'Patients', 'Bills', 'Hints'], $rows);
+        $this->table(['ID', 'Clinic', 'Suggested', 'Dental records', 'Dental-looking doctors/depts/services', 'Doctors', 'Services', 'Patients', 'Bills', 'Hints'], $rows);
         $this->line('Dental stays available to these clinics until a super admin confirms a specialty.');
 
         return self::SUCCESS;

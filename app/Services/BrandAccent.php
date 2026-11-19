@@ -6,7 +6,7 @@ use App\Models\Setting;
 use App\Support\Color;
 
 /**
- * The clinic's one brand colour. The public website, patient portal and error pages ship static Light and Dark tokens
+ * The clinic's one brand colour. The patient portal and error pages ship static Light and Dark tokens
  * (public/css/site.css); the only thing a clinic customises is this accent, held in the `brand_accent` setting (#RRGGBB).
  * For any accent this builds the handful of accent-derived tokens (hover, text, tint, ...) for both modes, keeping text
  * readable. When the accent equals the built-in default nothing is emitted, because the static tokens already match.

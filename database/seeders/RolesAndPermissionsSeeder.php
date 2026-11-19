@@ -26,7 +26,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'employees.manage', 'salary.manage',
         'reports.view',
         'audit.view',
-        'settings.manage', 'users.manage', 'branches.manage', 'website.manage',
+        'settings.manage', 'users.manage', 'branches.manage',
     ];
 
     public function run(): void
