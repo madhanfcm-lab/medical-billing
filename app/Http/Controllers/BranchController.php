@@ -10,6 +10,9 @@ use App\Support\SiteImages;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -40,9 +43,30 @@ class BranchController extends Controller
 
     public function store(BranchRequest $request): RedirectResponse
     {
-        $branch = Branch::create($this->data($request));
+        $data = $this->data($request);
+        $branch = $this->withinPlan($request, null, fn () => Branch::create($data));
 
         return redirect()->route('branches.index')->with('success', "Branch {$branch->name} added. Give your staff access to it from Users.");
+    }
+
+    /**
+     * Run a save that may add an active branch with the organization row locked, so two simultaneous saves cannot both
+     * pass the plan's branch limit (the form request's check alone is not safe against that).
+     */
+    private function withinPlan(BranchRequest $request, ?Branch $branch, \Closure $save): mixed
+    {
+        $becomesActive = $request->boolean('is_active') && (! $branch || ! $branch->is_active);
+
+        return DB::transaction(function () use ($becomesActive, $save) {
+            if ($becomesActive && ($orgId = app(CurrentBranch::class)->filterOrganizationId())) {
+                $org = Organization::query()->whereKey($orgId)->lockForUpdate()->first();
+                if ($org && ! $org->canAddBranch()) {
+                    throw ValidationException::withMessages(['name' => "Your plan includes {$org->max_branches} active ".Str::plural('branch', $org->max_branches).' and all are in use. Contact us to add another branch.']);
+                }
+            }
+
+            return $save();
+        });
     }
 
     public function edit(Branch $branch): View
@@ -52,7 +76,8 @@ class BranchController extends Controller
 
     public function update(BranchRequest $request, Branch $branch): RedirectResponse
     {
-        $branch->update($this->data($request, $branch));
+        $data = $this->data($request, $branch);
+        $this->withinPlan($request, $branch, fn () => $branch->update($data));
 
         return redirect()->route('branches.index')->with('success', "Branch {$branch->name} updated.");
     }

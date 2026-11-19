@@ -212,4 +212,42 @@ class WebsiteSecurityTest extends TestCase
 
         $this->post('/beta/track', ['type' => 'call', 'path' => '/x', 'label' => str_repeat('l', 121)])->assertSessionHasErrors('label');
     }
+
+    // ═══ A1 / A4 ═══
+
+    public function test_a_stray_branch_user_row_to_another_clinic_grants_no_access(): void
+    {
+        $nurse = $this->staff($this->a, $this->branchA, 'receptionist');
+        \DB::table('branch_user')->insert(['user_id' => $nurse->id, 'branch_id' => $this->branchB->id]);
+
+        $ids = $nurse->fresh()->accessibleBranches()->pluck('id')->all();
+        $this->assertSame([$this->branchA->id], $ids);
+
+        $this->actingAs($nurse)->post('/branch/switch', ['branch' => $this->branchB->id])->assertForbidden();
+        // even with the other clinic's branch id forced into the session, the request resolves to the user's own clinic
+        $request = \Illuminate\Http\Request::create('/dashboard');
+        $request->setUserResolver(fn () => $nurse->fresh());
+        $request->setLaravelSession(app('session.store'));
+        $request->session()->put(\App\Http\Middleware\ResolveBranch::SESSION_KEY, $this->branchB->id);
+        app(\App\Http\Middleware\ResolveBranch::class)->handle($request, fn () => response('ok'));
+        $current = app(\App\Support\CurrentBranch::class);
+        $this->assertSame($this->a->id, $current->filterOrganizationId());
+        $this->assertSame($this->branchA->id, $current->model()->id);
+        $current->clear();
+
+        $admin = $this->staff($this->a, $this->branchA);
+        $this->assertSame([$this->branchA->id], $admin->accessibleBranches()->pluck('id')->all());
+    }
+
+    public function test_the_branch_limit_still_holds_for_sequential_saves(): void
+    {
+        $admin = $this->staff($this->a, $this->branchA);   // plan: 2 active branches, 1 in use
+
+        $this->actingAs($admin)->post('/branches', ['name' => 'Second', 'code' => 'S2', 'is_active' => 1])->assertSessionHasNoErrors();
+        $this->post('/branches', ['name' => 'Third', 'code' => 'S3', 'is_active' => 1])->assertSessionHasErrors('name');
+        $this->assertSame(2, $this->a->fresh()->activeBranchCount());
+
+        $this->post('/branches', ['name' => 'Third inactive', 'code' => 'S4'])->assertSessionHasNoErrors();   // inactive branches are not limited
+        $this->assertSame(3, Branch::query()->withoutGlobalScopes()->where('organization_id', $this->a->id)->count());
+    }
 }
