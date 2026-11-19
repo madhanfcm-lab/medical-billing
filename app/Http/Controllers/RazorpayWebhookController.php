@@ -20,7 +20,7 @@ class RazorpayWebhookController extends Controller
         $payment = $request->json('payload.payment.entity');
 
         if (in_array($event, ['payment.captured', 'order.paid'], true) && ($orderId = $payment['order_id'] ?? $request->json('payload.order.entity.id')) && ($paymentId = $payment['id'] ?? null)) {
-            $online->complete($orderId, $paymentId);
+            $online->complete($orderId, $paymentId, ['amount' => $payment['amount'] ?? null, 'currency' => $payment['currency'] ?? null]);
         }
 
         return response('ok');

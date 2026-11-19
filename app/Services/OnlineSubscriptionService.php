@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Organization;
 use App\Models\SubscriptionOrder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /** Pay the subscription online: start an order, then turn it into a recorded payment once Razorpay confirms it. */
@@ -39,14 +40,27 @@ class OnlineSubscriptionService
      * The gateway says this order was paid. Safe to call twice (browser and webhook both report it): the payment is recorded once.
      * Returns the order, now paid.
      */
-    public function complete(string $gatewayOrderId, string $gatewayPaymentId): ?SubscriptionOrder
+    /**
+     * @param  array{amount: mixed, currency: mixed}|null  $captured  what the gateway says it captured (webhook); when given, it must
+     *                                                                 match the order's amount (paise) and INR or the order is NOT marked paid
+     */
+    public function complete(string $gatewayOrderId, string $gatewayPaymentId, ?array $captured = null): ?SubscriptionOrder
     {
-        return DB::transaction(function () use ($gatewayOrderId, $gatewayPaymentId) {
+        return DB::transaction(function () use ($gatewayOrderId, $gatewayPaymentId, $captured) {
             $order = SubscriptionOrder::query()->where('gateway_order_id', $gatewayOrderId)->lockForUpdate()->first();
             if (! $order) {
                 return null;
             }
             if ($order->status === 'paid') {
+                return $order;
+            }
+
+            if ($captured !== null && (! is_numeric($captured['amount'] ?? null) || (int) $captured['amount'] !== to_paise($order->amount) || strtoupper((string) ($captured['currency'] ?? '')) !== 'INR')) {
+                Log::warning('Razorpay payment does not match the order; order left unpaid.', [
+                    'gateway_order_id' => $gatewayOrderId, 'gateway_payment_id' => $gatewayPaymentId,
+                    'expected_paise' => to_paise($order->amount), 'got_amount' => $captured['amount'] ?? null, 'got_currency' => $captured['currency'] ?? null,
+                ]);
+
                 return $order;
             }
 

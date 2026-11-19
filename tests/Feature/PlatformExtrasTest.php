@@ -277,9 +277,9 @@ class PlatformExtrasTest extends TestCase
         return $this->call('POST', '/webhooks/razorpay', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_RAZORPAY_SIGNATURE' => $signature], $body);
     }
 
-    private function captured(string $order = 'order_ABC123', string $payment = 'pay_HOOK1'): array
+    private function captured(string $order = 'order_ABC123', string $payment = 'pay_HOOK1', int $amount = 200000, string $currency = 'INR'): array
     {
-        return ['event' => 'payment.captured', 'payload' => ['payment' => ['entity' => ['id' => $payment, 'order_id' => $order, 'status' => 'captured']]]];
+        return ['event' => 'payment.captured', 'payload' => ['payment' => ['entity' => ['id' => $payment, 'order_id' => $order, 'status' => 'captured', 'amount' => $amount, 'currency' => $currency]]]];
     }
 
     public function test_the_webhook_records_a_payment_even_if_the_browser_was_closed(): void
@@ -293,6 +293,26 @@ class PlatformExtrasTest extends TestCase
         $this->assertSame('pay_HOOK1', OrganizationPayment::first()->gateway_payment_id);
         $this->assertSame('paid', SubscriptionOrder::first()->status);
         $this->assertSame(today()->addMonthNoOverflow()->toDateString(), $this->alpha->fresh()->paid_until->toDateString());
+    }
+
+    public function test_the_webhook_does_not_mark_an_order_paid_when_amount_or_currency_differ(): void
+    {
+        $this->startOnline(1);
+        $expected = to_paise(SubscriptionOrder::first()->amount);
+
+        foreach ([$this->captured('order_ABC123', 'pay_LOW', 100, 'INR'), $this->captured('order_ABC123', 'pay_USD', $expected, 'USD')] as $payload) {
+            $this->webhook($payload)->assertOk();   // 200 so Razorpay does not retry forever
+        }
+        $noAmount = $this->captured();
+        unset($noAmount['payload']['payment']['entity']['amount']);
+        $this->webhook($noAmount)->assertOk();
+
+        $this->assertSame(0, OrganizationPayment::count());
+        $this->assertSame('created', SubscriptionOrder::first()->status);
+
+        $this->webhook($this->captured('order_ABC123', 'pay_OK', $expected))->assertOk();
+        $this->assertSame(1, OrganizationPayment::count());
+        $this->assertSame('paid', SubscriptionOrder::first()->status);
     }
 
     public function test_the_webhook_ignores_forgeries_other_events_and_unknown_orders(): void
