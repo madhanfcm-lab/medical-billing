@@ -170,7 +170,10 @@ class PublicWebsiteController extends Controller
     {
         $site = new WebsiteContent;   // one per request: it never carries one clinic's data into another's page
         $now = now()->toDateString();
-        $urls = collect([['/', $now, '1.0'], ['/about', $now, '0.6'], ['/treatments', $now, '0.9'], ['/contact', $now, '0.8'], ['/technology', $now, '0.5'], ['/patient-resources', $now, '0.6'], ['/team', $now, '0.7'], ['/book', $now, '0.9'], ['/privacy', null, '0.2']]);
+        $urls = collect([['/', $now, '1.0'], ['/about', $now, '0.6'], ['/treatments', $now, '0.9'], ['/contact', $now, '0.8'], ['/technology', $now, '0.5'], ['/patient-resources', $now, '0.6'], ['/book', $now, '0.9'], ['/privacy', null, '0.2']]);
+        if ($site->doctors()->isNotEmpty()) {
+            $urls->push(['/team', $now, '0.7']);   // an empty Team page is not worth indexing
+        }
         $site->doctors()->each(fn ($d) => $urls->push(['/team/'.Str::slug($d->name), $now, '0.6']));
         if ($site->photos()->isNotEmpty()) {
             $urls->push(['/gallery', $now, '0.4']);
