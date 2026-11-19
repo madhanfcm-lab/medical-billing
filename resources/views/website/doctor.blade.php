@@ -3,7 +3,7 @@
 @section('description', \Illuminate\Support\Str::limit(trim($d->name.($d->qualifications ? ' ('.$d->qualifications.')' : '').($d->specialization ? ', '.$d->specialization : '').' at '.$clinic.', '.$site->text('location').'. '.($d->bio ?? '')), 158))
 @if ($d->photo_path)@section('og_image', \App\Support\SiteImages::url($d->photo_path))@endif
 @push('head')
-<script type="application/ld+json">{!! json_encode(array_filter(['@@context' => 'https://schema.org', '@type' => 'Person', 'name' => $d->name, 'jobTitle' => $d->specialization, 'description' => $d->bio, 'image' => $d->photo_path ? \App\Support\SiteImages::url($d->photo_path) : null, 'url' => url()->current(), 'worksFor' => ['@type' => $site->schemaType(), 'name' => $clinic, 'url' => url('/')]]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+<script type="application/ld+json">{!! json_encode(array_filter(['@@context' => 'https://schema.org', '@type' => 'Person', 'name' => $d->name, 'jobTitle' => $d->specialization, 'description' => $d->bio, 'image' => $d->photo_path ? \App\Support\SiteImages::url($d->photo_path) : null, 'url' => url()->current(), 'worksFor' => ['@type' => $site->schemaType(), 'name' => $clinic, 'url' => url('/')]]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endpush
 @section('content')
 @include('website.partials.page-hero', ['current' => $d->name, 'trail' => ['Our Doctors' => route('site.doctors')], 'heading' => e($d->name), 'lead' => $d->specialization])

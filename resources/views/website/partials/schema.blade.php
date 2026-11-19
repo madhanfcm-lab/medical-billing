@@ -14,4 +14,4 @@
     $site_node = ['@type' => 'WebSite', '@id' => url('/').'#website', 'url' => url('/'), 'name' => $clinic, 'inLanguage' => 'en-IN'];
     $all = $graph->push($site_node)->all();
 @endphp
-<script type="application/ld+json">{!! json_encode(['@@context' => 'https://schema.org', '@graph' => $all], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+<script type="application/ld+json">{!! json_encode(['@@context' => 'https://schema.org', '@graph' => $all], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>

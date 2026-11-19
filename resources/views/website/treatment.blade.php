@@ -4,8 +4,8 @@
 @if ($treatment->image)@section('og_image', $treatment->image)@endif
 @php $paras = preg_split('/\R{2,}/', trim((string) $treatment->body)); @endphp
 @push('head')
-<script type="application/ld+json">{!! json_encode(['@@context' => 'https://schema.org', '@type' => 'MedicalProcedure', 'name' => $treatment->title, 'description' => $treatment->summary, 'url' => url()->current()], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
-@if ($faqs)<script type="application/ld+json">{!! json_encode(['@@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => collect($faqs)->map(fn ($f) => ['@type' => 'Question', 'name' => $f['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']]])->all()], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>@endif
+<script type="application/ld+json">{!! json_encode(['@@context' => 'https://schema.org', '@type' => 'MedicalProcedure', 'name' => $treatment->title, 'description' => $treatment->summary, 'url' => url()->current()], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@if ($faqs)<script type="application/ld+json">{!! json_encode(['@@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => collect($faqs)->map(fn ($f) => ['@type' => 'Question', 'name' => $f['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']]])->all()], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>@endif
 @endpush
 @section('content')
 @include('website.partials.page-hero', ['current' => $treatment->title, 'trail' => ['Treatments' => route('site.treatments')], 'heading' => e($treatment->title), 'lead' => $treatment->summary])
