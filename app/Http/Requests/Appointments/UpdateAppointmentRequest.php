@@ -24,6 +24,12 @@ class UpdateAppointmentRequest extends StoreAppointmentRequest
 
     public function after(): array
     {
-        return [fn ($v) => $this->checkSlot($v, (int) $this->input('duration_minutes'))];
+        return [function ($v) {
+            $current = $this->route('appointment');
+            $moved = (string) $this->input('appointment_date') !== $current->appointment_date->toDateString()
+                || substr((string) $this->input('appointment_time'), 0, 5) !== substr((string) $current->appointment_time, 0, 5);
+
+            $this->checkSlot($v, (int) $this->input('duration_minutes'), $moved);
+        }];
     }
 }

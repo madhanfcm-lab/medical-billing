@@ -109,7 +109,7 @@ class AppointmentService
     /** The slot passed and the patient did not come. */
     public function markNoShow(Appointment $appointment): Appointment
     {
-        if ($appointment->appointment_date->isFuture()) {
+        if ($appointment->starts_at->isFuture()) {
             throw ValidationException::withMessages(['status' => __('This appointment is still in the future.')]);
         }
 

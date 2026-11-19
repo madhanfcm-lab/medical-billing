@@ -242,6 +242,46 @@ class AppointmentTest extends TestCase
         $this->assertSame(AppointmentStatus::NoShow, $a->fresh()->status);
     }
 
+    public function test_no_show_compares_the_time_too_so_a_later_slot_today_is_refused(): void
+    {
+        $later = $this->book(['appointment_date' => today()->toDateString(), 'appointment_time' => '15:00']);   // now is 08:00
+        $this->actingAs($this->rita)->post("/appointments/{$later->id}/no-show")->assertSessionHasErrors('status');
+        $this->assertSame(AppointmentStatus::Scheduled, $later->fresh()->status);
+
+        $this->travelTo(today()->setTime(15, 30));
+        $this->actingAs($this->rita)->post("/appointments/{$later->id}/no-show")->assertSessionHasNoErrors();
+        $this->assertSame(AppointmentStatus::NoShow, $later->fresh()->status);
+    }
+
+    public function test_editing_the_reason_or_doctor_of_todays_earlier_appointment_works_but_moving_it_to_a_passed_time_does_not(): void
+    {
+        $a = $this->book(['appointment_date' => today()->toDateString(), 'appointment_time' => '09:00']);
+        $this->travelTo(today()->setTime(11, 0));   // the 09:00 slot has begun
+
+        $same = ['appointment_date' => today()->toDateString(), 'appointment_time' => '09:00'];
+        $this->actingAs($this->rita)->put("/appointments/{$a->id}", $this->payload($same + ['reason' => 'Changed reason', 'doctor_id' => $this->iyer->id]))->assertSessionHasNoErrors();
+        $this->assertSame('Changed reason', $a->fresh()->reason);
+        $this->assertSame($this->iyer->id, $a->fresh()->doctor_id);
+
+        $this->put("/appointments/{$a->id}", $this->payload(['appointment_date' => today()->toDateString(), 'appointment_time' => '09:30']))->assertSessionHasErrors('appointment_time');
+    }
+
+    public function test_follow_up_and_enquiry_must_belong_to_the_patient_being_booked(): void
+    {
+        $other = Patient::factory()->create();
+        $theirs = \App\Models\FollowUp::factory()->create(['patient_id' => $other->id]);
+        $mine = \App\Models\FollowUp::factory()->create(['patient_id' => $this->patient->id]);
+
+        $this->actingAs($this->rita)->post('/appointments', $this->payload(['follow_up_id' => $theirs->id]))->assertSessionHasErrors('follow_up_id');
+        $this->assertSame(0, Appointment::count());
+        $this->post('/appointments', $this->payload(['follow_up_id' => $mine->id]))->assertSessionHasNoErrors();
+        $this->assertSame(1, Appointment::count());
+
+        $enquiry = \App\Models\Enquiry::create(['name' => 'Asker', 'phone' => '9811100055', 'patient_id' => $other->id]);
+        $this->post('/appointments', $this->payload(['enquiry_id' => $enquiry->id, 'appointment_time' => '11:30']))->assertSessionHasErrors('enquiry_id');
+        $this->assertSame(1, Appointment::count());
+    }
+
     // ═══ who can do what ═══
 
     public function test_doctors_only_look_at_their_own_appointments(): void

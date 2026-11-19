@@ -70,6 +70,18 @@ class StoreAppointmentRequest extends FormRequest
                 return;
             }
 
+            // A follow-up always belongs to one patient; an enquiry already linked to a patient must be that same patient.
+            $patientId = $this->wantsNewPatient() ? null : (int) $this->input('patient_id');
+            if ($this->filled('follow_up_id') && \App\Models\FollowUp::query()->whereKey($this->input('follow_up_id'))->where('patient_id', '!=', $patientId ?? 0)->exists()) {
+                $v->errors()->add('follow_up_id', __('This follow-up belongs to a different patient.'));
+            }
+            if ($this->filled('enquiry_id') && \App\Models\Enquiry::query()->whereKey($this->input('enquiry_id'))->whereNotNull('patient_id')->where('patient_id', '!=', $patientId ?? 0)->exists()) {
+                $v->errors()->add('enquiry_id', __('This enquiry belongs to a different patient.'));
+            }
+            if ($v->errors()->isNotEmpty()) {
+                return;
+            }
+
             if ($this->wantsNewPatient()) {
                 // the same person registered twice: same mobile number AND same name in this branch
                 $twin = Patient::query()->where('phone', $this->input('new_patient.phone'))

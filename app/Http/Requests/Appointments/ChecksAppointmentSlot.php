@@ -8,7 +8,8 @@ use Illuminate\Support\Carbon;
 /** The two checks every request that picks a day and a time shares. */
 trait ChecksAppointmentSlot
 {
-    protected function checkSlot(Validator $v, int $minutes): void
+    /** @param  bool  $checkPast  false when the day and time are unchanged (editing the reason or doctor of an appointment that has begun) */
+    protected function checkSlot(Validator $v, int $minutes, bool $checkPast = true): void
     {
         if ($v->errors()->isNotEmpty()) {
             return;
@@ -17,7 +18,7 @@ trait ChecksAppointmentSlot
         $date = (string) $this->input('appointment_date');
         $time = (string) $this->input('appointment_time');
 
-        if ($date === today()->toDateString() && $time < now()->format('H:i')) {
+        if ($checkPast && $date === today()->toDateString() && $time < now()->format('H:i')) {
             $v->errors()->add('appointment_time', __('That time has already passed today. Choose a later time.'));
 
             return;
