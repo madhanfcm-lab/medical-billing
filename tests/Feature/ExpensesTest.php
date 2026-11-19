@@ -652,6 +652,21 @@ class ExpensesTest extends TestCase
         $this->assertSame(0, $svc->generateDue());
     }
 
+    public function test_a_broken_schedule_is_logged_and_skipped_while_others_still_run(): void
+    {
+        $bad = $this->schedule(['title' => 'Orphan']);
+        $good = $this->schedule(['title' => 'Good']);
+        \DB::statement('PRAGMA defer_foreign_keys = ON');
+        \DB::table('expense_recurrings')->where('id', $bad->id)->update(['branch_id' => 987654]);
+        \Log::spy();
+
+        $this->assertSame(3, app(ExpenseRecurringService::class)->generateDue());   // only the good schedule produced expenses
+
+        $this->assertSame(3, Expense::withoutGlobalScopes()->where('expense_recurring_id', $good->id)->count());
+        $this->assertSame(0, Expense::withoutGlobalScopes()->where('expense_recurring_id', $bad->id)->count());
+        \Log::shouldHaveReceived('warning')->once();
+    }
+
     public function test_recurring_respects_end_date_pause_and_month_end_anchor(): void
     {
         $svc = app(ExpenseRecurringService::class);

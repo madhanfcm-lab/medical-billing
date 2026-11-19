@@ -9,6 +9,8 @@ use App\Models\ExpenseRecurring;
 use App\Support\CurrentBranch;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Recurring expenses: a schedule (start date + frequency + optional end date) that creates one expense per due date.
@@ -80,7 +82,12 @@ class ExpenseRecurringService
 
         $created = 0;
         foreach ($ids as $id) {
-            $created += DB::transaction(fn () => $this->generateFor($id, $asOf));
+            try {
+                $created += DB::transaction(fn () => $this->generateFor($id, $asOf));
+            } catch (Throwable $e) {
+                // one broken schedule (e.g. its branch is gone) must not stop the others, or other clinics' schedules
+                Log::warning('Recurring expense schedule skipped.', ['expense_recurring_id' => $id, 'error' => $e::class.': '.$e->getMessage()]);
+            }
         }
 
         return $created;
