@@ -173,4 +173,43 @@ class WebsiteSecurityTest extends TestCase
         $this->actingAs($staffA)->get('/beta/brand/logo')->assertOk();
         $this->assertSame('BBB-LOGO', file_get_contents($this->actingAs($staffA)->get('/beta/brand/logo')->baseResponse->getFile()->getPathname()));
     }
+
+    // ═══ E5 ═══
+
+    public function test_social_and_review_links_must_be_http_or_https(): void
+    {
+        $admin = $this->staff($this->a, $this->branchA);
+        foreach (['site_review_url', 'site_instagram', 'site_facebook', 'site_youtube'] as $key) {
+            $this->actingAs($admin)->put('/website', [$key => 'javascript:alert(1)'])->assertSessionHasErrors($key);
+            $this->put('/website', [$key => 'ftp://example.com/x'])->assertSessionHasErrors($key);
+            $this->put('/website', [$key => 'https://example.com/x'])->assertSessionHasNoErrors();
+        }
+    }
+
+    // ═══ E7 / E8 ═══
+
+    public function test_the_sitemap_lists_team_only_when_there_is_a_public_doctor(): void
+    {
+        $this->assertStringNotContainsString('/beta/team', $this->get('/beta/sitemap.xml')->assertOk()->getContent());
+        $this->assertStringContainsString('/beta/about', $this->get('/beta/sitemap.xml')->getContent());
+
+        $this->make(new Doctor(['name' => 'Dr Visible', 'specialization' => 'Ortho', 'is_active' => true, 'show_on_website' => true]), $this->b);
+        Cache::flush();
+        $xml = $this->get('/beta/sitemap.xml')->getContent();
+        $this->assertStringContainsString('<loc>'.url('/beta/team').'</loc>', $xml);
+    }
+
+    public function test_track_ignores_events_whose_path_is_not_a_site_path(): void
+    {
+        $count = fn () => \App\Models\WebsiteEvent::query()->withoutGlobalScopes()->count();
+
+        $this->post('/beta/track', ['type' => 'call', 'path' => '/treatments'])->assertNoContent();
+        $this->assertSame(1, $count());
+
+        $this->post('/beta/track', ['type' => 'call', 'path' => 'javascript:alert(1)'])->assertNoContent();
+        $this->post('/beta/track', ['type' => 'call', 'path' => '/'.str_repeat('a', 300)])->assertNoContent();
+        $this->assertSame(1, $count());
+
+        $this->post('/beta/track', ['type' => 'call', 'path' => '/x', 'label' => str_repeat('l', 121)])->assertSessionHasErrors('label');
+    }
 }
