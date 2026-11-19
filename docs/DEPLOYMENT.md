@@ -7,7 +7,7 @@ Facts below were checked against the repository; the file that confirms each one
 
 Related documents:
 - `docs/transformation/PLAN.md` (sections 4, 9, 9b, 11, 14, 16): placeholder clinic, migrations, destructive changes, rollback limits.
-- `docs/phase-a3-inventory-accounting.md`, `docs/phase-b1-consultations.md`, `docs/phase-b2-website-onboarding.md`.
+- `docs/phase-a3-inventory-accounting.md`, `docs/phase-b1-consultations.md`.
 - `docs/mysql-validation.md` and `docs/transformation/MYSQL_GATE.md` (the MySQL validation already run on a local server, and the procedure used; see section 16).
 
 ## 0. Ground rules
@@ -15,7 +15,7 @@ Related documents:
 - Never run a migration, seeder or reset against a database you have not identified by name and host.
 - Never regenerate `APP_KEY` on an installation that has data.
 - Never commit `.env`, database dumps, or `storage/app/private` to git. `.gitignore` covers `.env` and `/storage/*.key`. `storage/app/.gitignore` ignores everything under `storage/app/` except `private/` and `public/`, and `storage/app/private/.gitignore` ignores the contents of `private/`. So `storage/app/backups/` and `storage/app/private` are ignored too. The root `.gitignore` does **not** cover `*.sql` or `*.sql.gz` dump files, so keep dumps outside the project folder, as section 10 does.
-- Do not run `DemoDataSeeder` or `HaryaTeamSeeder` on a production database.
+- Do not run `DemoDataSeeder` on a production database.
 
 ## 1. Server requirements
 
@@ -26,7 +26,7 @@ Related documents:
 - MySQL 8 with the `utf8mb4` character set. Use the exact production MySQL 8 minor version for the final validation (section 16).
 - Writable directories for the application user: `storage/` and `bootstrap/cache/`.
 - A cron entry for the Laravel scheduler, and a process manager (for example Supervisor) for the queue worker.
-- Outbound HTTPS to the front-end CDNs used by the pages (Bootstrap, jQuery, DataTables, Select2, SweetAlert2, Toastr, Chart.js, FullCalendar, fonts), unless they are vendored locally (README, "Offline use"). Outbound HTTPS to Razorpay if online payments are used, and to Google Places if the Google rating is used.
+- Outbound HTTPS to the front-end CDNs used by the pages (Bootstrap, jQuery, DataTables, Select2, SweetAlert2, Toastr, Chart.js, FullCalendar, fonts), unless they are vendored locally (README, "Offline use"). Outbound HTTPS to Razorpay if online payments are used.
 - An SMTP server if e-mail is used (`MAIL_MAILER=smtp`).
 - Server timezone does not change when jobs run. `config/app.php` sets PHP's default timezone from `APP_TIMEZONE`, and `routes/console.php` sets no other schedule timezone, so schedule times are read in `APP_TIMEZONE`. The cron line runs every minute, so the server clock only affects timestamps in the shell and logs.
 
@@ -97,12 +97,11 @@ Copy `.env.example` to `.env` and set every value below. Keep `.env` readable on
 
 Keys the code reads but that are **not** in `.env.example` (names and defaults from `config/`):
 - `SESSION_SECURE_COOKIE`: see above.
-- `GOOGLE_PLACES_API_KEY` (**secret**, `config/services.php`): Google rating and reviews on the website. Optional. The daily `website:sync-google` job does nothing unless this key is set and the clinic has a Place ID in its website settings.
 - `RECORDS_DISK` (default `local`, which is `storage/app/private`) and `RECORDS_MAX_UPLOAD_KB` (default `10240`): clinical file storage (`config/records.php`; section 9).
 - `API_TOKEN_TTL_DAYS` (30), `API_MAX_TOKENS_PER_USER` (10), `API_RATE_LIMIT` (120 per token), `API_RATE_LIMIT_IP` (300 per IP), `API_LOGIN_ATTEMPTS` (5 per e-mail), `API_LOGIN_ATTEMPTS_IP` (20 per IP): REST API limits (`config/api.php`). Optional.
 - `PAYROLL_LEAVE_IS_PAID` (true), `PAYROLL_UNMARKED_DAYS_PAID` (true): payroll behaviour (`config/payroll.php`). Optional.
 
-Secrets in this list: `APP_KEY`, `DB_PASSWORD`, `REDIS_PASSWORD` (if used), `MAIL_USERNAME`, `MAIL_PASSWORD`, `ADMIN_PASSWORD` (if set), `SUPER_ADMIN_PASSWORD` (if set), `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `GOOGLE_PLACES_API_KEY`.
+Secrets in this list: `APP_KEY`, `DB_PASSWORD`, `REDIS_PASSWORD` (if used), `MAIL_USERNAME`, `MAIL_PASSWORD`, `ADMIN_PASSWORD` (if set), `SUPER_ADMIN_PASSWORD` (if set), `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
 
 The `.env.example` values that must not reach production unchanged: `APP_ENV=local`, `APP_DEBUG=true`, `APP_URL=http://localhost`, `DB_USERNAME=root`, `LOG_LEVEL=debug`, `MAIL_MAILER=log`, `MAIL_FROM_ADDRESS=hello@example.com`.
 
@@ -151,7 +150,7 @@ Each step is one command. Run them from the application folder as the applicatio
    php artisan clinic:make-owner you@yourcompany.com
    ```
 
-8. **Storage link (optional).** The clinic logo and the website images are served by the application itself (`/brand/logo`, `/site-media/...`, through `BrandController` and `SiteMediaController`, which read the `public` disk). So the logo does not need this step. `composer setup` runs it anyway. It creates `public/storage`, which `.gitignore` excludes. To create it:
+8. **Storage link (optional).** The clinic logo is served by the application itself (`/brand/logo`, through `BrandController`, which reads the `public` disk). So the logo does not need this step. `composer setup` runs it anyway. It creates `public/storage`, which `.gitignore` excludes. To create it:
    ```bash
    php artisan storage:link
    ```
@@ -180,11 +179,11 @@ Do not run `php artisan migrate:fresh` or `db:wipe` on a production database. Th
 
 **Set up the first clinic.** On Customers, open the placeholder and press **"Set up this clinic"**. The form asks for:
 - the clinic name,
-- the primary specialty (the form options and the specialty presets are described in `docs/phase-b2-website-onboarding.md`),
+- the primary specialty (the form options are listed on the platform panel's new-customer screen),
 - the branch details,
 - the first clinic admin (name, e-mail, password).
 
-This renames the organization, sets the specialty, applies the specialty presets (departments, services with starting fees, inventory categories, website wording), creates the clinic admin, and marks the clinic `configured`.
+This renames the organization, sets the specialty, applies the specialty presets (departments, services with starting fees, inventory categories), creates the clinic admin, and marks the clinic `configured`.
 
 **Warnings:**
 - The placeholder becomes `configured` **permanently** as soon as it holds any evidence: one patient, visit, invoice, a changed setting, a second branch, an API token, a paid subscription, and so on (PLAN section 4). **Do not use the placeholder to test the system.** Use a real clinic, or create a second organization for tests.
@@ -220,8 +219,6 @@ Scheduled jobs (`routes/console.php`, times in `APP_TIMEZONE`):
 | 00:10 | `emi:mark-overdue` | Flags unpaid EMI instalments past their due date as Overdue |
 | 00:15 | `followups:mark-missed` | Marks scheduled follow-ups from before today as Missed |
 | 00:20 | `expenses:generate-recurring` | Creates due recurring expenses (as "submitted") for approval. Idempotent |
-| 02:30 | `website:prune-visits` | Deletes website visit and tap records older than 400 days (`--days`, minimum 30) |
-| 03:10 | `website:sync-google` | Refreshes the Google rating and reviews. Does nothing unless `GOOGLE_PLACES_API_KEY` is set and the clinic has a Place ID |
 
 Run `php artisan schedule:list` on the server to see the schedule as the server reads it. Missed nights are not critical: lists and the dashboard calculate overdue status live (README).
 
@@ -252,7 +249,7 @@ After every deploy, run `php artisan queue:restart`. The `jobs` and `failed_jobs
 
 - **Document root is `public/`.** Nothing else in the application folder may be web-accessible. Check with `curl -I https://yourdomain/.env` and `curl -I https://yourdomain/storage/app/private/` (both should return 404).
 - **Private disk.** Clinical, expense and dental files live on the private disk under `storage/app/private` (README, upgrade step 5). The web server must not serve it. Patient documents use the disk named by `RECORDS_DISK` (`config/records.php`). Its default, `local`, is `storage/app/private`. The other configured disks are `public`, which is publicly served and must never hold records, and `s3` (`config/filesystems.php`). Every document is read from the one configured disk, so do not change `RECORDS_DISK` after uploads exist unless you move the files too. Expense receipts always use `local` (`ExpenseService::DISK`), whatever `RECORDS_DISK` says.
-- **Public files.** The clinic logo and the website images are stored on the `public` disk, under `storage/app/public` (`config/filesystems.php`, `SettingsController`, `SiteImages`). The application serves them through its own routes, so the public disk holds no private data.
+- **Public files.** The clinic logo is stored on the `public` disk, under `storage/app/public` (`config/filesystems.php`, `SettingsController`). The application serves them through its own routes, so the public disk holds no private data.
 - **Permissions.** The application user owns `storage/` and `bootstrap/cache/`, and no other user can read `.env` or the storage folders.
 - **Backups must include `storage/app/private` and `storage/app/public`** (section 10). Clinical files are not in the database dump.
 
@@ -364,7 +361,7 @@ Also note: the pre-existing migration `2026_10_25_100300_allow_shared_patient_ph
 - [ ] A test bill is created and paid, and the receipt prints with the ₹ symbol (use a test clinic, not the placeholder).
 - [ ] The reports page opens and the Excel and PDF exports download.
 - [ ] Finance: the P&L and the inventory reconciliation report open (if inventory is used).
-- [ ] The public website pages `/`, `/treatments`, `/contact`, `/sitemap.xml` and `/robots.txt` return 200. An enquiry from the website form creates an enquiry, not a patient. Delete the test enquiry afterwards.
+- [ ] The bare address `/` shows the Coming soon page, a clinic's `/clinicname` redirects to its sign-in, and the marketing host serves its pages, `/sitemap.xml` and `/robots.txt`. An enquiry logged by staff creates an enquiry, not a patient. Delete the test enquiry afterwards.
 - [ ] A clinic subdomain shows its own login page (section 11), if `BASE_DOMAIN` is set.
 - [ ] `php artisan schedule:list` shows the jobs, and the cron line runs them. The cron line sends output to `/dev/null`, so runs are not logged. Check that the effects happened (for example, overdue EMI instalments are marked Overdue after 00:10), or change the cron line to append to a log file.
 - [ ] The queue worker is running (Supervisor status).

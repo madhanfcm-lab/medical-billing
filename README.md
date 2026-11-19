@@ -19,15 +19,15 @@ reports, and an audit log.
 
 - **Not a hospital management system.** This is a billing and front-desk system for small clinics. It has no pharmacy, lab or ward management.
 - **English only.** The screens and the printed documents are in English. Tamil and Hindi were removed, along with the language switcher.
-- **Two themes: Light and Dark**, with one brand accent colour and the clinic logo. The extra staff themes and the website colour and font designer were removed.
+- **Two themes: Light and Dark**, with one brand accent colour and the clinic logo. The extra staff themes were removed.
 - **Specialties.** Dental is optional and has its full module (tooth chart, treatment plans, clinical notes). Each clinic enables the specialties it uses:
   - *Structured templates* (consultation forms with their own fields): General Medicine, Physiotherapy (with a therapy plan and session tracker), Eye care, Dermatology.
   - *Basic templates* (complaint, history, examination, diagnosis, plan; extensible, not a full module): ENT, Orthopaedics, Paediatrics, Gynaecology, Custom.
   
-  The specialty presets (departments, services with starting fees, inventory categories, website wording) are configuration only. They create no patients or bills.
+  The specialty presets (departments, services with starting fees, inventory categories) are configuration only. They create no patients or bills.
 - **Inventory accounting.** Stock is valued at a **moving weighted average** per item and branch. Purchase returns go back to the supplier at the current average, usage can be reversed, and a reconciliation report checks the stock. The profit and loss screen has a billed-basis **Inventory cost** line; the cash column is unchanged. Details: `docs/phase-a3-inventory-accounting.md`.
 
-**Documentation:** [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) (production checklist, environment variables, backups, rollback, specialty review) · phase documents: [`docs/phase-a3-inventory-accounting.md`](docs/phase-a3-inventory-accounting.md), [`docs/phase-b1-consultations.md`](docs/phase-b1-consultations.md), [`docs/phase-b2-website-onboarding.md`](docs/phase-b2-website-onboarding.md) · the transformation plan: [`docs/transformation/PLAN.md`](docs/transformation/PLAN.md).
+**Documentation:** [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) (production checklist, environment variables, backups, rollback, specialty review) · phase documents: [`docs/phase-a3-inventory-accounting.md`](docs/phase-a3-inventory-accounting.md), [`docs/phase-b1-consultations.md`](docs/phase-b1-consultations.md) · the transformation plan: [`docs/transformation/PLAN.md`](docs/transformation/PLAN.md).
 
 ---
 
@@ -96,8 +96,6 @@ Five scheduled jobs keep statuses and stored data current (`routes/console.php`)
 | 00:10 | `emi:mark-overdue` | Flags unpaid EMI instalments past their due date as Overdue |
 | 00:15 | `followups:mark-missed` | Marks scheduled follow-ups from before today as Missed |
 | 00:20 | `expenses:generate-recurring` | Creates due recurring expenses (as "submitted") for approval |
-| 02:30 | `website:prune-visits` | Deletes website visit records older than 400 days |
-| 03:10 | `website:sync-google` | Refreshes the Google rating and reviews (only when a Google key and Place ID are set) |
 
 Lists and the dashboard also work the two status jobs out live, so nothing is wrong if a night is missed. The jobs just keep stored
 statuses tidy. Run any of them by hand any time, for example: `php artisan emi:mark-overdue`.
@@ -148,7 +146,7 @@ writes the same appointments, rules and audit trail as the list.
   (Confirm, Arrived, **Completed**, No-show, Cancel, Edit).
 - **A walk-in who is not registered yet** can be added in the same booking pop-up (*Not registered yet? Add new patient*). It is saved together with the appointment, so a refused booking never leaves a half-registered patient behind.
 - **Appointment type** (Consultation, Follow-up, Treatment, Check-up, Emergency) is optional. **Completed** is the last step after *Arrived*; the front desk, or the doctor the appointment is with, can mark it.
-- **Booking requests** (website, phone and walk-in enquiries) wait in a panel beside the calendar: press **Book** to turn one into an appointment (the person becomes a patient only then, matched on mobile *and* name so nobody is registered twice).
+- **Booking requests** (phone, WhatsApp and walk-in enquiries) wait in a panel beside the calendar: press **Book** to turn one into an appointment (the person becomes a patient only then, matched on mobile *and* name so nobody is registered twice).
 - **Doctor working hours (admin): Masters → Doctors → the clock button.** Per doctor and per branch: working days, opening and closing time, an optional break, and the slot length; plus **leave and blocked time** (whole days, or a time range, for one branch or all).
   Once a doctor has hours, a booking outside them, in the break, on a day off or during leave is refused (the *Book anyway* tick only overrides a double-booking, never working hours). **A doctor with no hours set has no restriction**, exactly as before.
   Pick a doctor on the calendar to see the shaded off-hours, break and leave. Saving hours never moves or cancels existing appointments; it tells you how many upcoming ones no longer fit.
@@ -214,19 +212,11 @@ different screens.
 
 ---
 
-### The public website and Enquiries
-The clinic's public website (`/`, `/about`, `/treatments`, `/team`, `/gallery`, `/contact`) is built from the system itself, in the colours of the tokens in `public/css/site.css`: navy (`--color-primary` #0B1B33), gold (`--color-accent` #C9952B, the default brand accent, which a clinic can change in Settings) and ivory (`--color-bg-alt` #FBF7EF). These colours are fixed in the stylesheet and are not derived from the logo. Nothing about the clinic is typed into the
-page: the **branches** (address, phone, hours, facilities, landmark, map link, photo) come from the *Branches* screen, the **dentists** (qualifications, experience, bio, photo) from *Doctors* (tick *Show this doctor on the website*),
-and the headline, story, WhatsApp, e-mail, Google rating and social links from **Website → Content**. The wording follows the data (one branch says "Our clinic", two say "Two branches", and nothing says "Branch 1").
-- **Website menu** (admin): *Content*, *Treatments* (each treatment gets its own page; a button copies in standard ones to edit), *Gallery* (upload your own photos; they are resized and saved as WebP automatically), plus shortcuts to Doctors and Branches.
-- **Only true things are shown.** No phone number, hours, rating, review count, years or "patients treated" figure appears until you enter it; a section with nothing to show (team, gallery) simply isn't there. General wording and the starter treatments are in `config/website.php`.
-- **Photos:** until you upload your own (Website → Content, Gallery, each doctor and branch), the page uses free stock photos from Unsplash (`public/images/site/CREDITS.txt`) for the headline picture and the starter treatments. They are not photos of your clinic.
-- **Staff do not use the website to sign in:** there is no staff or admin link on it. Staff open `/admin` (or `/login`) directly.
-- **Enquiries** (Front desk → *Enquiries*, with a count of new ones in the menu and on the dashboard): every enquiry from the website form, a phone call, WhatsApp or a walk-in (*Log an enquiry*) is saved here first. Staff mark it *Contacted* (with a note), *Close* it with a reason,
+### What the app serves, and Enquiries
+This application is the Coming soon page at the bare address, the product's marketing site (on its own host), the **patient portal**, the **clinic admin panel** and the **super admin panel**. A clinic's public website is **not** part of it (it is a separate static project), and a clinic's own address (`yourapp.com/clinicname` or `clinicname.yourdomain.com`) goes straight to that clinic's staff sign-in. Branches and doctors hold only what the system itself uses (a doctor's qualifications are printed on prescriptions and consultation documents).
+- **Enquiries** (Front desk → *Enquiries*, with a count of new ones in the menu and on the dashboard): every enquiry from a phone call, WhatsApp or a walk-in (*Log an enquiry*) is saved here first. Staff mark it *Contacted* (with a note), *Close* it with a reason,
   or press **Book**: the person becomes a patient of that branch (matched on mobile number **and** name, so a family sharing a number stays separate) and the appointment form opens with their treatment, date and time filled in; saving it marks the enquiry *Booked*.
-  Nobody becomes a patient and no doctor's slot is taken until staff have spoken to them. A double click is one enquiry, robots are stopped by a hidden field, and each visitor is limited to 5 a minute and 40 a day.
-- **Several clinics:** a clinic's own address (`clinicname.yourdomain.com`) shows that clinic's website, branches, doctors, treatments, photos and takes its own enquiries.
-- **Search engines:** each page has its own title and description, a sitemap at `/sitemap.xml`, and structured data (a *Dentist* per branch with parsed opening hours, treatment pages with their questions, and your rating once you enter it).
+  Nobody becomes a patient and no doctor's slot is taken until staff have spoken to them. A double click is one enquiry. Enquiries entered before the website was removed keep their original *Website* source label.
 
 ## 3. Configuration
 
@@ -415,7 +405,7 @@ Each module plugs in through drop-in files (`docs/MODULE_CONTRACT.md`) and has i
 ## 8. Going live checklist
 
 - [ ] `APP_ENV=production`, `APP_DEBUG=false`, a real `APP_URL`, HTTPS. The full checklist, with every environment variable, is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
-- [ ] `php artisan migrate --force`, then `php artisan db:seed --class=RolesAndPermissionsSeeder --force`, then `php artisan clinic:make-owner`, then set up the first clinic from Customers (production loads **no** demo data). When upgrading an existing install, also run `php artisan db:seed --class=RolesAndPermissionsSeeder --force` once so the new appointment, enquiry, website, branch and **doctor schedule (`schedules.manage`)** permissions exist; the migration makes all current data the *Main Branch* and gives every current login access to it
+- [ ] `php artisan migrate --force`, then `php artisan db:seed --class=RolesAndPermissionsSeeder --force`, then `php artisan clinic:make-owner`, then set up the first clinic from Customers (production loads **no** demo data). When upgrading an existing install, also run `php artisan db:seed --class=RolesAndPermissionsSeeder --force` once so the new appointment, enquiry, branch and **doctor schedule (`schedules.manage`)** permissions exist; the migration makes all current data the *Main Branch* and gives every current login access to it
 - [ ] Selling it? Set `SUPER_ADMIN_EMAIL`, decide `ALLOW_SIGNUP`, and see *Selling it to several clinics* above
 - [ ] **Specialty review:** run `php artisan specialty:backfill-report`, then have the super admin review every clinic in `pending_review` at `/platform/specialty-review` before go-live
 - [ ] Make `storage/` and `bootstrap/cache/` writable by the application user (`php artisan storage:link` is optional; the logo does not need it)
@@ -455,12 +445,7 @@ those files into `public/vendor/` and point those two partials at them.
 | `db:seed` asks "Are you sure?" | Production safety prompt: add `--force` |
 | Changed a role / permission, no effect | `php artisan permission:cache-reset` |
 
-## Website SEO, Google reviews and visitor log
+## Patient portal and branding
 
-- **Visitors** (Website → Visitors, or the sidebar): time, page, source (Google, Maps, social, direct), device and a masked IP for every public page view, plus taps on call, WhatsApp and directions. Cookie-less; crawlers are kept separate; old rows are removed by `website:prune-visits`.
-- **SEO**: unique titles and descriptions (override on Website → Content, Treatments, Branches, Articles), one page per branch (`/locations/{slug}`), blog (`/blog`), JSON-LD (Dentist with map position and hours, breadcrumbs, FAQ, treatment, article), `sitemap.xml`, `robots.txt`, `noindex` on everything behind a sign-in. Website → SEO check lists what is still missing.
-- **Google rating and reviews** are read from Google's Places API (not scraped): set `GOOGLE_PLACES_API_KEY` in `.env`, add the Place ID on Website → Content, press “Read from Google now” (it also runs nightly). Nothing is shown unless Google or the clinic supplies it.
-- **Doctors**: `php artisan db:seed --class=HaryaTeamSeeder` adds Dr. Surya and Dr. Harini by name only; add qualifications, bio and photo on Doctors.
-- **Pictures and content come only from the admin panel** (nothing is hard-coded): logo → Settings; home photo and About photo → Website → Content; treatment photos → Website → Treatments; doctor photos → Doctors; branch photos → Branches; gallery → Website → Gallery; article images → Website → Articles; before/after → Website → Smiles. Until something is uploaded its place is simply left out. `php artisan db:seed --class=HaryaTeamSeeder` loads Harya's branches, doctors, treatments, articles and gallery in one go.
 - **Patient portal**: on a patient page staff press "Give portal access" (needs patients.manage). A password is generated and shown once, with a WhatsApp/copy message. The patient signs in at `/patient/login` with their UHID, must choose their own password, then sees only their own visits, treatment, bills and payments (never staff notes). Access can be reset or switched off any time; it is logged in the audit trail.
-- **Look and branding:** the app has a Light and a Dark theme, one brand accent colour and the clinic logo. The website colour and font designer (its presets, tones, glass, corner shape, font pairing, motion and saved looks) and the extra staff themes were removed in the multi-specialty transformation. `config/theme.php` and `ThemeService` no longer exist; `tests/Feature/TwoThemesTest.php` asserts that.
+- **Look and branding:** the app has a Light and a Dark theme, one brand accent colour and the clinic logo. The extra staff themes and the old colour and font designer were removed in the multi-specialty transformation. `config/theme.php` and `ThemeService` no longer exist; `tests/Feature/TwoThemesTest.php` asserts that.

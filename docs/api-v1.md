@@ -46,7 +46,7 @@ Errors: `401` wrong credentials (same message whether the e-mail exists or not),
 ```json
 {"data": {
   "user": {"id": 4, "name": "Rita", "role": "receptionist", "permissions": ["..."], "doctor_id": null, "email": "rita@clinic.test", "phone": null},
-  "clinic": {"name": "Harya Dental Care"},
+  "clinic": {"name": "Alpha Dental Care"},
   "branches": [{"id": 1, "name": "Main Branch", "code": "MAIN"}],
   "current_branch": {"id": 1, "name": "Main Branch"},
   "subscription": {"state": "active", "read_only": false, "covered_until": "2027-01-31"},

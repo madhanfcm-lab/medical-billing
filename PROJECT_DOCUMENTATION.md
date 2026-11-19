@@ -26,12 +26,12 @@ calculation, calendar drag-and-drop).
 | Money | Invoices (bills), payments and receipts, "receive payment across several bills", EMI / instalment plans |
 | Team | Employee list, daily attendance (check-in / check-out), manual salary entries |
 | Insight | Dashboard, 8 reports (screen / Excel / PDF), append-only audit log |
-| Public website | A branded clinic website generated from the system's own data (treatments, doctors, gallery, blog, SEO, booking form) plus visitor analytics |
+| Coming soon and marketing site | The bare address shows a Coming soon page; the product's own marketing site (features, pricing, demo requests) is served on its own host. A clinic's public website is a separate static project, not part of this app |
 | Patient portal | Patients sign in separately to see their visits, bills and payments |
 | Platform ("super admin") | The owner of the software manages customers: create clinics, branch limits, subscriptions, payments (manual + Razorpay), invoices, support mode ("sign in as this clinic") |
 
 **Locale assumptions:** currency ₹ (Indian digit grouping `₹1,23,456.50`), dates `DD-MM-YYYY`, timezone `Asia/Kolkata`.
-A fresh install contains **no demo data**. The Harya dental demo content and the demo clinic are loaded only by explicit seeders (`DemoDataSeeder`, `HaryaTeamSeeder`). The public website wording follows each clinic's specialty, and the content is data-driven.
+A fresh install contains **no demo data**. The demo clinic and its sample data are loaded only by the explicit `DemoDataSeeder`.
 
 ---
 
@@ -39,11 +39,11 @@ A fresh install contains **no demo data**. The Harya dental demo content and the
 
 The product was changed from a dental-first billing system into a multi-specialty clinic system. The plan, decisions, migrations and rollback limits are in `docs/transformation/PLAN.md`. Summary:
 
-- **Language and themes (A-1).** English only. Tamil, Hindi, the language switcher, the per-user `locale` preference and the translation tooling were removed. The `users.locale` and `patient_accounts.locale` columns are dropped by migration `2027_01_01_100001`; their old values cannot be restored by rolling back. The app has a Light and a Dark theme with one brand accent colour (copied into the `brand_accent` setting) and the clinic logo. The staff themes (navy, emerald, ambient) and the website colour and font designer were removed. The old website theme rows are kept unread.
+- **Language and themes (A-1).** English only. Tamil, Hindi, the language switcher, the per-user `locale` preference and the translation tooling were removed. The `users.locale` and `patient_accounts.locale` columns are dropped by migration `2027_01_01_100001`; their old values cannot be restored by rolling back. The app has a Light and a Dark theme with one brand accent colour (copied into the `brand_accent` setting) and the clinic logo. The staff themes (navy, emerald, ambient) were removed.
 - **Specialties and the placeholder clinic (A-2).** Each clinic has enabled specialties (`organization_specialties`, with a primary specialty and a `specialty_state`). Dental stays optional. Existing clinics get a usage-based suggestion and keep their legacy modules until a super admin confirms them in `/platform/specialty-review` (state `pending_review`). A fresh install's single "My Clinic" is a **placeholder** (`organizations.setup_state`): it shows "Setup pending", is excluded from customer counts, revenue and reminders, and becomes configured for good as soon as it holds any real record. "Set up this clinic" on the Customers screen configures it.
 - **Inventory accounting (A-3).** Stock is valued at a moving weighted average per item and branch. Added: purchase returns (`inventory_purchase_returns`, `inventory_purchase_return_items`), usage reversals (`usage_reversal` movements), a reconciliation report, and the billed-basis "Inventory cost" block on the P&L. The cash column is unchanged. The default expense category "Dental materials" is renamed "Clinical supplies (not tracked in stock)" only when it is untouched. Details: `docs/phase-a3-inventory-accounting.md`.
 - **Consultations and therapy (B-1).** Template-driven consultations on the visit workflow. Structured templates: General Medicine, Physiotherapy (plus therapy plans and session tracker), Eye care, Dermatology. Basic templates: ENT, Orthopaedics, Paediatrics, Gynaecology, Custom. Tables `visit_consultations`, `therapy_plans`, `therapy_sessions`. Details: `docs/phase-b1-consultations.md`.
-- **Presets, website and onboarding (B-2).** Specialty presets for all ten specialties in `config/specialty_presets/` (configuration only, no business records), applied by `SpecialtyPresetApplier`. The public website adapts to the clinic's specialty. A dashboard setup guide lists the remaining setup items for clinic admins. Seeders create no demo data by default, and a clinic admin is created only when `ADMIN_EMAIL` is set. Details: `docs/phase-b2-website-onboarding.md`.
+- **Presets and onboarding (B-2).** Specialty presets for all ten specialties in `config/specialty_presets/` (configuration only, no business records), applied by `SpecialtyPresetApplier`.  A dashboard setup guide lists the remaining setup items for clinic admins. Seeders create no demo data by default, and a clinic admin is created only when `ADMIN_EMAIL` is set.
 - **Wave C (C-1, UI polish; merged in `7aaf121`).** A grouped, collapsible sidebar, role-based dashboard blocks, empty-state actions and phone-width fixes. It added no migrations and no indexes (`git log` shows no change under `database/` in that wave).
 - **Final steps (wave D).** The MySQL validation was run on a local MySQL 26.7 server and recorded in `docs/mysql-validation.md` and `docs/transformation/MYSQL_GATE.md`; defects it found were fixed. It has not been run on the production MySQL 8 version (`docs/DEPLOYMENT.md`, section 16). The repository does not record whether the local database reset (PLAN section 11) was carried out.
 - **Deployment.** The production checklist, environment variables (with secrets flagged), first install, backups, rollback limits and the specialty review are in `docs/DEPLOYMENT.md`.
@@ -136,7 +136,7 @@ Three roles (`App\Enums\Role`): **admin**, **receptionist**, **doctor**. Permiss
 dashboard.view · masters.manage · patients.view/manage · visits.view/manage · invoices.view/create/cancel · payments.collect
 emi.view/manage/reschedule/cancel · followups.view/manage · appointments.view/manage · enquiries.view/manage
 attendance.view/manage/edit_past · employees.manage · salary.manage · reports.view · audit.view
-settings.manage · users.manage · branches.manage · website.manage · schedules.manage
+settings.manage · users.manage · branches.manage · schedules.manage
 ```
 
 | Capability | Admin | Receptionist | Doctor |
@@ -149,7 +149,7 @@ settings.manage · users.manage · branches.manage · website.manage · schedule
 | EMI | all incl. reschedule / cancel / default | view / create / collect | view |
 | Follow-ups, appointments, enquiries | all | all | own patients/appointments, read-mostly |
 | Attendance | any date | today + 3 days back | ✘ |
-| Employees, salary, masters, reports, audit log, settings, users, branches, website | ✔ | ✘ | ✘ |
+| Employees, salary, masters, reports, audit log, settings, users, branches | ✔ | ✘ | ✘ |
 | Branches usable | every branch of the clinic | only assigned | only assigned |
 
 UI hides forbidden buttons **and** every route enforces the same rule server-side.
@@ -181,7 +181,7 @@ All money columns are `decimal(12,2)`. Almost all tenant tables carry `organizat
 
 **Tenancy / platform**
 - `organizations`: name, `max_branches`, `is_active`, `trial_ends_at`, `paid_until`, `price_per_branch`, `grace_days`, `subdomain`, notes
-- `branches`: name, code, address, phone, email, `is_active`, plus website fields (photo, landmark, maps_url, hours JSON, facilities JSON, whatsapp, slug, lat/long, SEO, about, areas, `show_on_website`)
+- `branches`: name, code, address, phone, email, `is_active` (the website-only columns were dropped by migration `2027_03_11_100000`)
 - `branch_user` (pivot: which branches a login works in)
 - `organization_payments`: what a customer paid the platform owner (amount, mode, months, `previous_paid_until` → `new_paid_until`, invoice_number `SUB-YYYY-NNNNN`, `source` manual/online, gateway id, gst_percent)
 - `subscription_orders`: Razorpay orders (gateway_order_id, months, amount, status)
@@ -199,10 +199,10 @@ All money columns are `decimal(12,2)`. Almost all tenant tables carry `organizat
 - `appointments` (booking_number, patient, doctor, date/time, duration, `appointment_type`, status, confirmation fields, cancel reason, linked `visit_id`)
 - `doctor_schedules` (doctor, branch, ISO weekday, start/end time, optional break, slot minutes; unique per doctor+branch+weekday), `doctor_time_offs` (doctor, nullable branch, starts_at/ends_at, kind leave|blocked, reason)
 - `follow_ups` (patient, doctor, date/time, reason, status, `rescheduled_from_id`, `completed_visit_id`, optional `emi_plan_id`, contact tracking)
-- `enquiries` (website/phone/walk-in leads: name, phone, treatment, preferred date/slot, source, status, `patient_id`, `appointment_id`, ip)
+- `enquiries` (phone/WhatsApp/walk-in leads: name, phone, treatment, preferred date/slot, source, status, `patient_id`, `appointment_id`, ip)
 
 **Billing**
-- `services` (catalogue: name, category, default_price, gst_percent), `departments`, `doctors` (consultation_fee, plus website bio fields)
+- `services` (catalogue: name, category, default_price, gst_percent), `departments`, `doctors` (consultation_fee, qualifications)
 - `invoices` (`invoice_number` INV-…, totals, discount type/value/amount/reason, `paid_amount`, `balance_amount`, status, cancel fields) + `invoice_items` (qty, `unit_price`, **`list_price`** = standard price remembered, discount, GST%, tax, line_total)
 - `payments` (`receipt_number` RCP-…, `type` invoice|emi, amount, mode, reference_no, `batch_ref` UUID that groups one combined receipt, `balance_after`)
 - `emi_plans` (plan_number EMI-…, total / down_payment / financed_amount, months, monthly_amount, due_day, dates, paid/balance, status, optional `invoice_id`), `emi_installments` (no, due_date, amount, paid_amount, status), `emi_payment_allocations` (payment ↔ installment amounts), `emi_reschedules` (old schedule JSON snapshot)
@@ -214,10 +214,8 @@ All money columns are `decimal(12,2)`. Almost all tenant tables carry `organizat
 **Audit**
 - `activity_logs` (user, event, polymorphic subject, `subject_label`, description, `old_values`/`new_values` JSON, ip, branch, organization, `impersonated_by`). **Append-only.**
 
-**Public website**
-- `settings` (key/value per organization: clinic name, logo path, prefixes, GSTIN, website copy, theme JSON…)
-- `website_treatments`, `website_articles`, `website_cases` (before/after, consent flag), `website_photos`
-- `website_visits` (privacy-preserving analytics: masked IP, daily-changing visitor hash, bot/staff flags), `website_events`
+**Settings**
+- `settings` (key/value per organization: clinic name, logo path, prefixes, GSTIN, brand accent…)
 
 **Laravel infrastructure:** `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `sessions`, `password_reset_tokens`, `migrations`.
 
@@ -308,7 +306,7 @@ Scheduled → Completed / Missed / Cancelled / Rescheduled. "Complete & record v
 Contact attempts (phone/WhatsApp/SMS/in person) are recorded; a booked appointment can be linked.
 
 ### 6.7 Enquiries (`EnquiryService`)
-Website form, phone, WhatsApp or walk-in enquiries are saved first. Staff mark *Contacted* (with note), *Close* (with reason) or **Book**: the person becomes a patient (matched on mobile **and** name so families sharing a phone stay separate) and the appointment form opens pre-filled; saving marks the enquiry *Booked*.
+Phone, WhatsApp or walk-in enquiries are saved first. Staff mark *Contacted* (with note), *Close* (with reason) or **Book**: the person becomes a patient (matched on mobile **and** name so families sharing a phone stay separate) and the appointment form opens pre-filled; saving marks the enquiry *Booked*.
 Nobody becomes a patient and no doctor slot is taken until staff have spoken to them. Spam protection: honeypot field, double-click dedupe, rate limits (5 per minute, 40 per day per IP).
 
 ### 6.8 Attendance & salary
@@ -344,21 +342,14 @@ To add a report: extend `App\Reports\AbstractReport`, return sections from `run(
 
 ---
 
-## 8. Public website module
+## 8. Coming soon page and marketing site
 
-Public routes (`/`, `/about`, `/treatments`, `/treatments/{slug}`, `/team`, `/team/{slug}`, `/technology`, `/patient-resources`,
-`/gallery`, `/contact`, `/branches/{slug}`, `/blog`, `/blog/{slug}`, `/book`, `/privacy`, `/sitemap.xml`, `/robots.txt`).
+The bare address (`/`) shows a **Coming soon** page. The product's own marketing site (`routes/marketing.php`: features, pricing, book a demo, privacy, terms) is served on the marketing host (`config/hosts.php`). A clinic's own address (`/clinicname` or `clinicname.<base domain>`) has no public pages: its root goes to that clinic's staff sign-in, and its patients use the patient portal at `/clinicname/patient/login`. Every other bare public path is a 404.
 
-Design principle: **nothing about the clinic is hard-coded in pages**; `WebsiteContent` assembles everything from branches, doctors,
-treatments, gallery, settings. **Only true data is shown**: no phone, hours, rating, years or "patients treated" appears until the clinic enters it; empty sections simply don't render. General wording and starter treatments live in `config/website.php`.
+The clinic's public website is a **separate static project**. It is not served, built or configured by this app, and branches and doctors carry no website fields. `NoIndexPrivateAreas` keeps the staff system, sign-in pages and platform panel out of search engines.
 
-- **Admin (Website menu):** Content, Treatments (+ "load starters"), Gallery (uploads auto-resized to WebP), Articles (blog), Smile cases (before/after with consent flag), SEO overview, Visitors.
-- **Look:** a Light and a Dark theme, one brand accent colour (the `brand_accent` setting) and the clinic logo. The old website theme designer (`ThemeService`, presets, history) was removed in the transformation; `config/theme.php` and `ThemeService` no longer exist (`tests/Feature/TwoThemesTest.php` asserts it).
-- **SEO:** per-page title/description, sitemap, JSON-LD (Dentist per branch with parsed opening hours, treatment FAQs, rating when entered), `NoIndexPrivateAreas` middleware keeps staff areas out of search.
-- **Google reviews:** `GooglePlaces` reads rating/reviews through the official Places API (needs `GOOGLE_PLACES_API_KEY` + Place ID), cached in settings, refreshed daily.
-- **Visitor analytics** (`VisitTracker`, `WebsiteAnalytics`): cookie-less; visitor = hash of IP + browser + day (changes daily); last IP octet never stored; bots and staff separated; `website:prune-visits` keeps ~1 year.
-- **Booking form** posts to `/enquiry` (rate-limited `website-booking`), creating an Enquiry, not a patient.
-- Stock photos from Unsplash are used until the clinic uploads its own (`public/images/site/CREDITS.txt`).
+- **Look:** a Light and a Dark theme, one brand accent colour (the `brand_accent` setting) and the clinic logo. `config/theme.php` and `ThemeService` no longer exist (`tests/Feature/TwoThemesTest.php` asserts it).
+- **Enquiries** are entered by staff (phone, WhatsApp, walk-in). Enquiries from before the website was removed keep their `website` source and show it as *Website*.
 
 ---
 
@@ -366,28 +357,27 @@ treatments, gallery, settings. **Only true data is shown**: no phone, hours, rat
 
 ```
 app/
-  Console/Commands/   MakePlatformOwner, MarkOverdueInstallments (emi:mark-overdue), MarkMissedFollowUps (followups:mark-missed),
-                      PruneWebsiteVisits (website:prune-visits), SyncGoogleReviews (website:sync-google)
+  Console/Commands/   MakePlatformOwner, MarkOverdueInstallments (emi:mark-overdue), MarkMissedFollowUps (followups:mark-missed), GenerateRecurringExpenses, SpecialtyBackfillReport
   Enums/              16 backed enums (statuses, modes, roles, appointment type and action)
   Events/             AppointmentActivity (fired after every appointment change; nothing listens yet)
   Exports/            ReportExport + per-section sheets (maatwebsite/excel)
-  Http/Controllers/   ~50 thin controllers (+ base); Platform/, Website/, Portal/, Auth/ sub-folders
+  Http/Controllers/   ~50 thin controllers (+ base); Platform/, Marketing/, Portal/, Auth/ sub-folders
   Http/Middleware/    ResolveTenantHost, ResolveBranch, EnsureUserIsActive, EnforceSubscription, EnsureEmailIsVerifiedIfRequired,
-                      EnsurePortalAccount, TrackWebsiteVisit, NoIndexPrivateAreas
+                      EnsurePortalAccount, NoIndexPrivateAreas
   Http/Requests/      45 Form Requests: all validation, grouped by area
   Mail/               SubscriptionPaymentReceived
   Models/             35 models (incl. DoctorSchedule, DoctorTimeOff); Concerns/{BelongsToOrganization, BelongsToBranch, Auditable, TracksUser}
   Policies/           Appointment, EmiPlan, FollowUp, Invoice, Patient, Payment, Visit
-  Providers/          AppServiceProvider (gate "platform", morph map, rate limiters, login listener, website view composer)
+  Providers/          AppServiceProvider (gate "platform", morph map, rate limiters, login listener)
   Reports/            AbstractReport + 8 reports + ReportRegistry/Filters/Formatter/Result/Section
   Services/           28 services (incl. DoctorAvailabilityService, DoctorScheduleService) (see section 6/7/8)
-  Support/            CurrentBranch, TenantHost, helpers.php (money/date formatting), AmountInWords, Whatsapp (wa.me links), Color, OpeningHours, SiteImages, UserAgent, ArticleFormatter
-bootstrap/app.php     middleware aliases, priority ordering, CSRF exceptions (razorpay webhook, /track)
-config/               clinic.php (SaaS/platform settings), theme.php, website.php, permission.php, plus Laravel defaults
+  Support/            CurrentBranch, TenantHost, helpers.php (money/date formatting), AmountInWords, Whatsapp (wa.me links), Color
+bootstrap/app.php     middleware aliases, priority ordering, CSRF exceptions (razorpay webhook)
+config/               clinic.php (SaaS/platform settings), permission.php, plus Laravel defaults
 database/migrations/  35 migrations (Oct–Nov 2026)
-database/seeders/     RolesAndPermissionsSeeder, AdminUserSeeder, DemoDataSeeder, HaryaTeamSeeder
-public/css/           app.css (the staff design system: tokens → base → layout → components → screens), site.css (public website)
-public/js/            app.js, invoice-form.js (mirrors InvoiceCalculator), emi-form.js, site.js, theme.js
+database/seeders/     RolesAndPermissionsSeeder, AdminUserSeeder, DemoDataSeeder
+public/css/           app.css (the staff design system: tokens → base → layout → components → screens), site.css (portal, sign-in and error pages)
+public/js/            app.js, invoice-form.js (mirrors InvoiceCalculator), emi-form.js, theme.js
 resources/views/      157 Blade views; partials/ for shared pieces; invoices/_form is the one bill form (full page + slide-over)
 routes/               web.php (all routes), auth.php (login/logout/password), console.php (scheduler)
 tests/                Feature/ (30 classes + Auth/), Unit/ (3 classes), Concerns/
@@ -399,11 +389,9 @@ tests/                Feature/ (30 classes + Auth/), Unit/ (3 classes), Concerns
 | --- | --- | --- |
 | 00:10 | `emi:mark-overdue` | flag unpaid instalments past due |
 | 00:15 | `followups:mark-missed` | scheduled follow-ups before today → Missed |
-| 02:30 | `website:prune-visits` | delete website visit rows older than ~1 year |
-| 03:10 | `website:sync-google` | refresh Google rating/reviews (only if key + Place ID set) |
 
 ### Route map (228 routes, by prefix)
-`website` (33, admin site management) · `patients` (13) · `appointments` (11) · `patient` (11, portal) · `platform` (11, super admin) · `emi-plans` (10) · `follow-ups` (10) · `enquiries` (9) · `employees` (8) · `invoices` (8) · `services`/`doctors`/`departments`/`users`/`salary-payments`/`visits`/`branches` (6 each) · `reports` (4) · plus attendance, payments/receipts, subscription, profile, settings, brand, public pages, sign-up (`/start`), webhooks.
+`patients` (13) · `appointments` (11) · `patient` (11, portal) · `platform` (11, super admin) · `emi-plans` (10) · `follow-ups` (10) · `enquiries` (9) · `employees` (8) · `invoices` (8) · `services`/`doctors`/`departments`/`users`/`salary-payments`/`visits`/`branches` (6 each) · `reports` (4) · plus attendance, payments/receipts, subscription, profile, settings, brand, marketing and Coming soon pages, sign-up (`/start`), webhooks.
 Notable middleware stacks in `routes/web.php`:
 - Staff area: `['auth','active','verified.if.required','branch','subscription']` + `permission:<x>` or `role:admin`
 - Platform: `['auth','active','can:platform']` + prefix `/platform`
@@ -425,7 +413,6 @@ Notable middleware stacks in `routes/web.php`:
 | `RAZORPAY_KEY_ID/KEY_SECRET/WEBHOOK_SECRET` | Online subscription payment (blank = buttons hidden). Webhook: `/webhooks/razorpay`, events `payment.captured`, `order.paid` |
 | `BASE_DOMAIN` | Per-clinic subdomains (needs wildcard DNS + certificate) |
 | `REQUIRE_EMAIL_VERIFICATION` | Self-signed-up clinics must verify e-mail first |
-| `GOOGLE_PLACES_API_KEY` | Google rating/reviews on the website |
 
 Config is read through `config('clinic.*')` (not `env()` in code) so `php artisan optimize` / config caching works in production.
 
@@ -458,7 +445,7 @@ Front-end libraries load from CDNs: an offline clinic must vendor them into `pub
 
 `php artisan test` runs against in-memory SQLite. Feature test classes: AccessControl, Appointment, AuditLog, Billing, Branch, DataTables,
 DemoData (checks the seeded clinic rupee-by-rupee), DeskRoundTwo, Emi, Enquiry, FollowUp(+Flow), Hr, Masters, PatientDesk, PatientPortal, Patient,
-PlatformExtras, Profile, Reports, SeoAndVisitors, SettingsAndUsers, Subscription, **Tenancy**, Theme, Visit, WebsiteAdmin, Website, Auth/*.
+PlatformExtras, Profile, Reports, SettingsAndUsers, Subscription, **Tenancy**, Visit, Auth/*.
 Unit: `InvoiceCalculatorTest`, `EmiScheduleGeneratorTest`.
 The suite currently has **687 tests / 5,548 assertions** (623 at the start of Phase 1 plus 64 new: `AppointmentCalendarTest`, `DoctorAvailabilityTest`; all passing, see the note at the end).
 Caveat: SQLite hides MySQL-only differences (row locks, collation); run the suite once against MySQL before go-live.
@@ -494,7 +481,7 @@ Caveat: SQLite hides MySQL-only differences (row locks, collation); run the suit
 ## 15. Improvement ideas (a good starting list for another AI / developer)
 
 **Product**
-1. ~~Appointment calendar with drag-to-reschedule~~ (done in Phase 1). Still open: a per-doctor multi-column (resource) day view, and online self-booking with live slot availability (the website still creates an *enquiry*, not a booking).
+1. ~~Appointment calendar with drag-to-reschedule~~ (done in Phase 1). Still open: a per-doctor multi-column (resource) day view, and online self-booking with live slot availability.
 2. Automatic **reminders** (WhatsApp Business API / SMS / e-mail) for appointments, follow-ups, EMI dues and subscription expiry.
 3. **Refund / credit-note** flow instead of "handled outside the app"; patient **advance/wallet** balance.
 4. **Treatment plans** with tooth charting (dental), prescriptions and consent forms, file/X-ray attachments on visits.
@@ -505,7 +492,7 @@ Caveat: SQLite hides MySQL-only differences (row locks, collation); run the suit
 9. ~~Multi-language UI (English + Tamil/Hindi)~~ Removed by decision in the transformation: the app is English only.
 
 **Engineering**
-1. **Queue** the heavy work (PDF/Excel exports, subscription e-mails, Google sync); run a real queue worker (`QUEUE_CONNECTION=database` is configured but jobs are largely synchronous).
+1. **Queue** the heavy work (PDF/Excel exports, subscription e-mails); run a real queue worker (`QUEUE_CONNECTION=database` is configured but jobs are largely synchronous).
 2. Cache dashboard/report aggregates; add DB indexes review for large tenants (the `organization_id`/`branch_id` global scopes are on every query: confirm composite indexes like `(organization_id, branch_id, created_at)`).
 3. Vendor or build front-end assets (Vite) instead of CDN dependencies; consider Livewire/Alpine or Inertia for the interactive bill and EMI forms (currently jQuery + hand-written JS that **duplicates** the PHP calculator logic and must be kept in sync).
 4. Add an **API layer** (Sanctum) for a mobile app / integrations; OpenAPI docs.
