@@ -11,8 +11,11 @@ GATE_NAME_RE='^zz_clinic_gate_[0-9]{14}(_[a-z0-9]+)?$'
 gate_envval() { grep -E "^$1=" "$GATE_ROOT/.env" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
 
 gate_env() {
-    export DB_HOST="$(gate_envval DB_HOST)" DB_PORT="$(gate_envval DB_PORT)" DB_USERNAME="$(gate_envval DB_USERNAME)"
-    export DB_PASSWORD="$(gate_envval DB_PASSWORD)"
+    # The test tooling creates and drops throwaway databases, which the application's own MySQL user may not do: it uses the
+    # dedicated GATE_DB_* login (limited to databases named zz_clinic_gate_*), and falls back to DB_* only if that is not set.
+    export DB_HOST="$(gate_envval DB_HOST)" DB_PORT="$(gate_envval DB_PORT)" DB_USERNAME="$(gate_envval GATE_DB_USERNAME)"
+    export DB_PASSWORD="$(gate_envval GATE_DB_PASSWORD)"
+    [[ -n "$DB_USERNAME" ]] || { export DB_USERNAME="$(gate_envval DB_USERNAME)"; export DB_PASSWORD="$(gate_envval DB_PASSWORD)"; }
     export MYSQL_PWD="$DB_PASSWORD" MYSQL_HOST_ARGS="-h$DB_HOST -P$DB_PORT -u$DB_USERNAME"
     export DB_CONNECTION=mysql DB_URL="" APP_ENV=testing CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync
     export MAIL_MAILER=array BROADCAST_CONNECTION=null PULSE_ENABLED=false TELESCOPE_ENABLED=false BCRYPT_ROUNDS=4
