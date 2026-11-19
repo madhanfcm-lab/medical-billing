@@ -91,6 +91,7 @@ class OrganizationController extends Controller
     /** Create a customer by hand. The login details are shown once, ready to send to them. */
     public function store(StoreOrganizationRequest $request, OrganizationService $organizations): RedirectResponse
     {
+        abort_unless($request->user()->can('platform'), 403);
         $password = $request->filled('password') ? $request->input('password') : $organizations->temporaryPassword();
         $created = $organizations->create(
             ['clinic_name' => $request->input('clinic_name'), 'admin_name' => $request->input('admin_name'), 'email' => $request->input('email'), 'phone' => $request->input('phone'), 'password' => $password],
@@ -150,6 +151,7 @@ class OrganizationController extends Controller
 
     public function update(OrganizationRequest $request, Organization $organization): RedirectResponse
     {
+        abort_unless($request->user()->can('platform'), 403);
         $data = $request->validated();
         $data['price_per_branch'] = $request->filled('price_per_branch') ? $request->input('price_per_branch') : null;
         $data['subdomain'] = $request->filled('subdomain') ? $request->input('subdomain') : null;
@@ -168,6 +170,7 @@ class OrganizationController extends Controller
 
     public function recordPayment(RecordPaymentRequest $request, Organization $organization, SubscriptionService $subscriptions): RedirectResponse
     {
+        abort_unless($request->user()->can('platform'), 403);
         $payment = $subscriptions->recordPayment(
             $organization, number_format((float) $request->input('amount'), 2, '.', ''), Carbon::parse($request->input('paid_on')),
             $request->input('mode'), $request->integer('months'), $request->input('reference'), $request->input('notes'),

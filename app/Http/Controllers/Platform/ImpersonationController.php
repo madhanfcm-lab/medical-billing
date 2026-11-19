@@ -29,6 +29,7 @@ class ImpersonationController extends Controller
         PlatformActivity::record('impersonation_started', "Signed in as {$admin->email} to help {$organization->name}", $organization);
         $request->session()->put('impersonator_id', $request->user()->id);
         Auth::guard('web')->login($admin);
+        $request->session()->regenerate();
 
         return redirect()->route('dashboard');
     }
@@ -42,6 +43,7 @@ class ImpersonationController extends Controller
         $clinic = Organization::find($request->user()->organization_id);
 
         Auth::guard('web')->login($owner);
+        $request->session()->regenerate();
         $request->session()->forget('impersonator_id');
         PlatformActivity::record('impersonation_ended', 'Left '.($clinic?->name ?? 'the clinic'), $clinic);
 

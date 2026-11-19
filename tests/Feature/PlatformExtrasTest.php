@@ -354,6 +354,29 @@ class PlatformExtrasTest extends TestCase
         $this->get('/dashboard')->assertRedirect(route('platform.organizations.index'));
     }
 
+    public function test_support_sign_in_and_return_both_start_a_fresh_session(): void
+    {
+        $this->actingAs($this->owner)->withSession(['x' => 1]);
+        $before = session()->getId();
+        $this->post("/platform/organizations/{$this->alpha->id}/impersonate")->assertRedirect(route('dashboard'));
+        $afterStart = session()->getId();
+        $this->assertNotSame($before, $afterStart);
+        $this->assertAuthenticatedAs($this->adminA);
+
+        $this->post('/impersonation/stop')->assertRedirect(route('platform.organizations.index'));
+        $this->assertNotSame($afterStart, session()->getId());
+        $this->assertAuthenticatedAs($this->owner);
+    }
+
+    public function test_a_clinic_admin_is_refused_every_platform_action(): void
+    {
+        $this->actingAs($this->adminA);
+        $this->post('/platform/organizations', ['clinic_name' => 'X'])->assertForbidden();
+        $this->put("/platform/organizations/{$this->alpha->id}", ['name' => 'Hacked'])->assertForbidden();
+        $this->post("/platform/organizations/{$this->alpha->id}/payments", ['amount' => 100])->assertForbidden();
+        $this->post("/platform/organizations/{$this->beta->id}/impersonate")->assertForbidden();
+    }
+
     public function test_audited_changes_made_in_support_mode_say_so(): void
     {
         $this->actingAs($this->owner)->post("/platform/organizations/{$this->alpha->id}/impersonate");
