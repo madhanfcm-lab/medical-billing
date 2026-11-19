@@ -177,6 +177,17 @@ class PatientPortalTest extends TestCase
         $this->get('/patient/login')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     }
 
+    public function test_portal_login_is_throttled_per_address_across_uhids(): void
+    {
+        for ($i = 0; $i < 20; $i++) {
+            $this->post('/patient/login', ['uhid' => "UNKNOWN{$i}", 'password' => 'wrong-pass1'])->assertSessionHasErrors('uhid');
+        }
+        $pw = $this->grant($this->asha);
+        // a UHID never tried before, from the same address: refused even with the right password
+        $this->post('/patient/login', ['uhid' => $this->asha->uhid, 'password' => $pw])->assertSessionHasErrors('uhid');
+        $this->assertGuest('patient');
+    }
+
     public function test_staff_can_view_the_portal_as_the_patient_without_the_password(): void
     {
         $this->actingAs($this->admin)->post("/patients/{$this->asha->id}/portal/view-as")->assertSessionHas('error');   // no account yet

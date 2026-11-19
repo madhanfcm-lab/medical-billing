@@ -32,7 +32,9 @@ class AuthController extends Controller
         $uhid = mb_strtolower(trim($data['uhid']));
         $key = 'portal-login|'.$uhid.'|'.$request->ip();
 
-        if (RateLimiter::tooManyAttempts($key, 5)) {
+        $ipKey = 'portal-login-ip|'.$request->ip();   // across every UHID: UHIDs are easy to guess
+
+        if (RateLimiter::tooManyAttempts($key, 5) || RateLimiter::tooManyAttempts($ipKey, 20)) {
             return back()->withInput($request->only('uhid'))->withErrors(['uhid' => 'Too many attempts. Please wait a few minutes and try again.']);
         }
 
@@ -45,6 +47,7 @@ class AuthController extends Controller
 
         if (! $account || ! $ok || ! $account->is_active) {
             RateLimiter::hit($key, 600);
+            RateLimiter::hit($ipKey, 60);
 
             return back()->withInput($request->only('uhid'))->withErrors(['uhid' => 'The UHID or password is not right. If you have not been given a password, please ask the clinic.']);
         }

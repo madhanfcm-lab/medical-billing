@@ -44,7 +44,7 @@ class LoginRequest extends FormRequest
         $this->ensureIsNotRateLimited();
 
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
-            RateLimiter::hit($this->throttleKey());
+            $this->hitLimiters();
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
@@ -54,7 +54,7 @@ class LoginRequest extends FormRequest
         // On a clinic's own address only that clinic's people may sign in (and the platform owner signs in on the main address).
         if (($host = app(TenantHost::class)->organization()) && Auth::user()->organization_id !== $host->id) {
             Auth::logout();
-            RateLimiter::hit($this->throttleKey());
+            $this->hitLimiters();
 
             throw ValidationException::withMessages(['email' => trans('auth.failed')]);
         }
@@ -77,13 +77,14 @@ class LoginRequest extends FormRequest
      */
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        // Per account (5 wrong tries) and per address (20 wrong tries a minute across any accounts).
+        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5) && ! RateLimiter::tooManyAttempts($this->ipThrottleKey(), 20)) {
             return;
         }
 
         event(new Lockout($this));
 
-        $seconds = RateLimiter::availableIn($this->throttleKey());
+        $seconds = max(RateLimiter::availableIn($this->throttleKey()), RateLimiter::availableIn($this->ipThrottleKey()));
 
         throw ValidationException::withMessages([
             'email' => trans('auth.throttle', [
@@ -91,6 +92,17 @@ class LoginRequest extends FormRequest
                 'minutes' => ceil($seconds / 60),
             ]),
         ]);
+    }
+
+    private function hitLimiters(): void
+    {
+        RateLimiter::hit($this->throttleKey());
+        RateLimiter::hit($this->ipThrottleKey());
+    }
+
+    public function ipThrottleKey(): string
+    {
+        return 'login-ip|'.$this->ip();
     }
 
     /**

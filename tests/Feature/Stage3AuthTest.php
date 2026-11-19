@@ -75,4 +75,14 @@ class Stage3AuthTest extends TestCase
         $this->assertNotNull($token->fresh()->revoked_at);
         $this->assertSame(0, ApiToken::query()->where('user_id', $nila->id)->whereNull('revoked_at')->count());
     }
+
+    public function test_staff_login_is_throttled_per_address_across_accounts(): void
+    {
+        for ($i = 0; $i < 20; $i++) {
+            $this->post('/login', ['email' => "nobody{$i}@example.test", 'password' => 'wrong-pass1'])->assertSessionHasErrors('email');
+        }
+        // a different account, never tried before, from the same address: now refused (even with the right password)
+        $this->post('/login', ['email' => $this->admin->email, 'password' => 'password'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
 }
