@@ -4,11 +4,13 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 
 class MakePlatformOwner extends Command
 {
-    protected $signature = 'clinic:make-owner {email : the e-mail you will sign in with} {--name=Platform Owner} {--password= : leave out to be asked (or to generate one)}';
+    protected $signature = 'clinic:make-owner {email : the e-mail you will sign in with} {--name=Platform Owner} {--password= : leave out to be asked (hidden), or to generate one}';
 
     protected $description = 'Create (or reset) the platform owner login that manages all customers at /platform';
 
@@ -28,11 +30,28 @@ class MakePlatformOwner extends Command
             return self::FAILURE;
         }
 
-        $password = $this->option('password') ?: $this->secret('Password (press Enter to generate one)') ?: null;
+        $password = $this->option('password') ?: null;
+        if ($password !== null) {
+            $this->warn('Note: a password given with --password stays in your shell history. Change it after signing in, or leave --password out to be asked.');
+        } else {
+            $password = $this->secret('Password (hidden; press Enter to generate one)') ?: null;
+            if ($password !== null && $password !== $this->secret('Confirm the password')) {
+                $this->error('The two passwords do not match.');
+
+                return self::FAILURE;
+            }
+        }
+
         $generated = $password === null;
-        $password ??= Str::password(14, symbols: false);
-        if (strlen($password) < 8) {
-            $this->error('The password must be at least 8 characters.');
+        if ($generated) {
+            do {
+                $password = Str::password(14, symbols: false);
+            } while (Validator::make(['password' => $password], ['password' => [Password::defaults()]])->fails());
+        }
+
+        $check = Validator::make(['password' => $password], ['password' => ['required', Password::defaults()]]);
+        if ($check->fails()) {
+            $this->error($check->errors()->first('password'));
 
             return self::FAILURE;
         }

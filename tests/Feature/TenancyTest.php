@@ -470,5 +470,16 @@ class TenancyTest extends TestCase
         $this->artisan('clinic:make-owner', ['email' => $this->adminA->email, '--password' => 'long-secret-1'])->assertFailed();
         $this->assertFalse($this->adminA->fresh()->is_super_admin);
         $this->artisan('clinic:make-owner', ['email' => 'short@example.test', '--password' => 'abc'])->assertFailed();
+        $this->artisan('clinic:make-owner', ['email' => 'weak@example.test', '--password' => 'onlyletters'])->assertFailed();   // the staff password rule applies
+
+        // asked for the password (hidden, twice) when --password is left out
+        $this->artisan('clinic:make-owner', ['email' => 'asked@example.test'])
+            ->expectsQuestion('Password (hidden; press Enter to generate one)', 'typed-secret-3')
+            ->expectsQuestion('Confirm the password', 'typed-secret-3')->assertSuccessful();
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('typed-secret-3', User::withoutGlobalScopes()->where('email', 'asked@example.test')->value('password')));
+        $this->artisan('clinic:make-owner', ['email' => 'mismatch@example.test'])
+            ->expectsQuestion('Password (hidden; press Enter to generate one)', 'typed-secret-3')
+            ->expectsQuestion('Confirm the password', 'typed-secret-4')->assertFailed();
+        $this->artisan('clinic:make-owner', ['email' => 'cli@example.test', '--password' => 'long-secret-1'])->expectsOutputToContain('shell history')->assertSuccessful();
     }
 }
