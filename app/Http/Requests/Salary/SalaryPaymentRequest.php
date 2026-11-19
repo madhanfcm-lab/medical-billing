@@ -3,7 +3,10 @@
 namespace App\Http\Requests\Salary;
 
 use App\Enums\PaymentMode;
+use App\Enums\PayrollStatus;
 use App\Models\Employee;
+use App\Models\PayrollEntry;
+use App\Models\SalaryPayment;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
@@ -19,6 +22,7 @@ class SalaryPaymentRequest extends FormRequest
     /** The form posts <input type="month"> as "2026-10"; it is stored as 2026-10-01. */
     protected function prepareForValidation(): void
     {
+        $this->merge(['confirm_existing' => $this->boolean('confirm_existing')]);
         $month = (string) $this->input('for_month');
         if (preg_match('/^\d{4}-\d{2}$/', $month)) {
             $this->merge(['for_month' => $month.'-01']);
@@ -35,6 +39,7 @@ class SalaryPaymentRequest extends FormRequest
             'mode' => ['required', Rule::enum(PaymentMode::class)],
             'reference_no' => [Rule::requiredIf(fn () => PaymentMode::tryFrom((string) $this->input('mode'))?->requiresReference() ?? false), 'nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:255'],
+            'confirm_existing' => ['boolean'],
         ];
     }
 
@@ -58,6 +63,19 @@ class SalaryPaymentRequest extends FormRequest
             $employee = Employee::withTrashed()->find($this->input('employee_id'));
             if (Carbon::parse($this->input('for_month'))->endOfMonth()->lt($employee->joining_date)) {
                 $v->errors()->add('for_month', "{$employee->name} joined on ".format_date($employee->joining_date).', so salary cannot be for an earlier month.');
+            }
+
+            // Same safeguard as paying from payroll: do not pay twice for a month that already has live payroll.
+            $payment = $this->route('salary_payment');
+            $unchanged = $payment instanceof SalaryPayment
+                && (int) $payment->employee_id === (int) $this->input('employee_id')
+                && $payment->for_month?->toDateString() === $this->input('for_month');
+            if (! $unchanged && ! $this->boolean('confirm_existing')) {
+                $entry = PayrollEntry::query()->where('employee_id', $employee->id)->whereDate('period_month', $this->input('for_month'))
+                    ->whereIn('status', [PayrollStatus::Approved->value, PayrollStatus::Paid->value])->first();
+                if ($entry) {
+                    $v->errors()->add('confirm_existing', $employee->name.' already has approved payroll ('.money($entry->net_pay).', '.$entry->status->value.') for '.$entry->month_label.'. Tick the box to confirm this is a further payment.');
+                }
             }
         }];
     }

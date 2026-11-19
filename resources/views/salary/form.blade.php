@@ -34,6 +34,9 @@
             <div class="invalid-feedback">{{ $errors->first('reference_no') ?: 'Required for non-cash payments.' }}</div>
         </div>
         <div class="col-12">@include('partials.field', ['name' => 'notes', 'label' => __('Note'), 'value' => $payment->notes, 'maxlength' => 255, 'placeholder' => __('e.g. Advance, bonus, partial payment')])</div>
+        @if ($errors->has('confirm_existing'))
+            <div class="col-12"><div class="alert alert-warning mb-0"><div class="form-check"><input class="form-check-input" type="checkbox" name="confirm_existing" value="1" id="confirm_existing"><label class="form-check-label" for="confirm_existing">{{ $errors->first('confirm_existing') }}</label></div></div></div>
+        @endif
     </div>
     <div class="card-footer d-flex justify-content-between">
         <a href="{{ route('salary-payments.index') }}" class="btn btn-light">{{ __('Cancel') }}</a>

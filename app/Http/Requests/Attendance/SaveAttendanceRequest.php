@@ -23,8 +23,8 @@ class SaveAttendanceRequest extends FormRequest
             'attendance' => ['required', 'array', 'min:1'],
             'attendance.*.status' => ['nullable', Rule::enum(AttendanceStatus::class)],
             'attendance.*.remark' => ['nullable', 'string', 'max:255'],
-            'attendance.*.check_in' => ['nullable', 'string', 'max:20'],
-            'attendance.*.check_out' => ['nullable', 'string', 'max:20'],
+            'attendance.*.check_in' => ['nullable', 'string', 'max:20', 'regex:/^(?:(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?|(?:0?[1-9]|1[0-2]):[0-5]\d\s?[AaPp][Mm])$/'],
+            'attendance.*.check_out' => ['nullable', 'string', 'max:20', 'regex:/^(?:(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?|(?:0?[1-9]|1[0-2]):[0-5]\d\s?[AaPp][Mm])$/'],
         ];
     }
 
@@ -61,6 +61,8 @@ class SaveAttendanceRequest extends FormRequest
             'date.required' => __('Choose a date.'),
             'date.before_or_equal' => __('Attendance cannot be marked for a future date.'),
             'attendance.required' => __('There is no attendance to save.'),
+            'attendance.*.check_in.regex' => __('Enter the check-in time as HH:MM.'),
+            'attendance.*.check_out.regex' => __('Enter the check-out time as HH:MM.'),
             'attendance.*.status.enum' => __('Choose Present, Absent, Half Day or Leave.'),
         ];
     }

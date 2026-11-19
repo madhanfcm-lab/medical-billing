@@ -55,7 +55,12 @@ class SalaryPaymentController extends Controller
 
     public function store(SalaryPaymentRequest $request): RedirectResponse
     {
-        $payment = SalaryPayment::create($request->validated());
+        $data = $request->validated();
+        unset($data['confirm_existing']);
+        $payment = new SalaryPayment($data);
+        // the payment belongs to the employee's branch, whichever branch the user is viewing
+        $payment->branch_id = Employee::withTrashed()->whereKey($data['employee_id'])->value('branch_id');
+        $payment->save();
 
         return redirect()->route('employees.show', $payment->employee_id)
             ->with('success', 'Salary payment of '.money($payment->amount).' for '.$payment->month_label.' recorded.');
@@ -75,7 +80,13 @@ class SalaryPaymentController extends Controller
         if ($blocked = $this->payrollLinked($salaryPayment)) {
             return $blocked;
         }
-        $salaryPayment->update($request->validated());
+        $data = $request->validated();
+        unset($data['confirm_existing']);
+        $salaryPayment->fill($data);
+        if ($salaryPayment->isDirty('employee_id')) {
+            $salaryPayment->branch_id = Employee::withTrashed()->whereKey($data['employee_id'])->value('branch_id');
+        }
+        $salaryPayment->save();
 
         return redirect()->route('salary-payments.index')->with('success', __('Salary payment updated.'));
     }

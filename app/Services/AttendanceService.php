@@ -56,6 +56,9 @@ class AttendanceService
         DB::transaction(function () use ($date, $rows, &$result) {
             $existing = Attendance::query()->whereDate('attendance_date', $date->toDateString())->get()->keyBy('employee_id');
 
+            // Stamp each mark with the EMPLOYEE's branch (the user may be working in "All branches" mode).
+            $branches = Employee::withTrashed()->whereIn('id', array_keys($rows))->pluck('branch_id', 'id');
+
             foreach ($rows as $employeeId => $row) {
                 $status = $row['status'] ?? null;
                 if (blank($status)) {
@@ -71,14 +74,18 @@ class AttendanceService
                 if (! $record) {
                     try {
                         // savepoint so a concurrent duplicate does not poison the outer transaction
-                        DB::transaction(fn () => Attendance::create([
-                            'employee_id' => $employeeId,
-                            'attendance_date' => $date->toDateString(),
-                            'status' => $status,
-                            'remark' => $remark,
-                            'check_in' => $checkIn,
-                            'check_out' => $checkOut,
-                        ]));
+                        DB::transaction(function () use ($employeeId, $date, $status, $remark, $checkIn, $checkOut, $branches) {
+                            $attendance = new Attendance([
+                                'employee_id' => $employeeId,
+                                'attendance_date' => $date->toDateString(),
+                                'status' => $status,
+                                'remark' => $remark,
+                                'check_in' => $checkIn,
+                                'check_out' => $checkOut,
+                            ]);
+                            $attendance->branch_id = $branches->get((int) $employeeId);
+                            $attendance->save();
+                        });
                         $result['created']++;
 
                         continue;
