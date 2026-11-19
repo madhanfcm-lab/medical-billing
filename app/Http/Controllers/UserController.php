@@ -81,6 +81,9 @@ class UserController extends Controller
             $user->password = $data['password'];
         }
         $user->save();
+        if (! empty($data['password'])) {
+            app(\App\Services\ApiTokenService::class)->revokeAll($user);   // other sessions end through AuthenticateSession
+        }
         $user->syncRoles([$data['role']]);
         // An admin's own branches are left alone (they can always use every branch), so the form cannot lock them out.
         if (isset($data['branches'])) {

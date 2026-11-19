@@ -114,6 +114,7 @@ class OrganizationController extends Controller
 
         $password = $organizations->temporaryPassword();
         $admin->update(['password' => $password]);
+        app(\App\Services\ApiTokenService::class)->revokeAll($admin);
         PlatformActivity::record('password_reset', "Password reset for {$admin->email} ({$organization->name})", $organization);
 
         return redirect()->route('platform.organizations.edit', $organization)

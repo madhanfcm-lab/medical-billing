@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -43,6 +44,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // Short, stable names for audited records in activity_logs (not enforced, so other morph types such as
         // spatie's keep using class names).
+        // One staff password rule everywhere (same as the patient portal): 8+ characters with letters and numbers.
+        Password::defaults(fn () => Password::min(8)->letters()->numbers());
+
         // The platform owner (not a clinic admin) manages customers.
         Gate::define('platform', fn ($user) => (bool) $user->is_super_admin);
 

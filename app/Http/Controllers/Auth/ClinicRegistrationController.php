@@ -29,7 +29,7 @@ class ClinicRegistrationController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email:rfc', 'max:255', 'lowercase', 'unique:users,email'],
             'phone' => ['nullable', 'regex:/^[6-9]\d{9}$/'],
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'password' => ['required', 'confirmed', Password::defaults()],
         ], [
             'email.unique' => 'This e-mail already has an account. Sign in instead.',
             'phone.regex' => 'Enter a valid 10-digit mobile number.',

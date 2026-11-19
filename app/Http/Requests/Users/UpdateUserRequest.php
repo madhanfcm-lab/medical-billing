@@ -22,7 +22,7 @@ class UpdateUserRequest extends FormRequest
             'email' => ['required', 'email:rfc', 'max:255', 'lowercase', Rule::unique(User::class)->ignore($this->route('user'))],
             'phone' => ['nullable', 'regex:/^[6-9]\d{9}$/'],
             'role' => ['required', Rule::enum(Role::class)],
-            'password' => ['nullable', 'confirmed', Password::min(8)],
+            'password' => ['nullable', 'confirmed', Password::defaults()],
             'branches' => ['required_unless:role,admin', 'array'],
             'branches.*' => ['integer', org_exists('branches')->where('is_active', true)],
             'is_active' => ['boolean'],

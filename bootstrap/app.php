@@ -32,7 +32,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(ResolveClinicPath::class);
         // Host separation (config/hosts.php) comes before everything else, so it also runs before sessions.
         $middleware->prepend(SeparateHosts::class);
-        $middleware->web(append: [ResolveTenantHost::class, NoIndexPrivateAreas::class]);
+        // AuthenticateSession ends a staff login's other sessions when its password changes (it ignores requests with no staff user, so the patient portal guard is untouched).
+        $middleware->web(append: [ResolveTenantHost::class, NoIndexPrivateAreas::class, \App\Http\Middleware\AuthenticateStaffSession::class]);
 
         $middleware->redirectGuestsTo(fn ($request) => $request->is('patient', 'patient/*') ? route('portal.login') : route('login'));
 

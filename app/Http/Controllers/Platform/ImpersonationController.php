@@ -30,6 +30,7 @@ class ImpersonationController extends Controller
         $request->session()->put('impersonator_id', $request->user()->id);
         Auth::guard('web')->login($admin);
         $request->session()->regenerate();
+        $request->session()->forget('password_hash_web');   // belonged to the previous person; stored afresh for the new one
 
         return redirect()->route('dashboard');
     }
@@ -44,6 +45,7 @@ class ImpersonationController extends Controller
 
         Auth::guard('web')->login($owner);
         $request->session()->regenerate();
+        $request->session()->forget('password_hash_web');   // belonged to the previous person; stored afresh for the new one
         $request->session()->forget('impersonator_id');
         PlatformActivity::record('impersonation_ended', 'Left '.($clinic?->name ?? 'the clinic'), $clinic);
 

@@ -22,7 +22,7 @@ class StoreOrganizationRequest extends FormRequest
             'admin_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email:rfc', 'max:255', 'lowercase', 'unique:users,email'],
             'phone' => ['nullable', 'regex:/^[6-9]\d{9}$/'],
-            'password' => ['nullable', Password::min(8)],
+            'password' => ['nullable', Password::defaults()],
             'subdomain' => ['nullable', 'regex:/^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$/', 'not_in:'.implode(',', Organization::RESERVED_SUBDOMAINS), Rule::unique('organizations', 'subdomain')],
             'specialty' => ['nullable', Rule::enum(Specialty::class)],
             'max_branches' => ['required', 'integer', 'min:1', 'max:1000'],

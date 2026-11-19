@@ -27,7 +27,7 @@ class SetupOrganizationRequest extends FormRequest
             'admin_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email:rfc', 'max:255', 'lowercase', 'unique:users,email'],
             'phone' => ['nullable', 'regex:/^[6-9]\d{9}$/'],
-            'password' => ['nullable', Password::min(8)],
+            'password' => ['nullable', Password::defaults()],
         ];
     }
 
