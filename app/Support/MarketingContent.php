@@ -91,7 +91,7 @@ class MarketingContent
         return '₹'.number_format($rupees, floor($rupees) === $rupees ? 0 : 2);
     }
 
-    /** What Pricing shows, only from configuration. @return array{price: ?string, per: ?string, trial: ?string, addon: ?string} */
+    /** What Pricing shows, only from configuration. @return array{price: ?string, per: ?string, trial: ?string} */
     public static function pricing(): array
     {
         $text = trim((string) config('product.price_text'));
@@ -106,13 +106,11 @@ class MarketingContent
         }
 
         $trialDays = (int) config('clinic.trial_days');
-        $addon = trim((string) config('product.website_addon_price_text'));
 
         return [
             'price' => $price,
             'per' => $per,
             'trial' => ($trialDays > 0 && config('clinic.allow_signup')) ? $trialDays.'-day free trial when you sign up' : null,
-            'addon' => $addon !== '' ? $addon : null,
         ];
     }
 

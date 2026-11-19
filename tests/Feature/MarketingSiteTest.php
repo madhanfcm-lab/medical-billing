@@ -17,7 +17,7 @@ class MarketingSiteTest extends TestCase
     private function blankProduct(): void
     {
         config(['product.legal_name' => '', 'product.contact_email' => '', 'product.phone' => '', 'product.address' => '', 'product.whatsapp' => '',
-            'product.support_hours' => '', 'product.jurisdiction' => '', 'product.price_text' => '', 'product.website_addon_price_text' => '',
+            'product.support_hours' => '', 'product.jurisdiction' => '', 'product.price_text' => '',
             'product.social' => ['LinkedIn' => '', 'X' => '', 'Facebook' => '', 'Instagram' => '', 'YouTube' => ''],
             'clinic.price_per_branch' => 0, 'clinic.allow_signup' => false]);
     }
@@ -56,7 +56,7 @@ class MarketingSiteTest extends TestCase
         }
         $contact = $this->get(self::HOST.'/contact');
         $contact->assertSee('Contact details have not been published yet')->assertDontSee('Phone')->assertDontSee('WhatsApp')->assertDontSee('Support hours');
-        $this->get(self::HOST.'/pricing')->assertSee('Contact us')->assertSee('Available separately')->assertDontSee('free trial');
+        $this->get(self::HOST.'/pricing')->assertSee('Contact us')->assertDontSee('Available separately')->assertDontSee('add-on')->assertDontSee('Clinic website')->assertDontSee('free trial');
     }
 
     public function test_configured_values_are_shown(): void
@@ -91,8 +91,8 @@ class MarketingSiteTest extends TestCase
         config(['clinic.price_per_branch' => 999.5, 'clinic.allow_signup' => false]);
         $this->get(self::HOST.'/pricing')->assertSee('₹999.50')->assertDontSee('free trial');
 
-        config(['product.price_text' => 'From Rs 500 per branch', 'product.website_addon_price_text' => 'Rs 200 per month']);
-        $this->get(self::HOST.'/pricing')->assertSee('From Rs 500 per branch')->assertSee('Rs 200 per month')->assertDontSee('Available separately');
+        config(['product.price_text' => 'From Rs 500 per branch']);
+        $this->get(self::HOST.'/pricing')->assertSee('From Rs 500 per branch')->assertDontSee('add-on')->assertDontSee('Clinic website')->assertDontSee('Available separately');
     }
 
     public function test_specialties_page_lists_the_registry_with_honest_levels(): void

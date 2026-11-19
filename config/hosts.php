@@ -1,7 +1,7 @@
 <?php
 
 /*
-| Which address serves which surface (docs/CONTRACTS.md section 1). Separation is OFF unless HOST_SEPARATION is true (or
+| Which address serves which surface (see README.md, "Host separation"). Separation is OFF unless HOST_SEPARATION is true (or
 | APP_ENV=production and it is not set), so a plain http://127.0.0.1:8002 run and the /clinic-name path sites behave as before.
 | Hosts are bare host names without scheme or port.
 */

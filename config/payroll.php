@@ -10,7 +10,4 @@ return [
 
     // Days with no attendance record: true = paid (only recorded absences reduce pay), false = unpaid.
     'unmarked_days_paid' => (bool) env('PAYROLL_UNMARKED_DAYS_PAID', true),
-
-    // Fraction of a day lost for a "half day" record is 1 - this. Only 0.5 is supported (calculations run in half-day units).
-    'half_day_fraction' => 0.5,
 ];

@@ -26,7 +26,5 @@ return [
     'legal_reviewed' => (bool) env('PRODUCT_LEGAL_REVIEWED', false),
     // Free text shown on Pricing (e.g. "from Rs 999 per branch per month"); when blank the configured per-branch price is used.
     'price_text' => env('PRODUCT_PRICE_TEXT', ''),
-    // The price of the clinic-website add-on, only when you want it shown; otherwise Pricing says "available separately".
-    'website_addon_price_text' => env('PRODUCT_WEBSITE_ADDON_PRICE_TEXT', ''),
     'brand_color' => env('PRODUCT_BRAND_COLOR', '#0f766e'),
 ];
