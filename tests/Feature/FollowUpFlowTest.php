@@ -84,7 +84,7 @@ class FollowUpFlowTest extends TestCase
 
     public function test_the_patient_picker_lists_everybody_without_typing_and_pages_through_them(): void
     {
-        Patient::factory()->count(24)->create();
+        Patient::factory()->count(24)->sequence(fn ($s) => ['name' => 'Patient Number '.$s->index])->create();   // fixed names: random ones could contain "Asha"
         $r = $this->actingAs($this->admin)->getJson('/patients/search')->assertOk();
         $this->assertCount(20, $r->json('results'));
         $this->assertTrue($r->json('pagination.more'));
