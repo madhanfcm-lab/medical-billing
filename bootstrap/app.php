@@ -8,6 +8,7 @@ use App\Http\Middleware\NoIndexPrivateAreas;
 use App\Http\Middleware\ResolveBranch;
 use App\Http\Middleware\ResolveClinicPath;
 use App\Http\Middleware\ResolveTenantHost;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SeparateHosts;
 use App\Support\ApiExceptionRenderer;
 use Illuminate\Foundation\Application;
@@ -31,6 +32,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(ResolveClinicPath::class);
         // Host separation (config/hosts.php) comes before everything else, so it also runs before sessions.
         $middleware->prepend(SeparateHosts::class);
+        // Security headers on every response (web, API, errors); added first so redirects from SeparateHosts get them too.
+        $middleware->prepend(SecurityHeaders::class);
         // AuthenticateSession ends a staff login's other sessions when its password changes (it ignores requests with no staff user, so the patient portal guard is untouched).
         $middleware->web(append: [ResolveTenantHost::class, NoIndexPrivateAreas::class, \App\Http\Middleware\AuthenticateStaffSession::class]);
 
