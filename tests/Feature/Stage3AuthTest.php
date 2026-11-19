@@ -114,4 +114,17 @@ class Stage3AuthTest extends TestCase
         $this->assertSame('9811100002', $log->new_values['phone']);
         $this->assertSame($this->admin->id, $log->user_id);
     }
+
+    public function test_changing_your_own_email_makes_it_unconfirmed_again(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $this->admin->forceFill(['email_verified_at' => now()])->save();
+
+        $this->actingAs($this->admin)->patch('/profile', ['name' => 'New Name', 'email' => $this->admin->email])->assertSessionHasNoErrors();
+        $this->assertNotNull($this->admin->fresh()->email_verified_at);   // same address: still confirmed
+
+        $this->patch('/profile', ['name' => 'New Name', 'email' => 'changed@example.test'])->assertSessionHasNoErrors();
+        $this->assertNull($this->admin->fresh()->email_verified_at);
+        \Illuminate\Support\Facades\Notification::assertNothingSent();   // confirmation is off by default, so nothing is enforced or sent
+    }
 }

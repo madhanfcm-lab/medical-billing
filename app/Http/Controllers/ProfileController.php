@@ -25,7 +25,16 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->update($request->validated());
+        $user = $request->user();
+        $user->fill($request->validated());
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;   // the new address is unconfirmed (enforced only where e-mail confirmation is switched on)
+        }
+        $user->save();
+
+        if ($user->wasChanged('email') && config('clinic.require_email_verification') && ! $user->is_super_admin) {
+            $user->sendEmailVerificationNotification();
+        }
 
         return Redirect::route('profile.edit')->with('success', __('Profile updated.'));
     }
