@@ -150,9 +150,13 @@ class WebsiteContent
         return (string) ($this->setting('site_'.$key) ?? $this->preset()[$key] ?? config('website.defaults.'.$key));
     }
 
+    /**
+     * The clinic's name as the public website prints it: the website name (site_name) when the clinic has set one, else the
+     * clinic name (hospital_name). Invoices, receipts, reports and the staff screens keep using hospital_name only.
+     */
     public function name(): string
     {
-        return (string) $this->setting('hospital_name');
+        return (string) ($this->setting('site_name') ?? $this->setting('hospital_name'));
     }
 
     /** @return Collection<int, Branch> */
