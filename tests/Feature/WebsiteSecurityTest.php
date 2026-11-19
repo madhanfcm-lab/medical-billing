@@ -250,4 +250,24 @@ class WebsiteSecurityTest extends TestCase
         $this->post('/branches', ['name' => 'Third inactive', 'code' => 'S4'])->assertSessionHasNoErrors();   // inactive branches are not limited
         $this->assertSame(3, Branch::query()->withoutGlobalScopes()->where('organization_id', $this->a->id)->count());
     }
+
+    // ═══ A5 ═══
+
+    public function test_a_patient_signed_in_at_one_clinic_is_signed_out_on_another_clinics_portal(): void
+    {
+        $patient = (new \App\Models\Patient)->forceFill(['uhid' => 'PAT-2026-900001', 'name' => 'Asha Verma', 'gender' => 'female', 'date_of_birth' => '1990-01-01', 'phone' => '9876543210']);
+        $patient->organization_id = $this->a->id;
+        $patient->branch_id = $this->branchA->id;
+        $patient->save();
+        $account = new \App\Models\PatientAccount(['patient_id' => $patient->id, 'password' => bcrypt('secret-pass'), 'is_active' => true, 'must_change_password' => false]);
+        $account->organization_id = $this->a->id;
+        $account->save();
+
+        $this->actingAs($account, 'patient')->get('/alpha/patient')->assertOk();
+
+        $this->get('/beta/patient')->assertRedirect(url('/beta/patient/login'));
+        $this->assertGuest('patient');
+
+        $this->get('/alpha/patient')->assertRedirect(url('/alpha/patient/login'));   // signed out everywhere until they sign in again
+    }
 }

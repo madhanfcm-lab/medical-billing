@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Organization;
+use App\Support\TenantHost;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,6 +29,15 @@ class EnsurePortalAccount
             $request->session()->regenerateToken();
 
             return redirect()->route('portal.login')->withErrors(['uhid' => 'Your portal access is switched off. Please contact the clinic.']);
+        }
+
+        // a patient of one clinic browsing another clinic's address: sign them out of the portal and send them to that clinic's login
+        $host = app(TenantHost::class)->organization();
+        if ($host && ! $viewer && $patient->organization_id !== $host->id) {
+            Auth::guard('patient')->logout();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('portal.login');
         }
 
         if (! $viewer && $account->must_change_password && ! $request->routeIs('portal.password*', 'portal.logout')) {
