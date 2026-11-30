@@ -75,6 +75,19 @@ class PatientRequest extends FormRequest
 
             if ($twin) {
                 $v->errors()->add('phone', "{$this->input('name')} is already registered with this mobile number ({$twin->uhid}). Open that patient instead, or use a different name for a family member.");
+
+                return;
+            }
+
+            // The same name and date of birth under another number is probably the same person who changed phone: ask before registering again.
+            if (filled($this->input('date_of_birth')) && ! $this->boolean('confirm_duplicate')) {
+                $same = Patient::query()->whereDate('date_of_birth', $this->input('date_of_birth'))
+                    ->whereRaw('lower(trim(name)) = ?', [mb_strtolower(trim((string) $this->input('name')))])
+                    ->when($this->route('patient'), fn ($q, $self) => $q->whereKeyNot($self->id))
+                    ->first(['id', 'uhid']);
+                if ($same) {
+                    $v->errors()->add('confirm_duplicate', "A patient with this name and date of birth is already registered ({$same->uhid}). Open that patient, or tick the box to register this as a different person.");
+                }
             }
         }];
     }

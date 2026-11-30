@@ -8,6 +8,12 @@ enum DocumentCategory: string
     case Imaging = 'imaging';
     case Referral = 'referral';
     case Consent = 'consent';
+    // Specialty documents (used by the eye, skin, ENT, antenatal and procedure screens; any clinic may also file under them)
+    case ClinicalPhoto = 'clinical_photo';
+    case EyeReport = 'eye_report';
+    case Audiometry = 'audiometry';
+    case Ultrasound = 'ultrasound';
+    case ProcedureNote = 'procedure_note';
     case Other = 'other';
 
     public function label(): string
@@ -17,6 +23,11 @@ enum DocumentCategory: string
             self::Imaging => __('X-ray / imaging'),
             self::Referral => __('Referral letter'),
             self::Consent => __('Consent form'),
+            self::ClinicalPhoto => __('Clinical photo'),
+            self::EyeReport => __('Eye report (OCT, field test)'),
+            self::Audiometry => __('Hearing test (audiogram)'),
+            self::Ultrasound => __('Ultrasound report'),
+            self::ProcedureNote => __('Procedure note'),
             self::Other => __('Other'),
         };
     }
@@ -29,6 +40,9 @@ enum DocumentCategory: string
             self::Imaging => 'bg-primary',
             self::Referral => 'bg-secondary',
             self::Consent => 'bg-success',
+            self::ClinicalPhoto => 'bg-warning text-dark',
+            self::EyeReport, self::Audiometry, self::Ultrasound => 'bg-primary',
+            self::ProcedureNote => 'bg-secondary',
             self::Other => 'bg-light text-dark',
         };
     }

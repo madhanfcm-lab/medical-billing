@@ -108,7 +108,8 @@ class SeedersAndSetupGuideTest extends TestCase
     {
         $admin = $this->configuredClinicAdmin();
         Branch::query()->update(['address' => null, 'phone' => null]);
-        $this->assertSame(['branch' => false, 'doctors' => false, 'employees' => false, 'services' => false, 'inventory' => false, 'billing' => false], $this->ticks($admin));
+        $this->assertSame(['branch' => false, 'doctors' => false, 'employees' => false, 'services' => false, 'inventory' => false, 'billing' => false,
+            'specialties' => false, 'doctor_logins' => false, 'staff' => false, 'medicines' => false, 'pharmacy' => false, 'tests' => false], $this->ticks($admin));
 
         Branch::query()->update(['address' => '1 Main Road', 'phone' => '9000000001']);
         $this->assertTrue($this->ticks($admin)['branch']);
@@ -142,6 +143,11 @@ class SeedersAndSetupGuideTest extends TestCase
         Setting::setMany(['hospital_address' => '1 Main Road', 'hospital_phone' => '9000000001']);
         $this->actingAs($admin);
 
+        // the six basics alone are not enough any more: the optional steps are also asked about until done or marked "not needed"
+        $this->assertNotNull(app(SetupGuideService::class)->forUser($admin));
+        foreach (app(SetupGuideService::class)->skippableKeys() as $key) {
+            $this->actingAs($admin)->post("/setup-guide/{$key}/skip")->assertRedirect();
+        }
         $this->assertNull(app(SetupGuideService::class)->forUser($admin));
         $this->assertSame('', trim(view('dashboard._setup-guide')->render()));
     }
@@ -190,5 +196,53 @@ class SeedersAndSetupGuideTest extends TestCase
         foreach (app(SetupGuideService::class)->items() as $item) {
             $this->get($item['url'])->assertOk();
         }
+    }
+
+    public function test_the_new_steps_tick_from_real_data(): void
+    {
+        $admin = $this->configuredClinicAdmin();
+        $ticks = fn () => $this->ticks($admin);
+
+        $dr = Doctor::factory()->create(['user_id' => null]);
+        $this->assertFalse($ticks()['doctor_logins']);
+        $dr->forceFill(['user_id' => User::factory()->create()->assignRole('doctor')->id])->save();
+        $this->assertTrue($ticks()['doctor_logins']);
+
+        $this->assertFalse($ticks()['staff']);
+        User::factory()->create()->assignRole('receptionist');
+        $this->assertTrue($ticks()['staff']);
+
+        $this->assertFalse($ticks()['medicines']);
+        (new \App\Models\Medicine(['name' => 'Paracetamol', 'is_active' => true]))->save();
+        $this->assertTrue($ticks()['medicines']);
+
+        $this->assertFalse($ticks()['pharmacy']);
+        Setting::setMany(['pharmacy_enabled' => '0']);   // deciding "no" is a decision too
+        $this->assertTrue($ticks()['pharmacy']);
+
+        $this->assertFalse($ticks()['tests']);
+        (new \App\Models\Investigation(['name' => 'CBC', 'category' => 'laboratory', 'is_active' => true]))->save();
+        $this->assertTrue($ticks()['tests']);
+
+        $this->assertFalse($ticks()['specialties']);
+        DB::table('organizations')->where('id', $admin->organization_id)->update(['specialty_state' => 'confirmed']);
+        $this->assertTrue($ticks()['specialties']);
+    }
+
+    public function test_an_optional_step_can_be_marked_not_needed_but_only_by_the_admin_and_only_for_this_clinic(): void
+    {
+        $admin = $this->configuredClinicAdmin();
+        $this->actingAs($admin)->post('/setup-guide/tests/skip')->assertRedirect();
+        $this->assertTrue($this->ticks($admin)['tests']);
+        $this->assertFalse($this->ticks($admin)['medicines']);
+
+        $this->actingAs($admin)->post('/setup-guide/branch/skip')->assertNotFound();   // the basics cannot be skipped
+        $this->assertFalse($this->ticks($admin)['branch']);
+        $this->actingAs(User::factory()->create()->assignRole('receptionist'))->post('/setup-guide/medicines/skip')->assertForbidden();
+        $this->assertFalse($this->ticks($admin)['medicines']);
+
+        $other = Organization::create(['name' => 'Beta', 'max_branches' => 1, 'is_active' => true]);
+        $this->assertSame(0, DB::table('settings')->where('organization_id', $other->id)->where('key', 'setup_guide_skipped')->count());
+        $this->actingAs($admin)->get('/dashboard')->assertOk()->assertSee('Not needed');
     }
 }

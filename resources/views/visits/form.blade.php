@@ -40,6 +40,12 @@
             @endif
         </div>
         <div class="col-md-2">@include('partials.field', ['name' => 'visit_date', 'label' => __('Visit date'), 'type' => 'date', 'value' => $visit->visit_date?->format('Y-m-d'), 'required' => true])</div>
+        @if ($errors->has('confirm_duplicate') || old('confirm_duplicate'))
+            <div class="col-12"><div class="form-check p-3 border rounded bg-warning-subtle">
+                <input type="checkbox" class="form-check-input ms-0 me-2" name="confirm_duplicate" id="confirm_duplicate" value="1" @checked(old('confirm_duplicate'))>
+                <label class="form-check-label" for="confirm_duplicate"><strong>{{ __('Record another visit anyway.') }}</strong> {{ $errors->first('confirm_duplicate') }}</label>
+            </div></div>
+        @endif
         @foreach (['chief_complaint' => ['Chief complaint', true], 'diagnosis' => ['Diagnosis', false], 'treatment_given' => ['Treatment given', false], 'notes' => ['Notes', false]] as $f => [$label, $req])
             <div class="col-12 {{ $f === 'chief_complaint' || $f === 'notes' ? '' : 'col-md-6' }}">
                 <label for="{{ $f }}" class="form-label">{{ $label }} @if ($req)<span class="text-danger">*</span>@endif</label>

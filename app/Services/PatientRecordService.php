@@ -9,7 +9,6 @@ use App\Models\PatientCondition;
 use App\Models\PatientDocument;
 use App\Models\PatientMedicalProfile;
 use App\Models\PatientMedication;
-use App\Models\PatientPrescription;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -60,13 +59,24 @@ class PatientRecordService
             $profile->save();
 
             // Allergies stay on the patient (the banner and the front desk read them there); changing them is audited here.
-            if (array_key_exists('allergies', $data)) {
-                $new = $this->blank($data['allergies']);
-                $old = $this->blank($patient->allergies);
-                if ($new !== $old) {
-                    $patient->allergies = $new;
+            // Three honest states: text recorded, "no known allergies" confirmed, or nothing (unknown). Saving this form is a deliberate
+            // review, so a change (or the "reviewed" tick) stamps the review time; an empty box is never turned into "none".
+            if (array_key_exists('allergies', $data) || array_key_exists('allergy_none_known', $data) || array_key_exists('allergies_reviewed', $data)) {
+                $oldText = $this->blank($patient->allergies);
+                $oldState = $patient->allergyState();
+                $newText = array_key_exists('allergies', $data) ? $this->blank($data['allergies']) : $oldText;
+                $none = ! empty($data['allergy_none_known']) && $newText === null;
+                $newState = $newText !== null ? 'recorded' : ($none ? 'none_known' : 'unknown');
+                $reviewed = ! empty($data['allergies_reviewed']);
+
+                if ($newState !== $oldState || $newText !== $oldText || ($reviewed && $newState !== 'unknown')) {
+                    $patient->reviewingAllergies = true;
+                    $patient->allergies = $newText;
+                    $patient->allergy_status = $newState === 'none_known' ? 'none_known' : null;
+                    $patient->allergies_verified_at = $newState === 'unknown' ? null : now();
                     $patient->save();
-                    $this->audit($profile, 'allergies updated', ['allergies' => $old], ['allergies' => $new]);
+                    $patient->reviewingAllergies = false;
+                    $this->audit($profile, 'allergies updated', ['allergies' => $oldText, 'state' => $oldState], ['allergies' => $newText, 'state' => $newState, 'reviewed' => $newState !== 'unknown']);
                 }
             }
 
@@ -124,48 +134,6 @@ class PatientRecordService
         $note->delete();
     }
 
-    // ───────── Prescriptions ─────────
-
-    /**
-     * @param  array<string, mixed>  $data  header fields plus `items` (drug, dosage, frequency, duration, instructions)
-     */
-    public function savePrescription(Patient $patient, ?PatientPrescription $rx, array $data): PatientPrescription
-    {
-        $items = $this->cleanItems($data['items'] ?? []);
-        if ($items === []) {
-            throw ValidationException::withMessages(['items' => __('Add at least one medicine.')]);
-        }
-
-        return DB::transaction(function () use ($patient, $rx, $data, $items) {
-            $isNew = $rx === null;
-            $rx ??= (new PatientPrescription)->belongToPatient($patient);
-            $before = $isNew ? null : $this->prescriptionSnapshot($rx->loadMissing('items'));
-
-            $rx->fill($data);
-            $rx->save();
-            $rx->items()->delete();
-            $rx->items()->createMany($items);
-            $rx->unsetRelation('items');
-
-            $after = $this->prescriptionSnapshot($rx);
-            if ($isNew) {
-                $this->audit($rx, 'created', null, $after);
-            } elseif ($before !== $after) {
-                $this->audit($rx, 'updated', $before, $after);
-            }
-
-            return $rx;
-        });
-    }
-
-    public function deletePrescription(PatientPrescription $rx): void
-    {
-        DB::transaction(function () use ($rx) {
-            $this->audit($rx, 'deleted', $this->prescriptionSnapshot($rx->loadMissing('items')), null);
-            $rx->delete();
-        });
-    }
-
     // ───────── Documents ─────────
 
     /** @param  array<string, mixed>  $data  category, title, document_date, visit_id, notes */
@@ -189,6 +157,7 @@ class PatientRecordService
             return DB::transaction(function () use ($patient, $file, $data, $path, $mime) {
                 $doc = (new PatientDocument)->belongToPatient($patient);
                 $doc->fill($data);
+                $doc->investigation_item_id = $data['investigation_item_id'] ?? null;   // set by the investigations service only (not mass-assignable, not in the upload form's rules)
                 $doc->path = $path;
                 $doc->original_name = $this->safeName($file->getClientOriginalName(), (string) $path);
                 $doc->mime = $mime;
@@ -218,39 +187,11 @@ class PatientRecordService
 
     // ───────── helpers ─────────
 
-    /** @return list<array<string, mixed>> only the lines that name a medicine, numbered from 1 */
-    private function cleanItems(mixed $rows): array
-    {
-        $result = [];
-        $i = 0;
-        foreach (array_values((array) $rows) as $row) {
-            $drug = trim((string) ($row['drug'] ?? ''));
-            if ($drug === '') {
-                continue;
-            }
-            $result[] = [
-                'position' => ++$i, 'drug' => $drug,
-                'dosage' => $this->blank($row['dosage'] ?? null), 'frequency' => $this->blank($row['frequency'] ?? null),
-                'duration' => $this->blank($row['duration'] ?? null), 'instructions' => $this->blank($row['instructions'] ?? null),
-            ];
-        }
-
-        return $result;
-    }
-
     private function blank(mixed $value): ?string
     {
         $value = trim((string) $value);
 
         return $value === '' ? null : $value;
-    }
-
-    private function prescriptionSnapshot(PatientPrescription $rx): array
-    {
-        return [
-            'prescribed_on' => $rx->prescribed_on?->toDateString(), 'diagnosis' => $rx->diagnosis, 'advice' => $rx->advice,
-            'visit_id' => $rx->visit_id, 'doctor_id' => $rx->doctor_id, 'items' => $rx->itemsSnapshot(),
-        ];
     }
 
     private function safeName(string $name, string $fallbackPath): string

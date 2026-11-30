@@ -186,23 +186,25 @@ class AppointmentController extends Controller
         return back()->with('success', __('Marked as no-show.'));
     }
 
-    /** The patient has been seen: close the appointment. */
-    public function complete(Appointment $appointment): RedirectResponse
+    /**
+     * Close the appointment without a finalized consultation: an exception for the doctor it is with or a clinic administrator, with a
+     * required reason that goes to the audit log. Normal completion happens when the doctor finalizes the consultation.
+     */
+    public function complete(\App\Http\Requests\Appointments\CompleteAppointmentRequest $request, Appointment $appointment): RedirectResponse
     {
-        $this->authorize('complete', $appointment);
-        $this->appointments->complete($appointment);
+        $this->appointments->completeWithoutConsultation($appointment, $request->validated('reason'), $request->user()->id);
 
-        return back()->with('success', __('Appointment completed.'));
+        return back()->with('success', __('Appointment completed without a consultation. The reason was recorded.'));
     }
 
-    /** The patient has arrived: open the visit and land on the patient's page, where the bill is made. */
+    /** The patient has arrived: open the visit and put them in today's waiting queue, where the doctor takes them. */
     public function checkIn(Appointment $appointment): RedirectResponse
     {
         $this->authorize('manage', $appointment);
-        $visit = $this->appointments->checkIn($appointment);
+        $this->appointments->checkIn($appointment);
 
-        return redirect()->route('patients.show', $visit->patient_id)
-            ->with('success', $appointment->patient->name.' is checked in. The visit is open; you can make the bill from here.');
+        return redirect()->route('appointments.queue')
+            ->with('success', $appointment->patient->name.' is checked in and waiting for '.$appointment->doctor->name.'.');
     }
 
     /** A printable confirmation slip the patient can take home. */

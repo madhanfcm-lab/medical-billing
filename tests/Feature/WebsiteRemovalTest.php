@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
-/** The client website and its CMS live in a separate project now: this app keeps Coming soon at "/", the sign-ins, the panels and the portal. */
+/** The client website and its CMS live in a separate project now: this app serves the company website at "/", the sign-ins, the panels and the portal. */
 class WebsiteRemovalTest extends TestCase
 {
     use RefreshDatabase;
@@ -57,10 +57,10 @@ class WebsiteRemovalTest extends TestCase
         $this->assertTrue(Schema::hasTable('enquiries'));   // the staff module stays
     }
 
-    public function test_the_bare_address_is_coming_soon(): void
+    public function test_the_bare_address_is_the_company_website(): void
     {
         $this->clinic();
-        $this->get('/')->assertOk()->assertSee('Coming soon');
+        $this->get('/')->assertOk()->assertSee('YOUR BRAND')->assertDontSee('Coming soon');
     }
 
     public function test_a_clinics_root_redirects_to_its_staff_sign_in(): void
@@ -84,7 +84,7 @@ class WebsiteRemovalTest extends TestCase
     {
         $this->clinic();
 
-        foreach (['/harya/about', '/harya/treatments', '/harya/book', '/harya/sitemap.xml', '/about', '/treatments', '/team', '/contact', '/gallery', '/blog', '/book', '/privacy', '/sitemap.xml', '/robots.txt', '/locations/main'] as $path) {
+        foreach (['/harya/about', '/harya/treatments', '/harya/book', '/harya/sitemap.xml', '/treatments', '/team', '/gallery', '/blog', '/book', '/privacy', '/locations/main'] as $path) {
             $this->get($path)->assertNotFound();
         }
         foreach (['/enquiry', '/track', '/harya/enquiry'] as $path) {

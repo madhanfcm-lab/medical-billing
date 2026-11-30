@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\Route;
 | without the permission out.
 */
 Route::middleware(['auth', 'active', 'verified.if.required', 'branch', 'subscription'])->group(function () {
+    // Diagnoses this clinic has written before, for the type-ahead on the consultation form.
+    Route::get('consultations/diagnosis-suggestions', [ConsultationController::class, 'diagnosisSuggestions'])->middleware('permission:consultations.view')->name('consultations.diagnosis-suggestions');
+
     Route::prefix('visits/{visit}/consultations/{specialty}')->where(['specialty' => implode('|', array_map(fn (Specialty $s) => $s->value, Specialty::cases()))])
         ->name('consultations.')->group(function () {
             Route::middleware('permission:consultations.view')->group(function () {

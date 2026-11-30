@@ -40,15 +40,64 @@ class SaveConsultationRequest extends FormRequest
         return $this->input('action') === 'final';
     }
 
+    public function rules(): array
+    {
+        return ['action' => ['required', 'in:draft,final']] + app(ConsultationValidator::class)->rules($this->template(), $this->isFinal()) + [
+            // The diagnoses live in rows of their own (not in the template JSON): a code and notes for the primary one, and any additional ones.
+            'primary_diagnosis_code' => ['nullable', 'string', 'max:30', 'regex:'.self::CODE],
+            'primary_diagnosis_notes' => ['nullable', 'string', 'max:1000'],
+            'diagnoses' => ['nullable', 'array', 'max:'.self::MAX_DIAGNOSES],
+            'diagnoses.*' => ['array'],
+            'diagnoses.*.diagnosis' => ['required', 'string', 'max:255'],
+            'diagnoses.*.code' => ['nullable', 'string', 'max:30', 'regex:'.self::CODE],
+            'diagnoses.*.notes' => ['nullable', 'string', 'max:1000'],
+        ];
+    }
+
+    /** Letters, digits, dots, dashes and spaces: enough for ICD-style codes without allowing markup. */
+    public const CODE = '/^[A-Za-z0-9.\-\s]*$/';
+
+    public const MAX_DIAGNOSES = 10;
+
+    /** Blank additional rows are dropped before validation, so an empty "add" line never blocks saving. */
     protected function prepareForValidation(): void
     {
         $data = $this->input('data');
-        $this->merge(['data' => app(ConsultationValidator::class)->prepare($this->template(), is_array($data) ? $data : [])]);
+        $rows = [];
+        foreach (is_array($this->input('diagnoses')) ? $this->input('diagnoses') : [] as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $clean = ['diagnosis' => $this->clean($row['diagnosis'] ?? null), 'code' => $this->clean($row['code'] ?? null), 'notes' => $this->clean($row['notes'] ?? null)];
+            if ($clean['diagnosis'] !== null || $clean['code'] !== null || $clean['notes'] !== null) {
+                $rows[] = $clean;
+            }
+        }
+        $this->merge([
+            'data' => app(ConsultationValidator::class)->prepare($this->template(), is_array($data) ? $data : []),
+            'diagnoses' => $rows,
+            'primary_diagnosis_code' => $this->clean($this->input('primary_diagnosis_code')),
+            'primary_diagnosis_notes' => $this->clean($this->input('primary_diagnosis_notes')),
+        ]);
     }
 
-    public function rules(): array
+    private function clean(mixed $v): ?string
     {
-        return ['action' => ['required', 'in:draft,final']] + app(ConsultationValidator::class)->rules($this->template(), $this->isFinal());
+        $v = is_string($v) ? trim($v) : null;
+
+        return $v === '' ? null : $v;
+    }
+
+    /** @return list<array{diagnosis: string, code: ?string, notes: ?string}> */
+    public function additionalDiagnoses(): array
+    {
+        return array_values(array_map(fn ($r) => ['diagnosis' => (string) $r['diagnosis'], 'code' => $r['code'] ?? null, 'notes' => $r['notes'] ?? null], (array) ($this->validated()['diagnoses'] ?? [])));
+    }
+
+    /** @return array{code: ?string, notes: ?string} */
+    public function primaryDiagnosis(): array
+    {
+        return ['code' => $this->validated()['primary_diagnosis_code'] ?? null, 'notes' => $this->validated()['primary_diagnosis_notes'] ?? null];
     }
 
     public function attributes(): array

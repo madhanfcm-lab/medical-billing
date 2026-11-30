@@ -234,7 +234,7 @@
         btns.push('<a class="btn btn-sm btn-outline-primary" href="' + esc(p.url) + '"><i class="bi bi-box-arrow-up-right me-1"></i>Open</a>');
         if (p.can.manage && p.status === 'scheduled') btns.push('<button type="button" class="btn btn-sm btn-success" data-do="confirm"><i class="bi bi-check2-circle me-1"></i>Confirm</button>');
         if (p.can.manage && open && p.isToday) btns.push('<button type="button" class="btn btn-sm btn-primary" data-do="checkin"><i class="bi bi-box-arrow-in-right me-1"></i>Arrived</button>');
-        if (p.can.complete) btns.push('<button type="button" class="btn btn-sm btn-info text-white" data-do="complete"><i class="bi bi-check-all me-1"></i>Completed</button>');
+        if (p.can.complete) btns.push('<button type="button" class="btn btn-sm btn-outline-secondary" data-do="complete"><i class="bi bi-slash-circle me-1"></i>Close without consultation</button>');
         if (p.can.manage && open && p.isPast) btns.push('<button type="button" class="btn btn-sm btn-outline-danger" data-do="noshow"><i class="bi bi-person-x me-1"></i>No-show</button>');
         if (p.can.manage && open) btns.push('<a class="btn btn-sm btn-outline-secondary" href="' + esc(p.editUrl) + '"><i class="bi bi-pencil me-1"></i>Edit</a>');
         if (p.can.manage && open) btns.push('<button type="button" class="btn btn-sm btn-outline-danger" data-do="cancel"><i class="bi bi-x-circle me-1"></i>Cancel</button>');
@@ -248,7 +248,7 @@
         if (what === 'confirm') $tmp.addClass('js-confirm-appt').attr({ 'data-url': p.confirmUrl, 'data-name': p.patient });
         if (what === 'cancel') $tmp.addClass('js-cancel-appt').attr({ 'data-url': p.cancelUrl, 'data-name': p.patient });
         if (what === 'checkin') $tmp.addClass('js-action').attr({ 'data-url': p.checkInUrl, 'data-method': 'POST', 'data-title': 'Check in ' + p.patient + '?', 'data-text': 'This opens today’s visit with ' + p.doctor + '.', 'data-confirm': 'Yes, check in' });
-        if (what === 'complete') $tmp.addClass('js-action').attr({ 'data-url': p.completeUrl, 'data-method': 'POST', 'data-title': 'Mark as completed?', 'data-text': p.patient + ' has been seen by ' + p.doctor + '.', 'data-confirm': 'Yes, completed' });
+        if (what === 'complete') $tmp.addClass('js-complete-override').attr({ 'data-url': p.completeUrl, 'data-name': p.patient });
         if (what === 'noshow') $tmp.addClass('js-action').attr({ 'data-url': p.noShowUrl, 'data-method': 'POST', 'data-title': 'Mark as no-show?', 'data-text': p.patient + ' did not come.', 'data-confirm': 'Yes, no-show' });
         $(detailEl).one('hidden.bs.modal', () => { $tmp.trigger('click'); setTimeout(() => $tmp.remove(), 500); });
         bootstrap.Modal.getInstance(detailEl).hide();

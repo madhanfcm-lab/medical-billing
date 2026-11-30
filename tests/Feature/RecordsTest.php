@@ -114,8 +114,13 @@ class RecordsTest extends TestCase
         $this->assertSame($this->patient->branch_id, $profile->branch_id);
 
         $log = ActivityLog::where('subject_type', 'records_profile')->where('event', 'allergies updated')->firstOrFail();
-        $this->assertSame(['allergies' => 'Penicillin'], $log->old_values);
-        $this->assertSame(['allergies' => 'Penicillin, latex'], $log->new_values);
+        $sorted = function (array $values): array {   // MySQL may reorder the keys of a JSON column
+            ksort($values);
+
+            return $values;
+        };
+        $this->assertSame(['allergies' => 'Penicillin', 'state' => 'recorded'], $sorted($log->old_values));
+        $this->assertSame(['allergies' => 'Penicillin, latex', 'reviewed' => true, 'state' => 'recorded'], $sorted($log->new_values));
         $this->assertSame($this->drUser->id, $log->user_id);
         $this->assertTrue(ActivityLog::where('subject_type', 'records_profile')->where('event', 'created')->exists());
 
@@ -239,9 +244,10 @@ class RecordsTest extends TestCase
                 ['drug' => '', 'dosage' => 'ignored blank row'],
                 ['drug' => 'Paracetamol 650', 'frequency' => 'SOS'],
             ],
-        ])->assertRedirect(route('records.index', ['patient' => $this->patient, 'tab' => 'prescriptions']));
+        ])->assertSessionHasNoErrors()->assertRedirect();   // saved as a draft: back to the editor
 
         $rx = PatientPrescription::with('items')->firstOrFail();
+        $this->assertSame('draft', $rx->status);
         $this->assertSame($this->dr->id, $rx->doctor_id);
         $this->assertSame(['Amoxicillin 500', 'Paracetamol 650'], $rx->items->pluck('drug')->all());
         $this->assertSame([1, 2], $rx->items->pluck('position')->all());
@@ -256,7 +262,7 @@ class RecordsTest extends TestCase
         $this->assertSame('Amoxicillin 500', $updated->old_values['items'][0]['drug']);
         $this->assertSame('Ibuprofen 400', $updated->new_values['items'][0]['drug']);
 
-        $this->actingAs($this->drUser)->get($this->url("/prescriptions/{$rx->id}/print"))->assertOk()->assertSee('Ibuprofen 400')->assertSee('Asha Verma');
+        $this->actingAs($this->drUser)->get($this->url("/prescriptions/{$rx->id}/print"))->assertOk()->assertSee('Ibuprofen 400')->assertSee('Asha Verma')->assertSee('DRAFT');
 
         $this->actingAs($this->drUser)->delete($this->url("/prescriptions/{$rx->id}"))->assertRedirect();
         $this->assertSame(0, PatientPrescription::count());

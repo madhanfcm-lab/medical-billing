@@ -9,6 +9,7 @@ use App\Models\Concerns\BelongsToBranch;
 use App\Models\Concerns\TracksUser;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One specialty's consultation for one visit. The specialty-specific content is the JSON `data`, stamped with the template key and
@@ -46,6 +47,11 @@ class VisitConsultation extends Model
     public function finalizer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'finalized_by');
+    }
+
+    public function diagnoses(): HasMany
+    {
+        return $this->hasMany(ConsultationDiagnosis::class)->orderBy('position');
     }
 
     public function followUp(): BelongsTo

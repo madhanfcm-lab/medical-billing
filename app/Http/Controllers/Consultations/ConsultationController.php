@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Consultations;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Consultations\SaveConsultationRequest;
+use App\Models\ConsultationDiagnosis;
 use App\Models\TherapyPlan;
 use App\Models\Visit;
 use App\Models\VisitConsultation;
@@ -11,7 +12,9 @@ use App\Services\Consultation\ConsultationService;
 use App\Services\Consultation\ConsultationTemplate;
 use App\Services\Consultation\TherapyService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 
@@ -39,6 +42,8 @@ class ConsultationController extends Controller
             'editable' => $editable, 'canManage' => $canManage, 'canReopen' => $consultation->exists && $user->can('reopen', $consultation),
             'prescriptions' => $template->showsPrescriptions() ? $this->consultations->prescriptions($visit) : collect(),
             'plans' => collect(), 'modalities' => [],
+            'context' => $this->consultations->patientContext($visit, auth()->user()),
+            'carry' => $editable ? $this->consultations->carryOver($visit, $template) : null,
         ];
         if ($template->specialty->value === 'physiotherapy') {
             $data['plans'] = TherapyPlan::query()->where('patient_id', $visit->patient_id)->withCount('sessions')->latest('id')->get();
@@ -48,9 +53,30 @@ class ConsultationController extends Controller
         return view('consultations.show', $data);
     }
 
-    public function save(SaveConsultationRequest $request, Visit $visit, string $specialty): RedirectResponse
+    /** Up to ten diagnoses this clinic has recorded before that contain what was typed (most used first). */
+    public function diagnosisSuggestions(Request $request): JsonResponse
     {
-        $result = $this->consultations->save($visit, $request->template(), $request->consultationData(), $request->isFinal(), $request->user());
+        $q = trim((string) $request->query('q'));
+        if (mb_strlen($q) < 2) {
+            return response()->json([]);
+        }
+        $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q).'%';
+
+        // The branch filter is lifted on purpose (it is the same clinic's vocabulary); the organization filter stays.
+        return response()->json(
+            ConsultationDiagnosis::query()->withoutGlobalScope('branch')->where('diagnosis', 'like', $like)
+                ->selectRaw('diagnosis, count(*) as uses')->groupBy('diagnosis')->orderByDesc('uses')->orderBy('diagnosis')->limit(10)->pluck('diagnosis')
+        );
+    }
+
+    public function save(SaveConsultationRequest $request, Visit $visit, string $specialty): RedirectResponse|\Illuminate\Http\JsonResponse
+    {
+        $result = $this->consultations->save($visit, $request->template(), $request->consultationData(), $request->isFinal(), $request->user(), $request->additionalDiagnoses(), $request->primaryDiagnosis());
+
+        // The screen saves the draft by itself every minute or so (a quiet background save: no message, no page change). Finalizing is never done this way.
+        if ($request->expectsJson() && ! $request->isFinal()) {
+            return response()->json(['saved' => true, 'at' => now()->format('H:i')]);
+        }
 
         $message = $request->isFinal() ? __('Consultation finalized.') : __('Draft saved.');
         $flash = ['success' => $message];
@@ -107,7 +133,7 @@ class ConsultationController extends Controller
         return [
             'visit' => $visit->loadMissing(['patient', 'doctor.department', 'branch']), 'patient' => $visit->patient, 'template' => $template,
             'consultation' => $consultation, 'pdf' => $pdf, 'spectacle' => $spectacle,
-            'prescriptions' => $template->showsPrescriptions() ? $this->consultations->prescriptions($visit)->load('items') : collect(),
+            'prescriptions' => $template->showsPrescriptions() ? $this->consultations->prescriptions($visit, true)->load('items') : collect(),
         ];
     }
 

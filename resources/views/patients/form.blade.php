@@ -32,6 +32,12 @@
                 <input type="number" id="age_years" min="0" max="120" class="form-control" placeholder="e.g. 34">
                 <div class="form-text">{{ __('Age now:') }} <strong id="ageOut">—</strong></div>
             </div>
+            @if ($errors->has('confirm_duplicate') || old('confirm_duplicate'))
+                <div class="col-12"><div class="form-check p-3 border rounded bg-warning-subtle">
+                    <input type="checkbox" class="form-check-input ms-0 me-2" name="confirm_duplicate" id="confirm_duplicate" value="1" @checked(old('confirm_duplicate'))>
+                    <label class="form-check-label" for="confirm_duplicate"><strong>{{ __('This is a different person.') }}</strong> {{ $errors->first('confirm_duplicate') }}</label>
+                </div></div>
+            @endif
             <div class="col-md-5 d-none d-md-block"></div>
             <div class="col-12">
                 <label for="allergies" class="form-label">{{ __('Allergies / medical notes') }} <span class="text-muted fw-normal">{{ __('(shown as a warning on their page)') }}</span></label>

@@ -17,6 +17,7 @@ enum InventoryMovementType: string
     case TransferOut = 'transfer_out';
     case PurchaseReturn = 'purchase_return'; // goods sent back to the supplier, valued at the current moving average
     case UsageReversal = 'usage_reversal';   // a usage row undone: the stock comes back at the value it left with
+    case Dispense = 'dispense';              // medicine handed to a patient against a finalized prescription (pharmacy dispensing)
 
     public function label(): string
     {
@@ -33,6 +34,7 @@ enum InventoryMovementType: string
             self::TransferOut => __('Transfer out'),
             self::PurchaseReturn => __('Returned to supplier'),
             self::UsageReversal => __('Usage reversed'),
+            self::Dispense => __('Dispensed'),
         };
     }
 

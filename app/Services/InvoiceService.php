@@ -34,7 +34,7 @@ class InvoiceService
             $hasDiscount = to_paise($calc['discount_amount']) > 0;
             $grand = to_paise($calc['grand_total']);
 
-            $services = Service::withTrashed()->whereIn('id', collect($data['items'])->pluck('service_id'))->get()->keyBy('id');
+            $services = Service::withTrashed()->whereIn('id', collect($data['items'])->pluck('service_id')->filter())->get()->keyBy('id');
 
             // "Record today's visit" while billing: the doctor and treatment come from the bill itself.
             $visitId = $data['visit_id'] ?? null;
@@ -59,6 +59,7 @@ class InvoiceService
                 'discount_type' => $hasDiscount ? $data['discount_type'] : null,
                 'discount_value' => $hasDiscount ? $data['discount_value'] : 0,
                 'discount_amount' => $calc['discount_amount'],
+                'source' => $data['source'] ?? null,
                 'discount_reason' => $hasDiscount ? $data['discount_reason'] : null,
                 'tax_amount' => $calc['tax_amount'],
                 'grand_total' => $calc['grand_total'],
@@ -74,15 +75,25 @@ class InvoiceService
                 // A doctor-fee line is named after the doctor and its standard price is that doctor's fee;
                 // every other line uses the catalogue name and the catalogue price.
                 $isDoctorFee = ! empty($item['doctor_fee']);
+                // A line that bills something already recorded elsewhere (a dispensed medicine, a requested test, a care-plan line) carries its OWN name, price and
+                // HSN, and the record it bills (each unique, so it can be billed once). Such a line may have no catalogue service at all.
+                $isDispensed = ! empty($item['dispensing_line_id']);
+                $isInvestigation = ! empty($item['investigation_item_id']);
+                $isCarePlan = ! empty($item['care_plan_item_id']);
+                $selfDescribing = $isDispensed || $isInvestigation || $isCarePlan;
+                $service = $services->get($item['service_id'] ?? 0);
                 $invoice->items()->create([
-                    'service_id' => $item['service_id'],
-                    'description' => $isDoctorFee && filled($item['description'] ?? null) ? $item['description'] : $services[$item['service_id']]->name,
+                    'service_id' => $item['service_id'] ?? null,
+                    'dispensing_line_id' => $item['dispensing_line_id'] ?? null,
+                    'investigation_item_id' => $item['investigation_item_id'] ?? null,
+                    'care_plan_item_id' => $item['care_plan_item_id'] ?? null,
+                    'description' => ($isDoctorFee || $selfDescribing) && filled($item['description'] ?? null) ? $item['description'] : $service->name,
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
-                    'list_price' => $isDoctorFee ? $doctorFee : $services[$item['service_id']]->default_price,
+                    'list_price' => $isDispensed ? $item['unit_price'] : ($isDoctorFee ? $doctorFee : ($service?->default_price ?? $item['unit_price'])),
                     'discount_amount' => $item['discount_amount'] ?? 0,
                     'gst_percent' => $item['gst_percent'] ?? 0,
-                    'hsn_sac' => $services[$item['service_id']]->hsn_sac,
+                    'hsn_sac' => $selfDescribing ? ($item['hsn_sac'] ?? $service?->hsn_sac) : $service->hsn_sac,
                     'tax_amount' => $calc['lines'][$i]['tax'],
                     'line_total' => $calc['lines'][$i]['total'],
                 ]);

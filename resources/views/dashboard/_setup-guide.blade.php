@@ -13,10 +13,15 @@
             <ul class="list-unstyled row g-2 mb-0">
                 @foreach ($guide['items'] as $i)
                     <li class="col-md-6 col-xl-4">
-                        <a href="{{ $i['url'] }}" class="d-flex gap-2 align-items-start text-decoration-none border rounded p-2 h-100 {{ $i['done'] ? 'text-muted' : '' }}" data-setup-item="{{ $i['key'] }}" data-done="{{ $i['done'] ? '1' : '0' }}">
-                            <i class="bi {{ $i['done'] ? 'bi-check-circle-fill text-success' : 'bi-circle' }} mt-1" aria-hidden="true"></i>
-                            <span><span class="fw-semibold d-block">{{ __($i['label']) }}<span class="visually-hidden"> {{ $i['done'] ? __('(done)') : __('(to do)') }}</span></span><span class="small text-muted">{{ __($i['hint']) }}</span></span>
-                        </a>
+                        <div class="border rounded p-2 h-100 d-flex flex-column">
+                            <a href="{{ $i['url'] }}" class="d-flex gap-2 align-items-start text-decoration-none flex-grow-1 {{ $i['done'] ? 'text-muted' : '' }}" data-setup-item="{{ $i['key'] }}" data-done="{{ $i['done'] ? '1' : '0' }}">
+                                <i class="bi {{ $i['done'] ? 'bi-check-circle-fill text-success' : 'bi-circle' }} mt-1" aria-hidden="true"></i>
+                                <span><span class="fw-semibold d-block">{{ __($i['label']) }}@if ($i['optional']) <span class="badge bg-light text-muted border fw-normal">{{ __('Optional') }}</span>@endif<span class="visually-hidden"> {{ $i['done'] ? __('(done)') : __('(to do)') }}</span></span><span class="small text-muted">{{ __($i['hint']) }}</span></span>
+                            </a>
+                            @if ($i['optional'] && ! $i['done'])
+                                <form method="POST" action="{{ route('setup-guide.skip', $i['key']) }}" class="text-end mt-1">@csrf<button class="btn btn-link btn-sm p-0 text-muted">{{ __('Not needed') }}</button></form>
+                            @endif
+                        </div>
                     </li>
                 @endforeach
             </ul>

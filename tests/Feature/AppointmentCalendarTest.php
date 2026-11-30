@@ -368,41 +368,74 @@ class AppointmentCalendarTest extends TestCase
         return $a->fresh();
     }
 
-    public function test_the_desk_completes_an_appointment_after_the_patient_was_seen(): void
+    public function test_the_front_desk_cannot_complete_an_arrived_appointment(): void
     {
         $a = $this->arrived();
         $this->assertSame(AppointmentStatus::CheckedIn, $a->status);
 
-        $this->actingAs($this->rita)->post("/appointments/{$a->id}/complete")->assertRedirect()->assertSessionHas('success', 'Appointment completed.');
-        $this->assertSame(AppointmentStatus::Completed, $a->fresh()->status);
-        $this->assertSame('Completed', $a->fresh()->status->label());
+        // Completion is the doctor's finalized consultation. The desk has no way to close a visit that was never seen.
+        $this->assertFalse($this->rita->can('complete', $a));
+        $this->actingAs($this->rita)->post("/appointments/{$a->id}/complete", ['reason' => 'Patient left early'])->assertForbidden();
+        $this->assertSame(AppointmentStatus::CheckedIn, $a->fresh()->status);
     }
 
-    public function test_a_doctor_completes_only_their_own_appointment(): void
+    public function test_a_doctor_closes_only_their_own_appointment_and_must_give_a_reason(): void
     {
         $a = $this->arrived();
         $this->assertTrue($this->doctorUser->can('complete', $a));
         $this->assertFalse($this->otherDoctorUser->can('complete', $a));
 
-        $this->actingAs($this->otherDoctorUser)->post("/appointments/{$a->id}/complete")->assertForbidden();
+        $this->actingAs($this->otherDoctorUser)->post("/appointments/{$a->id}/complete", ['reason' => 'Procedure only'])->assertForbidden();
         $this->assertSame(AppointmentStatus::CheckedIn, $a->fresh()->status);
 
-        $this->actingAs($this->doctorUser)->post("/appointments/{$a->id}/complete")->assertRedirect();
+        $this->actingAs($this->doctorUser)->post("/appointments/{$a->id}/complete")->assertSessionHasErrors('reason');
+        $this->actingAs($this->doctorUser)->post("/appointments/{$a->id}/complete", ['reason' => 'abc'])->assertSessionHasErrors('reason');
+        $this->assertSame(AppointmentStatus::CheckedIn, $a->fresh()->status);
+
+        $this->actingAs($this->doctorUser)->post("/appointments/{$a->id}/complete", ['reason' => 'Procedure only, recorded in the dental chart'])->assertRedirect()->assertSessionHas('success');
         $this->assertSame(AppointmentStatus::Completed, $a->fresh()->status);
+
+        // audited with the reason and who did it
+        $log = \App\Models\ActivityLog::where('event', 'completed without consultation')->firstOrFail();
+        $this->assertSame($a->id, $log->subject_id);
+        $this->assertSame($this->doctorUser->id, $log->user_id);
+        $this->assertSame('Procedure only, recorded in the dental chart', $log->new_values['reason']);
+        $this->assertSame('checked_in', $log->old_values['status']);
     }
 
-    public function test_only_an_appointment_where_the_patient_has_arrived_can_be_completed(): void
+    public function test_a_clinic_admin_may_close_an_arrived_appointment_with_a_reason(): void
+    {
+        $a = $this->arrived();
+        $this->assertTrue($this->admin->can('complete', $a));
+        $this->actingAs($this->admin)->post("/appointments/{$a->id}/complete", ['reason' => 'Doctor left, visit abandoned'])->assertRedirect();
+        $this->assertSame(AppointmentStatus::Completed, $a->fresh()->status);
+        $this->assertTrue(\App\Models\ActivityLog::where('event', 'completed without consultation')->where('user_id', $this->admin->id)->exists());
+    }
+
+    public function test_only_an_appointment_where_the_patient_has_arrived_can_be_closed(): void
     {
         $waiting = $this->book(['appointment_time' => '09:00']);
-        $this->assertFalse($this->rita->can('complete', $waiting));
-        $this->actingAs($this->rita)->post("/appointments/{$waiting->id}/complete")->assertForbidden();
+        $this->assertFalse($this->admin->can('complete', $waiting));
+        $this->actingAs($this->admin)->post("/appointments/{$waiting->id}/complete", ['reason' => 'Not arrived yet'])->assertForbidden();
 
         $a = $this->arrived(['appointment_time' => '11:00']);
-        $this->actingAs($this->rita)->post("/appointments/{$a->id}/complete");
+        $this->actingAs($this->admin)->post("/appointments/{$a->id}/complete", ['reason' => 'Closed by the administrator']);
         // and once is enough
-        $this->actingAs($this->rita)->post("/appointments/{$a->id}/complete")->assertForbidden();
+        $this->actingAs($this->admin)->post("/appointments/{$a->id}/complete", ['reason' => 'Closed by the administrator'])->assertForbidden();
         $this->expectException(ValidationException::class);
         app(AppointmentService::class)->complete($a->fresh());
+    }
+
+    public function test_a_visit_with_a_consultation_cannot_be_closed_without_finalizing_it(): void
+    {
+        $a = $this->arrived();
+        // a consultation exists for the visit (even a draft): it must be finalized, not skipped
+        $c = (new \App\Models\VisitConsultation)->belongToVisit(\App\Models\Visit::findOrFail($a->visit_id));
+        $c->forceFill(['specialty' => 'general_medicine', 'template_key' => 'general_medicine', 'template_version' => 1, 'data' => ['complaint' => 'x'], 'status' => 'draft'])->saveQuietly();
+
+        $this->actingAs($this->doctorUser)->post("/appointments/{$a->id}/complete", ['reason' => 'Skipping the consultation'])->assertSessionHasErrors('status');
+        $this->assertSame(AppointmentStatus::CheckedIn, $a->fresh()->status);
+        $this->assertFalse(\App\Models\ActivityLog::where('event', 'completed without consultation')->exists());
     }
 
     public function test_a_completed_appointment_is_closed_for_everything_else(): void

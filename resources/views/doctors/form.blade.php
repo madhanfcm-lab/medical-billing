@@ -19,6 +19,18 @@
             @include('partials.select', ['name' => 'user_id', 'label' => __('Linked login (optional)'), 'options' => $doctorUsers->mapWithKeys(fn ($u) => [$u->id => $u->name.' — '.$u->email]), 'value' => $doctor->user_id, 'placeholder' => __('— Not linked —')])
             <div class="form-text">{{ __('Link a user with the Doctor role so they only see their own patients.') }}</div>
         </div>
+        @if ($enabledSpecialties->count() > 1)
+            <div class="col-12">
+                <input type="hidden" name="specialties_present" value="1">
+                <div class="form-label">{{ __('Specialties this doctor practises') }}</div>
+                <div class="d-flex flex-wrap gap-3">
+                    @foreach ($enabledSpecialties as $sp)
+                        <div class="form-check"><input class="form-check-input" type="checkbox" name="specialties[]" id="sp-{{ $sp->value }}" value="{{ $sp->value }}" @checked(in_array($sp->value, (array) old('specialties', $doctorSpecialties), true))><label class="form-check-label" for="sp-{{ $sp->value }}">{{ $sp->label() }}</label></div>
+                    @endforeach
+                </div>
+                <div class="form-text">{{ __('In a clinic with several specialties, this opens the right consultation for the doctor straight away. Leave all unticked to be asked each time.') }}</div>
+            </div>
+        @endif
         <div class="col-12">@include('partials.field', ['name' => 'qualifications', 'label' => __('Qualifications'), 'value' => $doctor->qualifications, 'maxlength' => 200, 'placeholder' => __('e.g. BDS, MDS (Endodontics)'), 'help' => __('Printed under the doctor\'s name on prescriptions.')])</div>
         <div class="col-12">@include('partials.active-switch', ['model' => $doctor])</div>
     </div>

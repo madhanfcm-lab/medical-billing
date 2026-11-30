@@ -2,144 +2,148 @@
 
 namespace Tests\Feature;
 
+use App\Marketing\Site;
+use App\Models\MarketingProduct;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The product website on the marketing host: pages, configured values, hidden blanks, and no invented claims. */
+/** The company website at the bare address: pages, SEO, branding from one place, honest content. */
 class MarketingSiteTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const HOST = 'http://yourproduct.localhost';
+    private const PAGES = ['/', '/about', '/products', '/products/clinic-management', '/solutions', '/pricing', '/pricing/request-quotation', '/contact', '/request-a-demo', '/faq', '/privacy-policy', '/terms-and-conditions'];
 
-    private const PAGES = ['/', '/features', '/specialties', '/pricing', '/how-it-works', '/about', '/book-a-demo', '/contact', '/faq', '/privacy-policy', '/terms-and-conditions'];
-
-    private function blankProduct(): void
-    {
-        config(['product.legal_name' => '', 'product.contact_email' => '', 'product.phone' => '', 'product.address' => '', 'product.whatsapp' => '',
-            'product.support_hours' => '', 'product.jurisdiction' => '', 'product.price_text' => '',
-            'product.social' => ['LinkedIn' => '', 'X' => '', 'Facebook' => '', 'Instagram' => '', 'YouTube' => ''],
-            'clinic.price_per_branch' => 0, 'clinic.allow_signup' => false]);
-    }
-
-    public function test_every_page_renders_with_seo_basics_and_landmarks(): void
+    public function test_every_page_renders_with_seo_basics_and_one_h1(): void
     {
         foreach (self::PAGES as $path) {
-            $r = $this->get(self::HOST.$path)->assertOk();
-            $r->assertSee('<title>', false)->assertSee('rel="canonical"', false)->assertSee('property="og:title"', false)
-                ->assertSee('name="description"', false)->assertSee('<main id="main"', false)->assertSee('Skip to main content')
-                ->assertSee('<footer', false)->assertSee('Log in')->assertSee('Book a Demo')
-                ->assertSee('http://app.yourproduct.localhost/login', false);
-            $r->assertSee(self::HOST.($path === '/' ? '/' : $path), false);   // canonical
+            $r = $this->get($path)->assertOk();
+            $r->assertSee('<title>', false)->assertSee('rel="canonical"', false)->assertSee('property="og:title"', false)->assertSee('name="description"', false)
+                ->assertSee('<main id="main"', false)->assertSee('Skip to main content')->assertSee('<footer', false)->assertSee('rel="icon"', false);
             $this->assertSame(1, substr_count((string) $r->getContent(), '<h1'), "{$path} has exactly one h1");
         }
     }
 
-    public function test_sign_up_link_appears_only_when_signup_is_allowed(): void
+    public function test_the_root_is_the_website_and_not_coming_soon(): void
     {
-        config(['clinic.allow_signup' => false]);
-        $this->get(self::HOST.'/')->assertDontSee('/start', false);
-
-        config(['clinic.allow_signup' => true]);
-        $this->get(self::HOST.'/')->assertSee('http://app.yourproduct.localhost/start', false)->assertSee('Sign up');
+        $this->get('/')->assertOk()->assertSee('YOUR BRAND')->assertSee('Request a Demo')->assertSee('Explore the platform')->assertSee('Contact Sales')->assertDontSee('Coming soon');
     }
 
-    public function test_blank_configuration_is_hidden_never_printed_as_null_or_invented(): void
+    public function test_every_internal_link_on_every_page_works(): void
     {
-        $this->blankProduct();
-
+        $seen = [];
         foreach (self::PAGES as $path) {
-            $html = (string) $this->get(self::HOST.$path)->getContent();
-            $this->assertStringNotContainsStringIgnoringCase('null', strip_tags(preg_replace('/<script.*?<\/script>|<style.*?<\/style>/s', '', $html)), "{$path} prints null");
-            $this->assertStringNotContainsString('mailto:"', $html);
-            $this->assertStringNotContainsString('tel:"', $html);
+            preg_match_all('/<a [^>]*href="(http:\/\/localhost[^"#]*)(#[^"]*)?"/', (string) $this->get($path)->getContent(), $m);
+            foreach ($m[1] as $url) {
+                $url = html_entity_decode($url);
+                if (isset($seen[$url]) || str_contains($url, '/demo-checkout')) {
+                    continue;
+                }
+                $seen[$url] = true;
+                $status = $this->get($url)->getStatusCode();
+                $this->assertContains($status, [200, 301, 302], "{$path} links to {$url}: {$status}");
+            }
         }
-        $contact = $this->get(self::HOST.'/contact');
-        $contact->assertSee('Contact details have not been published yet')->assertDontSee('Phone')->assertDontSee('WhatsApp')->assertDontSee('Support hours');
-        $this->get(self::HOST.'/pricing')->assertSee('Contact us')->assertDontSee('Available separately')->assertDontSee('add-on')->assertDontSee('Clinic website')->assertDontSee('free trial');
+        $this->assertGreaterThan(10, count($seen));
     }
 
-    public function test_configured_values_are_shown(): void
+    public function test_branding_comes_from_one_place_and_changes_everywhere(): void
     {
-        config(['product.name' => 'Acme Clinic Suite', 'product.legal_name' => 'Acme Software Pvt Ltd', 'product.contact_email' => 'hello@acme.example',
-            'product.phone' => '+91 90000 00000', 'product.whatsapp' => '+91 90000 00001', 'product.address' => '1 Test Road', 'product.support_hours' => 'Mon-Fri 10-6',
-            'product.jurisdiction' => 'Courts at Chennai', 'product.social' => ['LinkedIn' => 'https://linkedin.example/acme', 'X' => 'javascript:alert(1)', 'Facebook' => '', 'Instagram' => '', 'YouTube' => ''],
-            'product.legal_reviewed' => true]);
+        Site::save(['brand.name' => 'Acme Soft', 'brand.color' => '#ff0000', 'brand.accent' => '#00ff00', 'brand.glyph' => 'spark', 'contact.email' => 'hi@acme.example', 'contact.whatsapp' => '+91 90000 00001']);
 
-        $this->get(self::HOST.'/')->assertSee('Acme Clinic Suite')->assertSee('Acme Software Pvt Ltd')->assertSee('https://linkedin.example/acme', false)->assertDontSee('javascript:', false);
-        $this->get(self::HOST.'/contact')->assertSee('hello@acme.example')->assertSee('+91 90000 00000')->assertSee('wa.me/919000000001', false)->assertSee('1 Test Road')->assertSee('Mon-Fri 10-6');
-        $this->get(self::HOST.'/privacy-policy')->assertSee('Acme Software Pvt Ltd')->assertSee('Courts at Chennai')->assertDontSee('Draft for review');
-        $this->get(self::HOST.'/terms-and-conditions')->assertSee('hello@acme.example')->assertDontSee('Draft for review');
+        $html = (string) $this->get('/')->getContent();
+        $this->assertStringContainsString('Acme Soft', $html);
+        $this->assertStringContainsString('--brand: #ff0000', $html);
+        $this->assertStringNotContainsString('YOUR BRAND', $html);
+        $this->get('/contact')->assertSee('hi@acme.example')->assertSee('wa.me/919000000001', false);
+
+        $icon = $this->get('/site-icon.svg')->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
+        $this->assertStringContainsString('#ff0000', $icon->getContent());
     }
 
-    public function test_legal_pages_carry_the_draft_notice_until_reviewed(): void
+    public function test_blank_contact_details_are_hidden_not_invented(): void
     {
-        $this->blankProduct();
-        config(['product.legal_reviewed' => false]);
+        $this->get('/contact')->assertOk()->assertDontSee('tel:', false)->assertDontSee('mailto:', false)->assertDontSee('wa.me', false)->assertDontSee('Chat on WhatsApp')->assertSee('Use the form');
+    }
 
-        foreach (['/privacy-policy', '/terms-and-conditions'] as $path) {
-            $this->get(self::HOST.$path)->assertSee('Draft for review. Not legal advice.')->assertSee('to be configured');
+    public function test_the_product_page_lists_the_real_capabilities_and_screenshots(): void
+    {
+        $r = $this->get('/products/clinic-management')->assertOk();
+        foreach (['Clinic administration', 'Patient management', 'Appointments', 'Doctors', 'Electronic clinical records', 'Billing and invoicing', 'Payments', 'Inventory', 'Staff and HR', 'Reports and analytics', 'Patient portal', 'Multi-branch'] as $cap) {
+            $r->assertSee($cap);
         }
+        $r->assertSee('Request a Demo')->assertSee('Make an Enquiry')->assertSee('class="frame', false);
+        $this->get('/products/does-not-exist')->assertNotFound();
     }
 
-    public function test_pricing_uses_configuration_only(): void
+    public function test_nothing_upcoming_or_invented_is_shown(): void
     {
-        $this->blankProduct();
-        config(['clinic.price_per_branch' => 1499, 'clinic.trial_days' => 14, 'clinic.allow_signup' => true]);
-        $this->get(self::HOST.'/pricing')->assertSee('₹1,499')->assertSee('per branch, per month')->assertSee('14-day free trial');
-
-        config(['clinic.price_per_branch' => 999.5, 'clinic.allow_signup' => false]);
-        $this->get(self::HOST.'/pricing')->assertSee('₹999.50')->assertDontSee('free trial');
-
-        config(['product.price_text' => 'From Rs 500 per branch']);
-        $this->get(self::HOST.'/pricing')->assertSee('From Rs 500 per branch')->assertDontSee('add-on')->assertDontSee('Clinic website')->assertDontSee('Available separately');
-    }
-
-    public function test_specialties_page_lists_the_registry_with_honest_levels(): void
-    {
-        $r = $this->get(self::HOST.'/specialties')->assertOk()->assertSee('not a hospital management system');
-        foreach (config('specialties.registry') as $row) {
-            $r->assertSee($row['label'])->assertSee($row['level']);
+        foreach (array_merge(self::PAGES, ['/sitemap.xml']) as $path) {
+            $text = strip_tags((string) $this->get($path)->getContent());
+            foreach (['Upcoming', 'Coming soon', 'School ERP', 'Retail POS', 'HR & Payroll'] as $word) {
+                $this->assertStringNotContainsStringIgnoringCase($word, $text, "{$path} must not mention '{$word}'");
+            }
         }
+        $this->get('/products/school-erp')->assertNotFound();
+        $this->assertSame(0, \App\Models\MarketingPlan::count());
     }
 
-    public function test_features_and_faq_state_what_the_product_does(): void
+    public function test_a_product_set_to_hidden_or_upcoming_never_appears(): void
     {
-        $this->get(self::HOST.'/features')->assertSee('Appointments and calendar')->assertSee('moving average')->assertSee('Subscriptions with Razorpay')->assertSee('REST API')->assertSee('Patient portal');
-        $this->get(self::HOST.'/faq')->assertSee('hospital management system');
+        MarketingProduct::query()->where('slug', 'clinic-management')->update(['status' => 'upcoming']);
+        $this->get('/products/clinic-management')->assertNotFound();
+        $this->get('/products')->assertDontSee('Clinic Management & Billing Software');
+        MarketingProduct::query()->where('slug', 'clinic-management')->update(['status' => 'live', 'published' => false]);
+        $this->get('/products/clinic-management')->assertNotFound();
+    }
+
+    public function test_pricing_is_contact_for_pricing_until_plans_exist(): void
+    {
+        $this->get('/pricing')->assertOk()->assertSee('confirmed by quotation')->assertSee('Request a Quotation')->assertDontSee('₹')->assertDontSee('Plan comparison')->assertDontSee('demo checkout');
+
+        \App\Models\MarketingPlan::create(['slug' => 'standard', 'name' => 'Standard', 'price' => '₹500', 'period' => 'per branch', 'demo_amount' => 500, 'features' => ['One', 'Two'], 'published' => true]);
+        $this->get('/pricing')->assertSee('Standard')->assertSee('₹500')->assertSee('Indicative plans')->assertSee('Try the demo checkout');
+    }
+
+    public function test_faq_and_legal_pages(): void
+    {
+        $this->get('/faq')->assertSee('Is it a hospital management system?')->assertSee('<details>', false);
+        $this->get('/privacy-policy')->assertSee('Draft for review. Not legal advice.')->assertSee('Information we collect');
+        $this->get('/terms-and-conditions')->assertSee('Draft for review. Not legal advice.')->assertSee('Demonstration checkout');
     }
 
     public function test_no_fabricated_claims_appear_anywhere(): void
     {
-        $this->blankProduct();
         foreach (self::PAGES as $path) {
-            $text = strip_tags((string) $this->get(self::HOST.$path)->getContent());
-            foreach (['testimonial', 'certified', 'HIPAA', 'ISO 27001', 'award', 'trusted by', 'customers worldwide', '500+', '1000+'] as $claim) {
+            $text = strip_tags((string) $this->get($path)->getContent());
+            foreach (['testimonial', 'certified', 'HIPAA', 'ISO 27001', 'award-winning', 'trusted by', 'customers worldwide', '500+', '1000+', '99.9%', 'years of experience', 'Coming soon', 'Upcoming'] as $claim) {
                 $this->assertStringNotContainsStringIgnoringCase($claim, $text, "{$path} must not claim '{$claim}'");
             }
         }
     }
 
-    public function test_sitemap_and_robots_are_for_the_marketing_host(): void
+    public function test_sitemap_robots_and_indexing(): void
     {
-        $sitemap = $this->get(self::HOST.'/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml');
-        foreach (['', '/features', '/pricing', '/book-a-demo', '/privacy-policy'] as $path) {
-            $sitemap->assertSee('<loc>'.self::HOST.$path.'</loc>', false);
+        $sitemap = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml');
+        foreach (['', '/products', '/products/clinic-management', '/pricing', '/request-a-demo', '/privacy-policy'] as $path) {
+            $sitemap->assertSee('<loc>http://localhost'.$path.'</loc>', false);
         }
-        $sitemap->assertDontSee('/login')->assertDontSee('/platform');
-
-        $this->get(self::HOST.'/robots.txt')->assertOk()->assertSee('Allow: /')->assertSee('Sitemap: '.self::HOST.'/sitemap.xml', false);
+        $sitemap->assertDontSee('/login')->assertDontSee('/platform')->assertDontSee('demo-checkout');
+        $this->get('/robots.txt')->assertOk()->assertSee('Allow: /')->assertSee('Disallow: /demo-checkout')->assertSee('Sitemap: http://localhost/sitemap.xml', false);
+        $this->assertNull($this->get('/')->headers->get('X-Robots-Tag'));
+        $this->get('/login')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     }
 
-    public function test_the_marketing_pages_are_not_marked_noindex(): void
+    public function test_old_addresses_redirect(): void
     {
-        $this->assertNull($this->get(self::HOST.'/')->headers->get('X-Robots-Tag'));
-        $this->get('http://localhost/login')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->get('/book-a-demo')->assertRedirect('/request-a-demo');
+        $this->get('/features')->assertRedirect('/products/clinic-management');
+        $this->get('/specialties')->assertRedirect('/solutions');
     }
 
-    public function test_pages_ship_the_theme_toggle_and_stylesheet(): void
+    public function test_pages_ship_the_theme_toggle_mobile_nav_and_assets(): void
     {
-        $this->get(self::HOST.'/')->assertSee('id="themeToggle"', false)->assertSee('css/marketing.css', false)->assertSee('prefers-color-scheme', false)->assertSee('js/marketing.js', false);
+        $this->get('/')->assertSee('id="themeToggle"', false)->assertSee('id="navToggle"', false)->assertSee('css/marketing.css', false)->assertSee('js/marketing.js', false)->assertSee('width=device-width', false);
         $this->assertFileExists(public_path('css/marketing.css'));
         $this->assertFileExists(public_path('js/marketing.js'));
     }

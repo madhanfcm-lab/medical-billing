@@ -37,9 +37,14 @@ class Visit extends Model
         return $this->belongsTo(Patient::class)->withTrashed();
     }
 
+    /**
+     * The doctor is required, but a reference can be unusable: the doctor belongs to another clinic (the clinic filter hides them, which is
+     * correct) or the row is gone. The page must not fail and must not reveal who it was, so the relation answers a placeholder named
+     * "Doctor not available" (an empty, unsaved model: it carries nothing from the hidden record). A soft-deleted doctor still resolves normally.
+     */
     public function doctor(): BelongsTo
     {
-        return $this->belongsTo(Doctor::class)->withTrashed();
+        return $this->belongsTo(Doctor::class)->withTrashed()->withDefault(fn (Doctor $doctor) => $doctor->forceFill(['name' => __('Doctor not available')]));
     }
 
     public function invoices(): HasMany

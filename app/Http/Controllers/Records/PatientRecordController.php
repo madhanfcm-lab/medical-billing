@@ -19,7 +19,7 @@ use Illuminate\View\View;
 
 class PatientRecordController extends RecordsController
 {
-    private const TABS = ['summary', 'conditions', 'medications', 'notes', 'prescriptions', 'documents', 'timeline'];
+    private const TABS = ['summary', 'conditions', 'medications', 'notes', 'prescriptions', 'documents', 'trends', 'timeline'];
 
     public function index(Request $request, Patient $patient, PatientTimeline $timeline): View
     {
@@ -39,7 +39,7 @@ class PatientRecordController extends RecordsController
             'doctors' => Doctor::active()->orderBy('name')->get(['id', 'name']),
             'visits' => $patient->visits()->with('doctor:id,name')->latest('visit_date')->latest('id')->limit(50)->get(['id', 'patient_id', 'doctor_id', 'visit_date', 'chief_complaint']),
             'profile' => null, 'conditions' => collect(), 'medications' => collect(), 'notes' => collect(), 'prescriptions' => collect(), 'documents' => collect(), 'visitNotes' => collect(),
-            'timeline' => collect(),
+            'timeline' => collect(), 'trends' => [],
         ];
 
         if ($canRecords) {
@@ -53,6 +53,7 @@ class PatientRecordController extends RecordsController
                     ->latest('visit_date')->latest('id')->limit(30)->get()->filter(fn ($v) => $user->can('view', $v))->values()
                 : collect();
             $data['timeline'] = $this->timeline($timeline, $patient, $user->can('invoices.view'));
+            $data['trends'] = app(\App\Services\MeasurementHistory::class)->for($patient);
         }
         if ($canDocuments) {
             $data['documents'] = PatientDocument::query()->where('patient_id', $patientId)->with(['creator:id,name', 'visit:id,visit_date'])->latest('id')->limit(100)->get();

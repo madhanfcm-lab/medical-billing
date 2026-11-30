@@ -10,6 +10,7 @@
         $tabs = $tabs->merge(['summary' => 'Summary & history', 'conditions' => 'Conditions', 'medications' => 'Medications', 'notes' => 'Notes & diagnosis', 'prescriptions' => 'Prescriptions']);
     }
     if ($canDocuments) { $tabs['documents'] = 'Documents'; }
+    if ($canRecords && ! empty($trends)) { $tabs['trends'] = 'Trends'; }
     if ($canRecords) { $tabs['timeline'] = 'Timeline'; }
     $visitLabel = fn ($v) => format_date($v->visit_date).' · '.($v->doctor?->name ?? '—').' · '.\Illuminate\Support\Str::limit($v->chief_complaint, 40);
 @endphp
@@ -27,15 +28,16 @@
             <h1 class="h4 mb-1"><i class="bi bi-journal-medical me-2 text-primary"></i>{{ $patient->name }}</h1>
             <div class="d-flex flex-wrap gap-2">
                 <span class="chip chip-brand"><i class="bi bi-upc-scan"></i>{{ $patient->uhid }}</span>
-                <span class="chip"><i class="bi bi-person"></i>{{ $patient->gender->label() }} · {{ $patient->age_label }}</span>
+                <span class="chip"><i class="bi bi-person"></i>{{ $patient->gender->label() }}@if ($patient->ageText()) · {{ $patient->ageText() }}@endif</span>
                 @if ($patient->blood_group)<span class="chip"><i class="bi bi-droplet-half"></i>{{ $patient->blood_group->value }}</span>@endif
             </div>
         </div>
-        <a href="{{ route('patients.show', $patient) }}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>{{ __('Back to patient') }}</a>
+        <div class="d-flex gap-2 flex-wrap align-items-start">
+            @can('investigations.view')<a href="{{ route('investigations.patient', $patient) }}" class="btn btn-outline-primary"><i class="bi bi-clipboard2-pulse me-1"></i>{{ __('Investigations') }}</a>@endcan
+            <a href="{{ route('patients.show', $patient) }}" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>{{ __('Back to patient') }}</a>
+        </div>
     </div>
-    @if ($patient->allergies)
-        <div class="card-body pt-0"><div class="alert-strip mt-0"><i class="bi bi-exclamation-triangle-fill"></i><span><strong>{{ __('Allergies / medical alert:') }}</strong> {{ $patient->allergies }}</span></div></div>
-    @endif
+    <div class="card-body pt-0">@include('partials.allergy-banner', ['patient' => $patient, 'compact' => true])</div>
 </div>
 
 @if ($errors->any() && ! old('_modal') && ! old('allergies') && ! old('medical_history'))
@@ -62,12 +64,18 @@
                     @if ($canManage)
                         <form method="POST" action="{{ route('records.profile.update', $patient) }}" class="records-form">
                             @csrf @method('PUT')
-                            @if ($errors->hasAny(['allergies', 'medical_history', 'surgical_history', 'family_history', 'notes']))
+                            @if ($errors->hasAny(['allergies', 'allergy_none_known', 'medical_history', 'surgical_history', 'family_history', 'notes']))
                                 <div class="alert alert-danger"><ul class="mb-0">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
                             @endif
                             <div class="mb-3">
                                 <label for="rec-allergies" class="form-label">{{ __('Allergies') }} <span class="text-muted small">{{ __('(shown to the whole team as a medical alert)') }}</span></label>
                                 <textarea id="rec-allergies" name="allergies" rows="2" maxlength="1000" class="form-control" placeholder="{{ __('e.g. Penicillin, latex, local anaesthetic') }}">{{ old('allergies', $patient->allergies) }}</textarea>
+                                <div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="allergy_none_known" id="rec-allergy-none" value="1" @checked(old('allergy_none_known', $patient->allergyState() === 'none_known'))>
+                                    <label class="form-check-label" for="rec-allergy-none">{{ __('I asked the patient: no known allergies') }}</label></div>
+                                <div class="form-check"><input class="form-check-input" type="checkbox" name="allergies_reviewed" id="rec-allergy-reviewed" value="1">
+                                    <label class="form-check-label" for="rec-allergy-reviewed">{{ __('I have reviewed the allergy information with the patient today') }}</label></div>
+                                @error('allergy_none_known')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                                <div class="form-text">{{ __('Leaving this empty means "not recorded", not "no allergies".') }}</div>
                             </div>
                             <div class="mb-3">
                                 <label for="rec-history" class="form-label">{{ __('Relevant medical history') }}</label>
@@ -220,28 +228,48 @@
         <div class="tab-pane fade @if ($tab === 'prescriptions') show active @endif" id="rec-prescriptions" role="tabpanel">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h2 class="h6 mb-0">{{ __('Prescriptions') }}</h2>
-                @if ($canPrescribe)<button class="btn btn-sm btn-primary" data-records-open="rxModal" data-action="{{ route('records.prescriptions.store', $patient) }}" data-method="POST" data-title="{{ __('New prescription') }}" data-values="{{ json_encode(['prescribed_on' => today()->toDateString(), 'doctor_id' => $ownDoctorId, 'items' => [['drug' => '']]]) }}"><i class="bi bi-plus-lg me-1"></i>{{ __('New prescription') }}</button>@endif
+                @if ($canPrescribe)<a class="btn btn-sm btn-primary" href="{{ route('records.prescriptions.create', $patient) }}"><i class="bi bi-plus-lg me-1"></i>{{ __('New prescription') }}</a>@endif
             </div>
+            @php $pharmacyOn = app(\App\Services\PharmacyService::class)->enabled(); @endphp
             @forelse ($prescriptions as $rx)
-                <div class="records-item">
+                @php $replacement = $rx->isSuperseded() ? $prescriptions->firstWhere('supersedes_id', $rx->id) : null; @endphp
+                <div class="records-item @if ($rx->isSuperseded()) opacity-75 @endif">
                     <div class="d-flex justify-content-between gap-2 flex-wrap">
                         <div>
                             <strong>{{ format_date($rx->prescribed_on) }}</strong>
+                            <span class="badge {{ $rx->isDraft() ? 'bg-warning text-dark' : ($rx->isSuperseded() ? 'bg-secondary' : 'bg-success') }} ms-1">{{ $rx->statusLabel() }}@if ($rx->version > 1) · {{ __('version :v1', ['v1' => $rx->version]) }}@endif</span>
                             <span class="small text-muted">@if ($rx->doctor) · {{ $rx->doctor->name }}@endif @if ($rx->visit) {{ __('· visit of :v1', ['v1' => format_date($rx->visit->visit_date)]) }}@endif</span>
+                            @if ($rx->version > 1)<div class="small text-muted">{{ __('Corrects an earlier version') }}@if ($rx->correction_reason): “{{ $rx->correction_reason }}”@endif</div>@endif
+                            @if ($rx->isSuperseded())<div class="small text-muted">{{ __('Replaced by a corrected version') }}@if ($replacement) ({{ __('version :v1, :v2', ['v1' => $replacement->version, 'v2' => format_date($replacement->prescribed_on)]) }})@endif. {{ __('Kept unchanged for the record.') }}</div>@endif
                             @if ($rx->diagnosis)<div class="small records-text"><strong>{{ __('Diagnosis:') }}</strong> {{ $rx->diagnosis }}</div>@endif
                         </div>
-                        <div class="text-nowrap">
+                        <div class="text-nowrap d-flex gap-1 align-items-start flex-wrap">
                             <a class="btn btn-sm btn-light" target="_blank" rel="noopener" title="{{ __('Print') }}" href="{{ route('records.prescriptions.print', [$patient, $rx]) }}"><i class="bi bi-printer"></i></a>
+                            @if ($rx->isFinal() && $pharmacyOn && auth()->user()->can('pharmacy.view'))<a class="btn btn-sm btn-outline-primary" href="{{ route('pharmacy.show', $rx) }}"><i class="bi bi-capsule-pill me-1"></i>{{ __('Pharmacy') }}</a>@endif
                             @if ($canPrescribe && $mayModify($rx))
-                                <button class="btn btn-sm btn-light" title="{{ __('Edit') }}" data-records-open="rxModal" data-action="{{ route('records.prescriptions.update', [$patient, $rx]) }}" data-method="PUT" data-title="{{ __('Edit prescription') }}"
-                                        data-values="{{ json_encode(['prescribed_on' => $rx->prescribed_on->toDateString(), 'doctor_id' => $rx->doctor_id, 'visit_id' => $rx->visit_id, 'diagnosis' => $rx->diagnosis, 'advice' => $rx->advice, 'items' => $rx->itemsSnapshot()]) }}"><i class="bi bi-pencil"></i></button>
-                                <button class="btn btn-sm btn-light text-danger js-action" title="{{ __('Remove') }}" data-url="{{ route('records.prescriptions.destroy', [$patient, $rx]) }}" data-method="DELETE" data-title="{{ __('Remove this prescription?') }}" data-text="The removal is kept in the audit log." data-confirm="Yes, remove"><i class="bi bi-trash"></i></button>
+                                @if ($rx->isDraft())
+                                    <a class="btn btn-sm btn-light" title="{{ __('Edit the draft') }}" href="{{ route('records.prescriptions.edit', [$patient, $rx]) }}"><i class="bi bi-pencil"></i></a>
+                                    <form method="POST" action="{{ route('records.prescriptions.finalize', [$patient, $rx]) }}" class="d-inline">@csrf<button class="btn btn-sm btn-success" title="{{ __('Finalize') }}"><i class="bi bi-check2-circle me-1"></i>{{ __('Finalize') }}</button></form>
+                                    <button class="btn btn-sm btn-light text-danger js-action" title="{{ __('Discard the draft') }}" data-url="{{ route('records.prescriptions.destroy', [$patient, $rx]) }}" data-method="DELETE" data-title="{{ __('Discard this draft?') }}" data-text="{{ __('The draft is removed and the removal is kept in the audit log.') }}" data-confirm="{{ __('Yes, discard') }}"><i class="bi bi-trash"></i></button>
+                                @elseif ($rx->isFinal() && ! $rx->dispensings()->exists())
+                                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#correct-{{ $rx->id }}"><i class="bi bi-pencil-square me-1"></i>{{ __('Correct') }}</button>
+                                @endif
                             @endif
                         </div>
                     </div>
+                    @if ($canPrescribe && $mayModify($rx) && $rx->isFinal())
+                        <form method="POST" action="{{ route('records.prescriptions.correct', [$patient, $rx]) }}" class="collapse mt-2" id="correct-{{ $rx->id }}">@csrf
+                            <div class="alert alert-light border small mb-2">{{ __('A final prescription is never edited. This starts a corrected version (a new draft). The original stays on record and is marked superseded when the corrected version is finalized.') }}</div>
+                            <div class="input-group input-group-sm"><input name="reason" class="form-control" maxlength="255" minlength="5" required placeholder="{{ __('What is being corrected, and why?') }}" aria-label="{{ __('Reason for the correction') }}"><button class="btn btn-primary">{{ __('Start correction') }}</button></div>
+                        </form>
+                    @endif
                     <div class="table-responsive mt-2"><table class="table table-sm mb-1">
-                        <thead><tr><th>{{ __('Medicine') }}</th><th>{{ __('Dose') }}</th><th>{{ __('Frequency') }}</th><th>{{ __('Duration') }}</th><th>{{ __('Instructions') }}</th></tr></thead>
-                        <tbody>@foreach ($rx->items as $i)<tr><td class="fw-semibold">{{ $i->drug }}</td><td>{{ $i->dosage }}</td><td>{{ $i->frequency }}</td><td>{{ $i->duration }}</td><td>{{ $i->instructions }}</td></tr>@endforeach</tbody>
+                        <thead><tr><th>{{ __('Medicine') }}</th><th>{{ __('Route') }}</th><th>{{ __('Dose') }}</th><th>{{ __('Frequency') }}</th><th>{{ __('Duration') }}</th><th>{{ __('Qty') }}</th><th>{{ __('Instructions') }}</th></tr></thead>
+                        <tbody>@foreach ($rx->items as $i)
+                            <tr><td class="fw-semibold">{{ $i->drug }}</td><td class="small">{{ $i->route ? __(config('prescribing.routes.'.$i->route, $i->route)) : '' }}</td><td>{{ $i->dosage }}</td>
+                                <td>{{ $i->frequency }}@if ($i->timing)<div class="small text-muted">{{ __(config('prescribing.timings.'.$i->timing, $i->timing)) }}</div>@endif</td><td>{{ $i->duration }}</td>
+                                <td class="small">@if ($i->quantity !== null){{ rtrim(rtrim(number_format($i->quantity, 2, '.', ''), '0'), '.') }} {{ $i->quantity_unit ? __(config('prescribing.units.'.$i->quantity_unit, $i->quantity_unit)) : '' }}@endif</td><td>{{ $i->instructions }}</td></tr>
+                        @endforeach</tbody>
                     </table></div>
                     @if ($rx->advice)<div class="small records-text"><strong>{{ __('Advice:') }}</strong> {{ $rx->advice }}</div>@endif
                 </div>
@@ -286,6 +314,12 @@
 
         {{-- ───────── Timeline ───────── --}}
         @if ($canRecords)
+        @if ($canRecords && ! empty($trends))
+        <div class="tab-pane fade @if ($tab === 'trends') show active @endif" id="rec-trends" role="tabpanel">
+            @include('records.partials.trends', ['trends' => $trends])
+        </div>
+        @endif
+
         <div class="tab-pane fade @if ($tab === 'timeline') show active @endif" id="rec-timeline" role="tabpanel">
             @if ($timeline->isEmpty())
                 @include('partials.empty', ['icon' => 'bi-clock-history', 'text' => __('Nothing has happened for this patient yet.')])

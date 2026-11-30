@@ -31,7 +31,44 @@ class Patient extends Model
     /** Health details are recorded by field name only. */
     public function auditMasked(): array
     {
-        return ['allergies', 'blood_group'];
+        return ['allergies', 'allergy_status', 'blood_group'];
+    }
+
+    /** True only while PatientRecordService is saving an allergy review: any other change to the allergy text leaves it unreviewed. */
+    public bool $reviewingAllergies = false;
+
+    protected static function booted(): void
+    {
+        static::saving(function (Patient $p) {
+            // Only an existing row that already carries the review columns: a new patient has nothing to reset, and code that runs just before
+            // the migration (columns not there yet) must keep saving patients.
+            if ($p->exists && $p->isDirty('allergies') && ! $p->reviewingAllergies && array_key_exists('allergies_verified_at', $p->getAttributes())) {
+                $p->allergies_verified_at = null;   // changed outside a review: it has not been confirmed with the patient
+                if (filled($p->allergies)) {
+                    $p->allergy_status = null;      // text and "none known" can never both be true
+                }
+            }
+        });
+    }
+
+    /**
+     * What the record really says about allergies. A patient with nothing recorded is "unknown": never "no allergies".
+     *
+     * @return 'recorded'|'none_known'|'unknown'
+     */
+    public function allergyState(): string
+    {
+        if (filled(trim((string) $this->allergies))) {
+            return 'recorded';
+        }
+
+        return $this->allergy_status === 'none_known' ? 'none_known' : 'unknown';
+    }
+
+    /** "Mohan Deshmukh, 68 yrs": the age part is simply left out when the date of birth is not known. */
+    public function ageText(): ?string
+    {
+        return $this->date_of_birth ? $this->age_label : null;
     }
 
     protected function casts(): array
@@ -40,6 +77,7 @@ class Patient extends Model
             'date_of_birth' => 'date:Y-m-d',
             'gender' => Gender::class,
             'blood_group' => BloodGroup::class,
+            'allergies_verified_at' => 'datetime',
         ];
     }
 

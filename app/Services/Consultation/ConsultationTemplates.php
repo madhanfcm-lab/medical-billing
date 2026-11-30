@@ -43,6 +43,21 @@ class ConsultationTemplates
         return $this->cache[$specialty->value] = null;
     }
 
+    /**
+     * The general consultation used when a clinic has no enabled specialty with a template of its own (nothing is enabled or changed for the
+     * clinic: it is the existing basic template under the "custom" key, titled plainly "Consultation").
+     */
+    public function fallback(): ?ConsultationTemplate
+    {
+        $basic = $this->load('basic');
+        if ($basic === null) {
+            return null;
+        }
+        $basic['title'] = 'Consultation';
+
+        return new ConsultationTemplate(Specialty::Custom, $basic, true);
+    }
+
     public function for(Specialty $specialty): ConsultationTemplate
     {
         return $this->find($specialty) ?? throw new LogicException("No consultation template for {$specialty->value}.");

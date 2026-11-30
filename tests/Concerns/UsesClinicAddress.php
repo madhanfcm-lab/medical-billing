@@ -5,7 +5,7 @@ namespace Tests\Concerns;
 use App\Models\Organization;
 
 /**
- * The patient portal answers only under a clinic's own address (yourapp.com/clinic-name/patient): the bare address is Coming soon
+ * The patient portal answers only under a clinic's own address (yourapp.com/clinic-name/patient): the bare address is the company website
  * and an address that names no clinic is a 404. Tests of the portal give the first clinic a name and have every portal path
  * they ask for sent under it, so they keep reading naturally (get('/patient/login')).
  */

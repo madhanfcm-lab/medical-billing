@@ -80,7 +80,7 @@ class RecordsTimelineSource implements PatientTimelineSource
         }
 
         foreach (PatientPrescription::query()->where('patient_id', $patient->id)->with('doctor:id,name')->withCount('items')->latest('prescribed_on')->latest('id')->limit($limit)->get() as $p) {
-            $events->push(PatientTimeline::makeEvent('prescription', $p->prescribed_on, $p->created_at, 'Prescription · '.$p->items_count.' '.($p->items_count === 1 ? 'medicine' : 'medicines'), $p->doctor?->name, null, 'success', 'bi-prescription2',
+            $events->push(PatientTimeline::makeEvent('prescription', $p->prescribed_on, $p->created_at, 'Prescription · '.$p->items_count.' '.($p->items_count === 1 ? 'medicine' : 'medicines').($p->isFinal() ? '' : ' ('.strtolower($p->statusLabel()).')'), $p->doctor?->name, null, 'success', 'bi-prescription2',
                 route('records.prescriptions.print', [$patient, $p])));
         }
     }

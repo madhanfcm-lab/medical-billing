@@ -45,4 +45,43 @@ class PatientPolicy
         return (int) $record->patient_id === (int) $patient->id
             && ($user->hasRole('admin') || ($record->created_by !== null && (int) $record->created_by === (int) $user->id));
     }
+
+    // ───────── Investigations (Phase D): each also requires that the user may see the patient at all. ─────────
+
+    public function viewInvestigations(User $user, Patient $patient): bool
+    {
+        return $user->can('investigations.view') && $this->view($user, $patient);
+    }
+
+    public function requestInvestigations(User $user, Patient $patient): bool
+    {
+        return $user->can('investigations.request') && $this->view($user, $patient);
+    }
+
+    public function resultInvestigations(User $user, Patient $patient): bool
+    {
+        return $user->can('investigations.result') && $this->view($user, $patient);
+    }
+
+    public function billInvestigations(User $user, Patient $patient): bool
+    {
+        return $user->can('investigations.bill') && $this->view($user, $patient);
+    }
+
+    // ───────── Care plans: each also requires that the user may see the patient at all. ─────────
+
+    public function viewCarePlans(User $user, Patient $patient): bool
+    {
+        return $user->can('care_plans.view') && $this->view($user, $patient);
+    }
+
+    public function manageCarePlans(User $user, Patient $patient): bool
+    {
+        return $user->can('care_plans.manage') && $this->view($user, $patient);
+    }
+
+    public function billCarePlans(User $user, Patient $patient): bool
+    {
+        return $user->can('care_plans.bill') && $this->view($user, $patient);
+    }
 }

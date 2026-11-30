@@ -20,17 +20,30 @@ class AppointmentPolicy
         return $user->can('appointments.manage') && $appointment->status->isOpen();
     }
 
-    /**
-     * Finish an appointment once the patient has been seen. The front desk can, and so can the doctor it is with
-     * (doctors record their own visits, so they close their own appointments).
-     */
-    public function complete(User $user, Appointment $appointment): bool
+    /** The doctor takes the next patient from the queue: only the doctor it is with (or someone who may write consultations for the clinic). */
+    public function startConsultation(User $user, Appointment $appointment): bool
     {
-        if ($appointment->status !== AppointmentStatus::CheckedIn) {
+        if (! $appointment->status->isArrived() || ! $user->can('consultations.manage')) {
             return false;
         }
 
-        return $user->can('appointments.manage')
-            || ($user->can('visits.manage') && $user->doctorProfile !== null && $appointment->doctor_id === $user->doctorProfile->id);
+        return ! $user->hasRole('doctor') || ($user->doctorProfile !== null && $appointment->doctor_id === $user->doctorProfile->id);
+    }
+
+    /**
+     * Close an arrived appointment WITHOUT a finalized consultation (an exception, always with a reason and always audited). The normal way an
+     * appointment completes is the doctor finalizing the consultation, so the front desk can not do this: only the doctor it is with, or a clinic
+     * administrator (for a visit that will never have a consultation, e.g. a dental or procedure-only visit).
+     */
+    public function complete(User $user, Appointment $appointment): bool
+    {
+        if (! $appointment->status->isArrived()) {
+            return false;
+        }
+        if ($user->hasRole('admin')) {
+            return $user->can('appointments.manage');
+        }
+
+        return $user->can('visits.manage') && $user->doctorProfile !== null && $appointment->doctor_id === $user->doctorProfile->id;
     }
 }

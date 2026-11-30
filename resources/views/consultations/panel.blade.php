@@ -1,7 +1,7 @@
 {{-- The consultation panel of a visit (included once by visits/show). Shows one row per specialty the clinic has with a template. Needs $visit. --}}
 @php $consultationRows = app(\App\Services\Consultation\ConsultationService::class)->panel($visit, auth()->user()); @endphp
 @if (auth()->user()->can('consultations.view'))
-<div class="card mb-3 consultation-panel">
+<div class="card mb-3 consultation-panel" id="consultation-panel">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span>{{ __('Consultation') }}</span>
         @if (\Illuminate\Support\Facades\Route::has('therapy.plans.index') && app(\App\Services\SpecialtyService::class)->allowsCurrent(\App\Enums\Specialty::Physiotherapy))

@@ -4,7 +4,7 @@ window.todayYmd = () => ymdLocal(new Date());
 /* Shared behaviour for every page. */
 $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') } });
 
-toastr.options = { closeButton: true, progressBar: true, positionClass: 'toast-top-center', timeOut: 4000 };
+toastr.options = { closeButton: true, progressBar: true, positionClass: 'toast-bottom-right', timeOut: 4000 };
 
 /** SweetAlert2 confirmation. Resolves true when the user confirms. */
 window.confirmAction = function ({ title = 'Are you sure?', text = '', confirmText = 'Yes', icon = 'warning' } = {}) {

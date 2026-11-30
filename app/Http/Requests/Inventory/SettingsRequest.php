@@ -13,12 +13,12 @@ class SettingsRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge(['allow_negative' => $this->boolean('allow_negative')]);
+        $this->merge(['allow_negative' => $this->boolean('allow_negative'), 'pharmacy_enabled' => $this->boolean('pharmacy_enabled')]);
     }
 
     public function rules(): array
     {
-        return ['allow_negative' => ['boolean'], 'expiry_days' => ['required', 'integer', 'min:1', 'max:365']];
+        return ['allow_negative' => ['boolean'], 'pharmacy_enabled' => ['boolean'], 'expiry_days' => ['required', 'integer', 'min:1', 'max:365']];
     }
 
     public function messages(): array

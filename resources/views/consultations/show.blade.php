@@ -24,6 +24,7 @@
 @endphp
 
 @section('content')
+@include('partials.allergy-banner', ['patient' => $patient])
 <div class="row g-3 consultation-page">
     <div class="col-xl-9">
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
@@ -49,6 +50,12 @@
         @if ($editable)
             <form method="POST" action="{{ route('consultations.save', [$visit, $specialtyKey]) }}" id="consultationForm" data-cons-form novalidate>
                 @csrf
+                @if ($carry)
+                    <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+                        <span class="small"><i class="bi bi-clock-history me-1"></i>{{ __('This patient was seen on :v1.', ['v1' => format_date($carry['date'])]) }} {{ __('Fill the empty written fields from that visit?') }}</span>
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-cons-carry='@json($carry['values'])'><i class="bi bi-files me-1"></i>{{ __('Copy from the previous visit') }}</button>
+                    </div>
+                @endif
                 @foreach ($template->sections() as $section)
                     <div class="card mb-3 consultation-section">
                         <div class="card-header">{{ __($section['title']) }}</div>
@@ -101,10 +108,14 @@
                             </div>
                         </div>
                     </div>
+                    {{-- The diagnoses card sits right under the section that holds the Diagnosis field. --}}
+                    @if (collect($section['fields'])->contains(fn ($f) => ($f['key'] ?? '') === 'diagnosis'))
+                        @include('consultations._diagnoses-form', ['consultation' => $consultation])
+                    @endif
                 @endforeach
 
                 <div class="sticky-foot">
-                    <div class="small text-muted"><i class="bi bi-keyboard me-1"></i>{{ __('Enter moves to the next field · Ctrl+S saves the draft') }}</div>
+                    <div class="small text-muted"><i class="bi bi-keyboard me-1"></i>{{ __('Enter moves to the next field · Ctrl+S saves the draft') }} <span class="ms-2" data-cons-autosave-status aria-live="polite"></span></div>
                     <div class="d-flex gap-2">
                         <button type="submit" name="action" value="draft" class="btn btn-outline-primary" data-cons-draft><i class="bi bi-save me-1"></i>{{ __('Save draft') }}</button>
                         <button type="submit" name="action" value="final" class="btn btn-primary" data-cons-final data-confirm-text="{{ __('A final consultation is locked. You can reopen it later if something needs correcting.') }}"><i class="bi bi-check2-circle me-1"></i>{{ __('Finalize') }}</button>
@@ -116,6 +127,7 @@
                 <div class="alert alert-info py-2 small">{{ __('This consultation is still a draft. You can read it but not change it.') }}</div>
             @endif
             @include('consultations._values', ['template' => $template, 'consultation' => $consultation])
+            @include('consultations._diagnoses-values', ['consultation' => $consultation])
             @if ($consultation->isFinal() && $canReopen)
                 <form method="POST" action="{{ route('consultations.reopen', [$visit, $specialtyKey]) }}" class="mt-3" data-cons-reopen>
                     @csrf
@@ -130,11 +142,39 @@
             <div class="card-header">{{ __('Patient') }}</div>
             <div class="card-body small">
                 <div class="fw-semibold"><a href="{{ route('patients.show', $patient->id) }}">{{ $patient->name }}</a></div>
-                <div class="text-muted">{{ $patient->uhid }} · {{ $patient->age_label }} · {{ $patient->gender->label() }}</div>
+                <div class="text-muted">{{ $patient->uhid }}@if ($patient->ageText()) · {{ $patient->ageText() }}@endif · {{ $patient->gender->label() }}</div>
                 <div class="mt-1">{{ __('Doctor') }}: {{ $visit->doctor->name }}</div>
-                @if ($patient->allergies)<div class="alert alert-warning py-1 px-2 mt-2 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>{{ $patient->allergies }}</div>@endif
+                @if ($patient->blood_group)<div class="mt-1">{{ __('Blood group') }}: <strong>{{ $patient->blood_group->value }}</strong></div>@endif
             </div>
         </div>
+
+        @if ($context['records']['clinical'])
+            <div class="card mb-3">
+                <div class="card-header">{{ __('Medical background') }}</div>
+                <div class="card-body small">
+                    <div class="fw-semibold">{{ __('Active conditions') }}</div>
+                    @forelse ($context['records']['conditions'] as $c)<span class="badge text-bg-light border me-1 mb-1">{{ $c->name }}</span>@empty<div class="text-muted">{{ __('None recorded.') }}</div>@endforelse
+                    <div class="fw-semibold mt-2">{{ __('Current medicines') }}</div>
+                    @forelse ($context['records']['medications'] as $m)<div>{{ $m->name }}@if ($m->dosage) <span class="text-muted">· {{ $m->dosage }}</span>@endif</div>@empty<div class="text-muted">{{ __('None recorded.') }}</div>@endforelse
+                    <a href="{{ route('records.index', ['patient' => $patient]) }}" class="small d-inline-block mt-2">{{ __('Open full medical record') }}</a>
+                </div>
+            </div>
+        @endif
+
+        @if ($context['previous'])
+            @php $prev = $context['previous']; @endphp
+            <div class="card mb-3">
+                <div class="card-header">{{ __('Previous consultation') }}</div>
+                <div class="card-body small">
+                    <div class="text-muted">{{ format_date($prev['date']) }}@if ($prev['doctor']) · {{ $prev['doctor'] }}@endif @unless ($prev['final']) · {{ __('draft') }}@endunless</div>
+                    @foreach ($prev['diagnoses'] as $dx)<div class="fw-semibold">{{ $dx }}</div>@endforeach
+                    @if ($prev['vitals'])
+                        <div class="mt-2 text-muted">{{ __('Vitals then') }}: @foreach ($prev['vitals'] as $label => $v){{ __($label) }} {{ $v }}@if (! $loop->last), @endif @endforeach</div>
+                    @endif
+                    @can('view', $visit)<a href="{{ route('visits.show', $prev['visit_id']) }}" class="small d-inline-block mt-1">{{ __('Open that visit') }}</a>@endcan
+                </div>
+            </div>
+        @endif
 
         @if ($template->showsPrescriptions())
             <div class="card mb-3">
@@ -142,15 +182,15 @@
                 <div class="card-body small">
                     @forelse ($prescriptions as $rx)
                         <div class="d-flex justify-content-between align-items-center py-1">
-                            <span>{{ format_date($rx->prescribed_on) }} · {{ $rx->items_count }} {{ $rx->items_count === 1 ? __('medicine') : __('medicines') }}</span>
+                            <span>{{ format_date($rx->prescribed_on) }} · {{ $rx->items_count }} {{ $rx->items_count === 1 ? __('medicine') : __('medicines') }} <span class="badge {{ $rx->isDraft() ? 'bg-warning text-dark' : ($rx->isSuperseded() ? 'bg-secondary' : 'bg-success') }}">{{ $rx->statusLabel() }}@if ($rx->version > 1) v{{ $rx->version }}@endif</span></span>
                             @can('viewRecords', $patient)<a href="{{ route('records.prescriptions.print', [$patient, $rx]) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" title="{{ __('Print') }}"><i class="bi bi-printer"></i></a>@endcan
                         </div>
                     @empty
                         <div class="text-muted">{{ __('No prescription written for this visit yet.') }}</div>
                     @endforelse
                     @can('managePrescriptions', $patient)
-                        <a href="{{ route('records.index', ['patient' => $patient, 'tab' => 'prescriptions']) }}" class="btn btn-sm btn-outline-primary mt-2"><i class="bi bi-prescription2 me-1"></i>{{ __('Write a prescription') }}</a>
-                        <div class="form-text">{{ __('Prescriptions are kept in the patient’s medical records.') }}</div>
+                        <a href="{{ route('records.prescriptions.create', ['patient' => $patient, 'visit' => $visit->id, 'return' => route('consultations.show', [$visit, $specialtyKey], false)]) }}" class="btn btn-sm btn-outline-primary mt-2"><i class="bi bi-prescription2 me-1"></i>{{ __('Write a prescription') }}</a>
+                        <div class="form-text">{{ __('Opens the prescription form for this visit and returns here. Prescriptions are kept in the patient’s medical records.') }}</div>
                     @endcan
                 </div>
             </div>

@@ -64,8 +64,16 @@ class PlaceholderDetector
         ...self::CONFIG_TABLES_EMPTY,
     ];
 
-    /** Audit noise written by logins and platform actions: real activity also leaves rows in the tables above. */
-    public const IGNORED_TABLES = ['activity_logs', 'platform_activity'];
+    /**
+     * Audit noise written by logins and platform actions: real activity also leaves rows in the tables above.
+     * consultation_diagnoses is a child of visit_consultations (always written with it, and that table is already evidence).
+     * medicines is the prescribing catalogue: set-up data that can be added before the clinic has seen a patient, so it is not evidence of use.
+     * dispensings (and their lines) only exist against a finalized prescription, and patient_prescriptions is already evidence.
+     * investigations is the test catalogue (set-up data, like medicines); investigation_requests only exist for a patient, who is already evidence.
+     * prescription_templates is a doctor's saved prescriptions (set-up convenience, no patient). care_plans only exist for a patient, who is already evidence.
+     * organization_role_permissions is a clinic's own set-up (which role may do what), not evidence of use.
+     */
+    public const IGNORED_TABLES = ['activity_logs', 'platform_activity', 'consultation_diagnoses', 'medicines', 'dispensings', 'investigations', 'investigation_requests', 'organization_role_permissions', 'prescription_templates', 'care_plans'];
 
     /** The placeholder test only (no state check): is this organization pristine right now? */
     public function looksUntouched(Organization|int $organization): bool

@@ -24,12 +24,19 @@ return [
             ['key' => 'blood_sugar', 'type' => 'integer', 'label' => 'Blood sugar (optional)', 'unit' => 'mg/dL', 'min' => 20, 'max' => 800, 'required_with' => ['blood_sugar_type']],
             ['key' => 'blood_sugar_type', 'type' => 'select', 'label' => 'Sugar test', 'required_with' => ['blood_sugar'], 'options' => ['random' => 'Random', 'fasting' => 'Fasting', 'post_meal' => 'After meal']],
         ]],
-        ['key' => 'consultation', 'title' => 'Consultation', 'columns' => 1, 'fields' => [
-            ['key' => 'complaint', 'type' => 'textarea', 'label' => 'Complaint', 'required' => true, 'maxlength' => 2000],
+        ['key' => 'complaint_details', 'title' => 'Chief complaint', 'columns' => 2, 'fields' => [
+            ['key' => 'complaint', 'type' => 'textarea', 'label' => 'Complaint', 'required' => true, 'maxlength' => 2000, 'quick' => ['Fever', 'Cough', 'Cold', 'Sore throat', 'Headache', 'Body ache', 'Weakness', 'Stomach pain', 'Vomiting', 'Loose motions', 'Breathlessness', 'Chest pain', 'Skin rash', 'Follow-up']],
+            ['key' => 'complaint_duration', 'type' => 'text', 'label' => 'Duration', 'maxlength' => 100, 'placeholder' => 'e.g. 3 days'],
+            ['key' => 'complaint_severity', 'type' => 'select', 'label' => 'Severity', 'options' => ['mild' => 'Mild', 'moderate' => 'Moderate', 'severe' => 'Severe']],
+        ]],
+        ['key' => 'assessment', 'title' => 'Examination and diagnosis', 'columns' => 1, 'fields' => [
             ['key' => 'history', 'type' => 'textarea', 'label' => 'History', 'maxlength' => 5000],
             ['key' => 'examination', 'type' => 'textarea', 'label' => 'Examination', 'maxlength' => 5000],
             ['key' => 'diagnosis', 'type' => 'textarea', 'label' => 'Diagnosis', 'required' => true, 'maxlength' => 2000],
+        ]],
+        ['key' => 'plan', 'title' => 'Advice and plan', 'columns' => 1, 'fields' => [
             ['key' => 'advice', 'type' => 'textarea', 'label' => 'Advice', 'maxlength' => 3000],
+            ['key' => 'precautions', 'type' => 'textarea', 'label' => 'Precautions', 'maxlength' => 2000],
             ['key' => 'plan', 'type' => 'textarea', 'label' => 'Plan', 'maxlength' => 3000],
         ]],
         ['key' => 'followup', 'title' => 'Follow-up', 'columns' => 2, 'fields' => [

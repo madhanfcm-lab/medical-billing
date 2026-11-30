@@ -107,7 +107,7 @@ class InventoryCostMetrics
         $t = $this->sumBranches($this->periodByBranch($f, $branchIds));
         $v = fn (T $type): int => $t[$type->value]['value'] ?? 0;
 
-        $gross = -$v(T::Usage);
+        $gross = -($v(T::Usage) + $v(T::Dispense));   // medicines dispensed to patients are stock consumed, like usage
         $reversed = $v(T::UsageReversal);
         $writeOffs = -array_sum(array_map($v, T::writeOffs()));
         $count = -($v(T::CorrectionOut) + $v(T::CorrectionIn));

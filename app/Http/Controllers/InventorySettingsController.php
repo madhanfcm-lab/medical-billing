@@ -14,13 +14,14 @@ class InventorySettingsController extends Controller
 
     public function edit(): View
     {
-        return view('inventory.settings', ['allowNegative' => $this->stock->allowNegative(), 'days' => $this->stock->expiryWarningDays()]);
+        return view('inventory.settings', ['allowNegative' => $this->stock->allowNegative(), 'days' => $this->stock->expiryWarningDays(), 'pharmacyOn' => app(\App\Services\PharmacyService::class)->enabled()]);
     }
 
     public function update(SettingsRequest $request): RedirectResponse
     {
         Setting::setMany([
             InventoryStockService::SETTING_ALLOW_NEGATIVE => $request->boolean('allow_negative') ? '1' : '0',
+            \App\Services\PharmacyService::SETTING_ENABLED => $request->boolean('pharmacy_enabled') ? '1' : '0',
             InventoryStockService::SETTING_EXPIRY_DAYS => (string) $request->integer('expiry_days'),
         ]);
 

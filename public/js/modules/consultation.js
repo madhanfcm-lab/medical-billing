@@ -44,6 +44,53 @@
             if ($first.length && !$form.find('.is-invalid').length) $first.trigger('focus');
             else $form.find('.is-invalid').first().trigger('focus');
 
+            // ---- quick picks: a tap adds the word to the field (comma separated), without retyping ----
+            $form.on('click', '[data-cons-quick]', function () {
+                var id = $(this).closest('[data-cons-quick-for]').attr('data-cons-quick-for'), el = document.getElementById(id);
+                if (!el) return;
+                var word = this.getAttribute('data-cons-quick'), cur = (el.value || '').trim();
+                if (cur.toLowerCase().split(/\s*,\s*/).indexOf(word.toLowerCase()) !== -1) return;
+                el.value = cur ? cur.replace(/[,\s]+$/, '') + ', ' + word : word;
+                $(el).trigger('input'); markDirty();
+            });
+
+            // ---- copy from the previous visit: fills ONLY empty fields; nothing is saved until the doctor saves ----
+            $form.on('click', '[data-cons-carry]', function () {
+                var values = {}; try { values = JSON.parse(this.getAttribute('data-cons-carry')) || {}; } catch (e) {}
+                var n = 0;
+                Object.keys(values).forEach(function (k) {
+                    var el = document.getElementById('f-' + k) || $form.find('[name="data[' + k + ']"]')[0];
+                    if (el && !String(el.value || '').trim()) { el.value = values[k]; $(el).trigger('input'); n++; }
+                });
+                markDirty();
+                var msg = n ? n + (n === 1 ? ' field copied. Check it, then save.' : ' fields copied. Check them, then save.') : 'Nothing to copy: those fields already have text.';
+                if (window.toastr) { toastr.info(msg); } else { window.alert(msg); }
+                $(this).closest('.alert').remove();
+            });
+
+            // ---- never lose work: warn before leaving with unsaved changes, and save the draft quietly in the background ----
+            var dirty = false, saving = false, lastFail = false, submitting = false;
+            var $status = $form.find('[data-cons-autosave-status]');
+            function markDirty() { dirty = true; }
+            $form.on('input change', 'input, select, textarea', markDirty);
+            $form.on('submit', function () { submitting = true; dirty = false; });
+            window.addEventListener('beforeunload', function (e) { if (dirty && !submitting) { e.preventDefault(); e.returnValue = ''; } });
+            if ($form.find('[data-cons-draft]').length) {
+                setInterval(function () {
+                    if (!dirty || saving || submitting) return;
+                    saving = true;
+                    var data = $form.serializeArray().filter(function (f) { return f.name !== 'action'; }); data.push({ name: 'action', value: 'draft' });
+                    $.ajax({ url: $form.attr('action'), method: 'POST', data: $.param(data), headers: { 'Accept': 'application/json' } })
+                        .done(function (r) { dirty = false; lastFail = false; $status.text('Draft saved ' + (r && r.at ? r.at : '')).removeClass('text-danger'); })
+                        .fail(function (xhr) {
+                            // a value that needs attention (422): stay quiet, the doctor sees it when saving; anything else is worth saying once
+                            if (xhr.status !== 422 && !lastFail) { $status.text('Could not save automatically. Use Save draft.').addClass('text-danger'); }
+                            lastFail = true;
+                        })
+                        .always(function () { saving = false; });
+                }, 45000);
+            }
+
             $form.on('click', '[data-cons-final]', function (e) {
                 var btn = this;
                 if (btn.dataset.confirmed) return;

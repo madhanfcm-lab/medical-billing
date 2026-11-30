@@ -61,6 +61,7 @@
         @endif
     @else
         @include('consultations._values', ['template' => $template, 'consultation' => $consultation, 'print' => true])
+        @include('consultations._diagnoses-values', ['consultation' => $consultation, 'print' => true])
 
         @if ($prescriptions->isNotEmpty())
             <h3 class="cons-h">{{ __('Prescriptions for this visit') }}</h3>

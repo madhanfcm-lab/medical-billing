@@ -66,15 +66,9 @@ class SeparateHosts
         return match ($surface) {
             Hosts::MARKETING => str_starts_with($name, 'marketing.'),
             Hosts::ADMIN => str_starts_with($name, 'platform.') || str_starts_with($name, 'brand.') || in_array($uri, ['login', 'logout'], true),
-            Hosts::APP => ! (str_starts_with($name, 'platform.') || str_starts_with($name, 'marketing.') || $this->isLegacyPublicSite($name)),
+            Hosts::APP => ! (str_starts_with($name, 'platform.') || str_starts_with($name, 'marketing.')),
             default => false,
         };
-    }
-
-    /** The bare-address page (Coming soon, or a clinic's root): served on no host while separation is on. */
-    private function isLegacyPublicSite(string $name): bool
-    {
-        return $name === 'home';
     }
 
     private function notFound(): Response

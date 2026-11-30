@@ -7,6 +7,8 @@ enum Role: string
     case Admin = 'admin';
     case Receptionist = 'receptionist';
     case Doctor = 'doctor';
+    case Pharmacist = 'pharmacist';
+    case LabTechnician = 'lab_technician';
 
     public function label(): string
     {
@@ -14,6 +16,8 @@ enum Role: string
             self::Admin => __('Admin'),
             self::Receptionist => __('Receptionist / Billing'),
             self::Doctor => __('Doctor'),
+            self::Pharmacist => __('Pharmacist'),
+            self::LabTechnician => __('Lab technician'),
         };
     }
 

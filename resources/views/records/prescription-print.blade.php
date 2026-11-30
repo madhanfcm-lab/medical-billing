@@ -10,7 +10,15 @@
 <body>
 <div class="toolbar"><button onclick="window.print()">{{ __('Print') }}</button></div>
 <div class="sheet">
-    @include('partials.doc-header', ['branch' => $rx->branch, 'docTitle' => 'PRESCRIPTION', 'docMeta' => format_date($rx->prescribed_on)])
+    @include('partials.doc-header', ['branch' => $rx->branch, 'docTitle' => 'PRESCRIPTION', 'docMeta' => format_date($rx->prescribed_on).($rx->version > 1 ? ' · '.__('version :v1', ['v1' => $rx->version]) : '')])
+
+    @if ($rx->isDraft())
+        <div style="border:2px dashed #b45309;color:#b45309;padding:6px 10px;margin-bottom:10px;font-weight:bold">{{ __('DRAFT: not final and not valid until the doctor finalizes it.') }}</div>
+    @elseif ($rx->isSuperseded())
+        <div style="border:2px solid #b91c1c;color:#b91c1c;padding:6px 10px;margin-bottom:10px;font-weight:bold">{{ __('SUPERSEDED: this prescription was corrected.') }}@if ($replacement) {{ __('Use version :v1 of :v2.', ['v1' => $replacement->version, 'v2' => format_date($replacement->prescribed_on)]) }}@endif</div>
+    @elseif ($rx->version > 1)
+        <div class="muted" style="margin-bottom:8px">{{ __('Corrected prescription (version :v1) replacing the one of :v2.', ['v1' => $rx->version, 'v2' => $rx->supersedes ? format_date($rx->supersedes->prescribed_on) : '—']) }}</div>
+    @endif
 
     <table style="margin-bottom:12px"><tr>
         <td class="box" style="width:50%">
@@ -23,17 +31,27 @@
         <td class="box" style="width:47%">
             <div class="muted">{{ __('Doctor') }}</div>
             <strong>{{ $rx->doctor?->name ?? '—' }}</strong>@if ($rx->doctor?->qualifications)<br>{{ $rx->doctor->qualifications }}@endif
-            @if ($patient->allergies)<div style="margin-top:6px"><strong>{{ __('Allergies:') }}</strong> {{ $patient->allergies }}</div>@endif
+            @if ($patient->allergyState() === 'recorded')<div style="margin-top:6px"><strong>{{ __('Allergies:') }}</strong> {{ $patient->allergies }}</div>
+            @elseif ($patient->allergyState() === 'none_known')<div style="margin-top:6px">{{ __('No known allergies') }}</div>@endif
         </td>
     </tr></table>
 
     @if ($rx->diagnosis)<p><strong>{{ __('Diagnosis:') }}</strong> {{ $rx->diagnosis }}</p>@endif
 
     <table class="items">
-        <thead><tr><th style="width:5%">#</th><th>{{ __('Medicine') }}</th><th>{{ __('Dose') }}</th><th>{{ __('Frequency') }}</th><th>{{ __('Duration') }}</th><th>{{ __('Instructions') }}</th></tr></thead>
+        <thead><tr><th style="width:4%">#</th><th>{{ __('Medicine') }}</th><th>{{ __('Route') }}</th><th>{{ __('Dose') }}</th><th>{{ __('Frequency') }}</th><th>{{ __('Duration') }}</th><th>{{ __('Qty') }}</th><th>{{ __('Instructions') }}</th></tr></thead>
         <tbody>
         @foreach ($rx->items as $item)
-            <tr><td>{{ $loop->iteration }}</td><td><strong>{{ $item->drug }}</strong></td><td>{{ $item->dosage }}</td><td>{{ $item->frequency }}</td><td>{{ $item->duration }}</td><td>{{ $item->instructions }}</td></tr>
+            <tr>
+                <td>{{ $loop->iteration }}</td>
+                <td><strong>{{ $item->drug }}</strong></td>
+                <td>{{ $item->route ? __(config('prescribing.routes.'.$item->route, $item->route)) : '' }}</td>
+                <td>{{ $item->dosage }}</td>
+                <td>{{ $item->frequency }}@if ($item->timing)<br><span class="muted">{{ __(config('prescribing.timings.'.$item->timing, $item->timing)) }}</span>@endif</td>
+                <td>{{ $item->duration }}@if ($item->start_date)<br><span class="muted">{{ __('from :v1', ['v1' => format_date($item->start_date)]) }}</span>@endif</td>
+                <td>@if ($item->quantity !== null){{ rtrim(rtrim(number_format($item->quantity, 2, '.', ''), '0'), '.') }} {{ $item->quantity_unit ? __(config('prescribing.units.'.$item->quantity_unit, $item->quantity_unit)) : '' }}@endif @if ($item->refills)<br><span class="muted">{{ __(':v1 refill(s)', ['v1' => $item->refills]) }}</span>@endif</td>
+                <td>{{ $item->instructions }}</td>
+            </tr>
         @endforeach
         </tbody>
     </table>

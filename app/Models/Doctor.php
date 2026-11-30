@@ -32,6 +32,27 @@ class Doctor extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function specialtyLinks(): HasMany
+    {
+        return $this->hasMany(DoctorSpecialty::class);
+    }
+
+    /** The specialties this doctor practises (keys such as "eye_care"); empty when the clinic never said. @return list<string> */
+    public function specialtyKeys(): array
+    {
+        return $this->specialtyLinks()->pluck('specialty')->all();
+    }
+
+    /** Replace the doctor's specialties with exactly these. @param  list<string>  $keys */
+    public function syncSpecialties(array $keys): void
+    {
+        $keys = array_values(array_unique($keys));
+        $this->specialtyLinks()->whereNotIn('specialty', $keys)->delete();
+        foreach ($keys as $key) {
+            $this->specialtyLinks()->firstOrCreate(['specialty' => $key]);
+        }
+    }
+
     public function schedules(): HasMany
     {
         return $this->hasMany(DoctorSchedule::class);

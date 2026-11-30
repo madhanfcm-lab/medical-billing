@@ -5,10 +5,18 @@
 @endphp
 <div class="card mb-3 records-card">
     <div class="card-header d-flex justify-content-between align-items-center"><span><i class="bi bi-journal-medical me-1"></i>{{ __('Medical alerts') }}</span>
-        @if ($mayOpen)<a href="{{ route('records.index', $patient) }}" class="btn btn-sm btn-outline-primary">{{ __('Medical record') }}</a>@endif</div>
+        <span class="d-flex gap-1 flex-wrap">
+            @can('viewInvestigations', $patient)<a href="{{ route('investigations.patient', $patient) }}" class="btn btn-sm btn-outline-secondary">{{ __('Investigations') }}</a>@endcan
+            @if (\App\Support\CarePlanAccess::available())@can('viewCarePlans', $patient)<a href="{{ route('care-plans.index', $patient) }}" class="btn btn-sm btn-outline-secondary">{{ __('Care plans') }}</a>@endcan @endif
+            @if ($mayOpen)<a href="{{ route('records.index', $patient) }}" class="btn btn-sm btn-outline-primary">{{ __('Medical record') }}</a>@endif
+        </span></div>
     <div class="card-body">
         <dl class="records-glance mb-0">
-            <dt>{{ __('Allergies') }}</dt><dd>@if ($patient->allergies)<span class="text-danger fw-semibold">{{ $patient->allergies }}</span>@else {{ __('None recorded') }} @endif</dd>
+            <dt>{{ __('Allergies') }}</dt><dd>@switch($patient->allergyState())
+                @case('recorded')<span class="text-danger fw-semibold">{{ $patient->allergies }}</span>@break
+                @case('none_known')<span class="text-success fw-semibold">{{ __('No known allergies') }}</span>@break
+                @default<span class="text-warning-emphasis fw-semibold">{{ __('Not recorded') }}</span>
+            @endswitch</dd>
             <dt>{{ __('Blood group') }}</dt><dd>{{ $patient->blood_group?->value ?? '—' }}</dd>
             <dt>{{ __('Emergency contact') }}</dt>
             <dd>@if ($patient->emergency_contact_name || $patient->emergency_contact_phone){{ $patient->emergency_contact_name }} @if ($patient->emergency_contact_phone)<a href="tel:{{ $patient->emergency_contact_phone }}">{{ $patient->emergency_contact_phone }}</a>@endif @else — @endif</dd>

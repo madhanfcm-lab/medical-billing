@@ -203,7 +203,8 @@ class InventoryStockService
         }
         $stock = $this->lockStock($item->id, $branch);
         $onHand = InventoryQty::milli($stock->quantity);
-        $negativeOk = $this->allowNegative();
+        // Dispensing to a patient never drives stock below zero, whatever the clinic's stock setting says (ctx forbid_negative).
+        $negativeOk = ! ($ctx['forbid_negative'] ?? false) && $this->allowNegative();
 
         if (! $negativeOk && $milli > $onHand) {
             throw $this->fail("Not enough {$item->name} at {$branch->name}: ".InventoryQty::show($stock->quantity)." {$item->unit} in stock, ".InventoryQty::show(InventoryQty::column($milli))." {$item->unit} needed.");

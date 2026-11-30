@@ -48,3 +48,5 @@ $(document).on('click', '.js-cancel-appt', function () {
 });
 </script>
 @endpush
+
+@include('appointments._complete-modal')

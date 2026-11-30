@@ -140,5 +140,6 @@ class Organization extends Model
         // first words of the platform's own pages and of the files it serves, which a clinic's name in the path must never shadow
         'dashboard', 'patient', 'patients', 'portal', 'invoices', 'payments', 'appointments', 'visits', 'reports', 'settings', 'users', 'logout',
         'about', 'book', 'blog', 'contact', 'gallery', 'team', 'treatments', 'privacy', 'technology', 'brand', 'images', 'css', 'js', 'storage', 'sitemap', 'robots',
+        'products', 'solutions', 'pricing', 'faq', 'terms', 'terms-and-conditions', 'privacy-policy', 'request-a-demo', 'demo-checkout', 'site-icon', 'features', 'specialties', 'how-it-works', 'book-a-demo',
     ];
 }

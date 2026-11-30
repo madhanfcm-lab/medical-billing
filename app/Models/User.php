@@ -20,7 +20,10 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use Auditable, BelongsToOrganization, HasFactory, HasRoles, Notifiable, SoftDeletes;
+    use Auditable, BelongsToOrganization, HasFactory, Notifiable, SoftDeletes;
+    use HasRoles {
+        hasPermissionTo as private sharedRolePermissionCheck;
+    }
 
     /**
      * The attributes that are mass assignable.
@@ -50,6 +53,23 @@ class User extends Authenticatable implements MustVerifyEmail
      *
      * @return array<string, string>
      */
+    /**
+     * The shared role decides by default; a clinic's own adjustments to that role (Settings → Roles & access) are applied on top. Every check in the
+     * application (menu, buttons, routes, policies) ends here, so one rule governs all of them.
+     */
+    public function hasPermissionTo($permission, ?string $guardName = null): bool
+    {
+        $name = $permission instanceof \Spatie\Permission\Contracts\Permission ? $permission->name : (is_string($permission) ? $permission : null);
+        if ($name !== null) {
+            $override = app(\App\Services\RolePermissionService::class)->decide($this, $name);
+            if ($override !== null) {
+                return $override;
+            }
+        }
+
+        return $this->sharedRolePermissionCheck($permission, $guardName);
+    }
+
     public function auditLabel(): string
     {
         return $this->name.' <'.$this->email.'>';

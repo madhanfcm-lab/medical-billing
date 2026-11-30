@@ -25,7 +25,7 @@ class PatientTimeline
         $events = collect();
 
         foreach (Visit::where('patient_id', $patient->id)->with('doctor:id,name')->latest('visit_date')->latest('id')->limit($perSource)->get() as $v) {
-            $events->push($this->event('visit', $v->visit_date, $v->created_at, 'Visit with '.$v->doctor->name,
+            $events->push($this->event('visit', $v->visit_date, $v->created_at, $v->doctor->exists ? 'Visit with '.$v->doctor->name : 'Visit',
                 $v->chief_complaint ?: $v->diagnosis, null, 'primary', 'bi-clipboard2-pulse', route('visits.show', $v)));
         }
 

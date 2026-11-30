@@ -33,6 +33,21 @@ class VisitRequest extends FormRequest
         ];
     }
 
+    /** A second visit of the same patient with the same doctor on the same day is almost always a mistake (the appointment check-in already opened it). */
+    public function after(): array
+    {
+        return [function ($v) {
+            if ($v->errors()->isNotEmpty() || $this->route('visit') || $this->boolean('confirm_duplicate')) {
+                return;
+            }
+            $existing = \App\Models\Visit::query()->where('patient_id', $this->input('patient_id'))->where('doctor_id', $this->input('doctor_id'))
+                ->whereDate('visit_date', $this->input('visit_date'))->first(['id']);
+            if ($existing) {
+                $v->errors()->add('confirm_duplicate', 'This patient already has a visit with this doctor on this day. Open that visit instead, or tick the box to record another one.');
+            }
+        }];
+    }
+
     public function messages(): array
     {
         return [

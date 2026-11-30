@@ -204,11 +204,11 @@ class AppointmentTest extends TestCase
         $this->actingAs($this->rita)->post("/appointments/{$a->id}/confirm", ['via' => 'phone'])->assertForbidden();   // closed
     }
 
-    public function test_check_in_opens_the_visit_and_lands_on_the_patient_page(): void
+    public function test_check_in_opens_the_visit_and_puts_the_patient_in_the_queue(): void
     {
         $a = $this->book(['appointment_date' => today()->toDateString(), 'appointment_time' => '23:30', 'reason' => 'Tooth pain']);
 
-        $this->actingAs($this->rita)->post("/appointments/{$a->id}/check-in")->assertRedirect(route('patients.show', $this->patient->id))->assertSessionHas('success');
+        $this->actingAs($this->rita)->post("/appointments/{$a->id}/check-in")->assertRedirect(route('appointments.queue'))->assertSessionHas('success');
 
         $a->refresh();
         $this->assertSame(AppointmentStatus::CheckedIn, $a->status);

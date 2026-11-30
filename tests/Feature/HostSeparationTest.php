@@ -43,7 +43,7 @@ class HostSeparationTest extends TestCase
     {
         $this->enforce();
 
-        foreach (['/', '/features', '/specialties', '/pricing', '/how-it-works', '/about', '/book-a-demo', '/contact', '/faq', '/privacy-policy', '/terms-and-conditions', '/sitemap.xml', '/robots.txt'] as $path) {
+        foreach (['/', '/products', '/solutions', '/pricing', '/request-a-demo', '/about', '/contact', '/faq', '/privacy-policy', '/terms-and-conditions', '/sitemap.xml', '/robots.txt'] as $path) {
             $this->get(self::MARKETING.$path)->assertOk();
         }
 
@@ -77,7 +77,7 @@ class HostSeparationTest extends TestCase
         $this->post(self::APP.'/webhooks/razorpay')->assertStatus(400);   // reaches the webhook, which rejects the missing signature
 
         // Marketing pages, the old clinic website, path sites and platform routes answer 404.
-        foreach (['/features', '/pricing', '/sitemap.xml', '/robots.txt', '/book', '/about', '/treatments', '/blog', '/harya', '/harya/login', '/platform/organizations', '/platform/demo-requests'] as $path) {
+        foreach (['/products', '/pricing', '/sitemap.xml', '/robots.txt', '/book', '/about', '/treatments', '/blog', '/harya', '/harya/login', '/platform/organizations', '/platform/website-enquiries'] as $path) {
             $this->get(self::APP.$path)->assertNotFound();
         }
         $this->post(self::APP.'/enquiry')->assertNotFound();
@@ -101,13 +101,13 @@ class HostSeparationTest extends TestCase
         $this->get(self::ADMIN.'/platform/organizations')->assertRedirect();   // guests are sent to sign-in
 
         $admin = $this->superAdmin();
-        foreach (['/platform/organizations', '/platform/payments', '/platform/activity', '/platform/demo-requests'] as $path) {
+        foreach (['/platform/organizations', '/platform/payments', '/platform/activity', '/platform/website-enquiries'] as $path) {
             $this->actingAs($admin)->get(self::ADMIN.$path)->assertOk();
         }
         $this->actingAs($admin)->get(self::ADMIN.'/')->assertRedirect(self::ADMIN.'/platform/organizations');
 
         // Clinic routes, the portal, API, webhook, marketing pages and the old site do not exist on the admin host.
-        foreach (['/dashboard', '/patients', '/invoices', '/start', '/patient/login', '/api/v1/patients', '/features', '/book', '/about', '/sitemap.xml', '/settings'] as $path) {
+        foreach (['/dashboard', '/patients', '/invoices', '/start', '/patient/login', '/api/v1/patients', '/products', '/book', '/about', '/sitemap.xml', '/settings'] as $path) {
             $this->actingAs($admin)->get(self::ADMIN.$path)->assertNotFound();
         }
         $this->post(self::ADMIN.'/webhooks/razorpay')->assertNotFound();
@@ -140,19 +140,19 @@ class HostSeparationTest extends TestCase
         $this->enforce(false);
         $this->clinicNamed('harya');
 
-        // The plain local address: Coming soon at the root, sign-in, path sites, the platform panel and the old pages.
-        $this->get('http://localhost/')->assertOk()->assertSee('Coming soon');
+        // The plain local address: the company website at the root, sign-in, path sites, the platform panel and the old pages.
+        $this->get('http://localhost/')->assertOk()->assertSee('YOUR BRAND');
         $this->get('http://localhost/login')->assertOk();
         $this->get('http://localhost/harya')->assertRedirect('http://localhost/harya/login');   // a clinic's root goes to its sign-in
         $this->get('http://127.0.0.1:8002/harya/login')->assertOk();
         $this->actingAs($this->superAdmin())->get('http://localhost/platform/organizations')->assertOk();
         $this->actingAs($this->superAdmin())->get(self::APP.'/platform/organizations')->assertOk();   // no separation: any host
-        $this->get('http://localhost/features')->assertNotFound();   // marketing pages exist only on the marketing host
+        $this->get('http://localhost/pricing')->assertOk();   // with separation off the website answers at any host
 
         // The marketing host still has its own pages, and a clinic named like a page cannot take it over.
-        $this->get(self::MARKETING.'/')->assertOk()->assertSee('Book a Demo');
-        $this->clinicNamed('features');
-        $this->get(self::MARKETING.'/features')->assertOk()->assertDontSee('Harya Dental Care');
+        $this->get(self::MARKETING.'/')->assertOk()->assertSee('Request a Demo');
+        $this->clinicNamed('products');
+        $this->get(self::MARKETING.'/products')->assertOk()->assertDontSee('Harya Dental Care');
     }
 
     public function test_each_surface_has_its_own_host_only_session_cookie(): void
@@ -160,7 +160,7 @@ class HostSeparationTest extends TestCase
         $this->enforce();
 
         $names = [];
-        foreach (['marketing' => self::MARKETING.'/book-a-demo', 'app' => self::APP.'/login', 'admin' => self::ADMIN.'/login'] as $surface => $url) {
+        foreach (['marketing' => self::MARKETING.'/request-a-demo', 'app' => self::APP.'/login', 'admin' => self::ADMIN.'/login'] as $surface => $url) {
             $cookies = $this->get($url)->assertOk()->headers->getCookies();
             $session = collect($cookies)->first(fn ($c) => str_ends_with($c->getName(), '_session'));
             $this->assertNotNull($session, "{$surface} sets a session cookie");
@@ -199,7 +199,7 @@ class HostSeparationTest extends TestCase
         $this->assertStringNotContainsString('/login', (string) $browser()->get(self::APP.'/dashboard')->headers->get('Location'));
         // ...but the admin host looks for its own cookie, finds none, and asks for a sign-in.
         $browser()->get(self::ADMIN.'/platform/organizations')->assertRedirect(self::ADMIN.'/login');
-        $browser()->get(self::ADMIN.'/platform/demo-requests')->assertRedirect(self::ADMIN.'/login');
+        $browser()->get(self::ADMIN.'/platform/website-enquiries')->assertRedirect(self::ADMIN.'/login');
     }
 
     /** A new request with nothing remembered in this process, as in production where each request starts clean. */

@@ -8,7 +8,8 @@
             ['Customers', 'bi-building', 'platform.organizations.index', 'platform.organizations.*', 'platform'],
             ['Payments received', 'bi-cash-coin', 'platform.payments.index', 'platform.payments.*', 'platform'],
             ['Activity', 'bi-clock-history', 'platform.activity.index', 'platform.activity.*', 'platform'],
-            ['Demo requests', 'bi-megaphone', 'platform.demo-requests.index', 'platform.demo-requests.*', 'platform'],
+            ['Website enquiries', 'bi-megaphone', 'platform.site-enquiries.index', 'platform.site-enquiries.*', 'platform'],
+            ['Website', 'bi-globe2', 'platform.website.settings', 'platform.website.*', 'platform'],
         ]],
         ['title' => null, 'items' => [
             ['Dashboard', 'bi-grid-1x2', 'dashboard', 'dashboard', 'dashboard.view'],
@@ -17,6 +18,7 @@
             ['Patients', 'bi-people', 'patients.index', 'patients.*', 'patients.view'],
             ['Appointments', 'bi-calendar-event', 'appointments.index', 'appointments.index|appointments.create|appointments.edit|appointments.show|appointments.slip', 'appointments.view'],
             ['Calendar', 'bi-calendar3', 'appointments.calendar', 'appointments.calendar*', 'appointments.view'],
+            ['Waiting queue', 'bi-hourglass-split', 'appointments.queue', 'appointments.queue', 'appointments.view'],
             ['Enquiries', 'bi-chat-left-text', 'enquiries.index', 'enquiries.*', 'enquiries.view'],
             ['Visits', 'bi-clipboard2-pulse', 'visits.index', 'visits.*', 'visits.view'],
             ['Bills', 'bi-receipt', 'invoices.index', 'invoices.*', 'invoices.view'],
@@ -71,7 +73,7 @@
     // Only what this person may open, in this clinic's specialties.
     $user = auth()->user();
     foreach ($groups as $gi => $g) {
-        $groups[$gi]['visible'] = array_values(array_filter($g['items'], fn ($i) => (request()->attributes->get('host_surface') !== 'admin' || str_starts_with($i[2], 'platform.')) && $user->can($i[4]) && Route::has($i[2]) && (! isset($i[5]) || $specialtyGate->allowsCurrent($i[5]))));
+        $groups[$gi]['visible'] = array_values(array_filter($g['items'], fn ($i) => (request()->attributes->get('host_surface') !== 'admin' || str_starts_with($i[2], 'platform.')) && $user->can($i[4]) && Route::has($i[2]) && (! isset($i[5]) || ($i[5] === 'pharmacy' ? app(\App\Services\PharmacyService::class)->enabled() : ($i[5] === 'care_plans' ? \App\Support\CarePlanAccess::available() : $specialtyGate->allowsCurrent($i[5]))))));
     }
     $totalEntries = array_sum(array_map(fn ($g) => count($g['visible']), $groups));
     // Short menus (receptionist, doctor) show everything open. A long menu keeps only the daily groups open, plus the group holding the current page.

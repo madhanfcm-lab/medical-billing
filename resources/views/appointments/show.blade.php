@@ -8,7 +8,7 @@
     <a href="{{ $whatsapp }}" target="_blank" rel="noopener" class="btn btn-success"><i class="bi bi-whatsapp me-1"></i>{{ __('WhatsApp') }}</a>
     <a href="{{ route('appointments.slip', $appointment) }}" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-printer me-1"></i>{{ __('Print slip') }}</a>
     @can('complete', $appointment)
-        <button class="btn btn-info text-white js-action" data-url="{{ route('appointments.complete', $appointment) }}" data-method="POST" data-title="{{ __('Mark as completed?') }}" data-text="{{ $appointment->patient->name }} has been seen by {{ $appointment->doctor->name }}." data-confirm="Yes, completed"><i class="bi bi-check-all me-1"></i>{{ __('Completed') }}</button>
+        <button type="button" class="btn btn-outline-secondary js-complete-override" title="{{ __('Close without a consultation (needs a reason)') }}" data-url="{{ route('appointments.complete', $appointment) }}" data-name="{{ $appointment->patient->name }}"><i class="bi bi-slash-circle me-1"></i>{{ __('Close without consultation') }}</button>
     @endcan
     @can('manage', $appointment)
         @if ($appointment->appointment_date->isToday())

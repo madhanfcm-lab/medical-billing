@@ -32,9 +32,13 @@ Route::middleware(['auth', 'active', 'verified.if.required', 'branch', 'subscrip
         });
 
         Route::middleware('permission:prescriptions.manage')->group(function () {
+            Route::get('/prescriptions/create', [PatientPrescriptionController::class, 'create'])->name('prescriptions.create');
             Route::post('/prescriptions', [PatientPrescriptionController::class, 'store'])->name('prescriptions.store');
-            Route::put('/prescriptions/{prescription}', [PatientPrescriptionController::class, 'update'])->name('prescriptions.update');
-            Route::delete('/prescriptions/{prescription}', [PatientPrescriptionController::class, 'destroy'])->name('prescriptions.destroy');
+            Route::get('/prescriptions/{prescription}/edit', [PatientPrescriptionController::class, 'edit'])->whereNumber('prescription')->name('prescriptions.edit');
+            Route::put('/prescriptions/{prescription}', [PatientPrescriptionController::class, 'update'])->whereNumber('prescription')->name('prescriptions.update');
+            Route::post('/prescriptions/{prescription}/finalize', [PatientPrescriptionController::class, 'finalize'])->whereNumber('prescription')->name('prescriptions.finalize');
+            Route::post('/prescriptions/{prescription}/correct', [PatientPrescriptionController::class, 'correct'])->whereNumber('prescription')->name('prescriptions.correct');
+            Route::delete('/prescriptions/{prescription}', [PatientPrescriptionController::class, 'destroy'])->whereNumber('prescription')->name('prescriptions.destroy');
         });
         Route::get('/prescriptions/{prescription}/print', [PatientPrescriptionController::class, 'print'])->middleware('permission:records.view')->name('prescriptions.print');
 

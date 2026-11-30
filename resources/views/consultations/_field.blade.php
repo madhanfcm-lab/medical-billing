@@ -19,6 +19,11 @@
 @if ($type === 'textarea')
     <textarea name="{{ $name }}" id="{{ $id }}" rows="{{ $field['rows_visible'] ?? 3 }}" maxlength="{{ $field['maxlength'] ?? 5000 }}" data-cons-grow
               class="form-control @if ($isInvalid) is-invalid @endif" @if (! empty($attrs['placeholder'])) placeholder="{{ $attrs['placeholder'] }}" @endif>{{ $value }}</textarea>
+    @if (! empty($field['quick']) && ! $bare)
+        <div class="d-flex flex-wrap gap-1 mt-1" data-cons-quick-for="{{ $id }}" aria-label="{{ __('Quick picks') }}">
+            @foreach ($field['quick'] as $q)<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" data-cons-quick="{{ __($q) }}">{{ __($q) }}</button>@endforeach
+        </div>
+    @endif
 @elseif ($type === 'select')
     <select name="{{ $name }}" id="{{ $id }}" class="form-select @if ($isInvalid) is-invalid @endif">
         <option value="">—</option>

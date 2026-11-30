@@ -28,6 +28,8 @@ class Appointment extends Model
             'appointment_date' => 'date:Y-m-d',
             'confirmed_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'checked_in_at' => 'datetime',
+            'consultation_started_at' => 'datetime',
         ];
     }
 
@@ -36,9 +38,14 @@ class Appointment extends Model
         return $this->belongsTo(Patient::class)->withTrashed();
     }
 
+    /**
+     * The doctor is required, but a reference can be unusable: the doctor belongs to another clinic (the clinic filter hides them, which is
+     * correct) or the row is gone. The page must not fail and must not reveal who it was, so the relation answers a placeholder named
+     * "Doctor not available" (an empty, unsaved model: it carries nothing from the hidden record). A soft-deleted doctor still resolves normally.
+     */
     public function doctor(): BelongsTo
     {
-        return $this->belongsTo(Doctor::class)->withTrashed();
+        return $this->belongsTo(Doctor::class)->withTrashed()->withDefault(fn (Doctor $doctor) => $doctor->forceFill(['name' => __('Doctor not available')]));
     }
 
     public function visit(): BelongsTo
@@ -83,6 +90,12 @@ class Appointment extends Model
         return $q->where('status', AppointmentStatus::Scheduled->value)->whereDate('appointment_date', '>=', today()->toDateString());
     }
 
+    /** The patient has arrived and is waiting or with the doctor. */
+    public function scopeArrived(Builder $q): Builder
+    {
+        return $q->whereIn('status', AppointmentStatus::arrivedValues());
+    }
+
     /** Between two dates, inclusive. */
     public function scopeBetweenDates(Builder $q, string $from, string $to): Builder
     {
@@ -101,6 +114,21 @@ class Appointment extends Model
         return $this->status->isOpen() && $this->appointment_date->lt(today());
     }
 
+    public function isWalkIn(): bool
+    {
+        return $this->source === 'walk_in';
+    }
+
+    /** Minutes the patient has been waiting since arriving (null when they are not waiting). */
+    public function waitingMinutes(): ?int
+    {
+        if ($this->status !== AppointmentStatus::CheckedIn) {
+            return null;
+        }
+
+        return (int) max(0, ($this->checked_in_at ?? $this->updated_at)->diffInMinutes(now()));
+    }
+
     public function auditLabel(): string
     {
         return $this->booking_number;
@@ -113,6 +141,7 @@ class Appointment extends Model
             AppointmentStatus::Confirmed->value => 'confirmed',
             AppointmentStatus::Cancelled->value => 'cancelled',
             AppointmentStatus::CheckedIn->value => 'checked in',
+            AppointmentStatus::InConsultation->value => 'consultation started',
             AppointmentStatus::Completed->value => 'completed',
             AppointmentStatus::NoShow->value => 'marked no-show',
             default => 'updated',

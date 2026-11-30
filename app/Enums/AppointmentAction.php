@@ -13,6 +13,7 @@ enum AppointmentAction: string
     case Confirmed = 'confirmed';
     case Cancelled = 'cancelled';
     case CheckedIn = 'checked_in';
+    case ConsultationStarted = 'consultation_started';
     case Completed = 'completed';
     case NoShow = 'no_show';
 }

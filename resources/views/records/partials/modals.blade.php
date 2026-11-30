@@ -63,30 +63,6 @@
 </form></div></div>
 @endif
 
-@if ($canPrescribe)
-{{-- Prescription --}}
-<div class="modal fade" id="rxModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-xl"><form method="POST" class="modal-content records-modal-form" novalidate>
-    @csrf <input type="hidden" name="_method" value="POST"><input type="hidden" name="_modal" value="rxModal"><input type="hidden" name="_action" value="">
-    <div class="modal-header"><h5 class="modal-title" data-records-title>{{ __('Prescription') }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button></div>
-    <div class="modal-body">
-        @if ($modalErrors('rxModal'))<div class="alert alert-danger"><ul class="mb-0">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
-        <div class="row g-3 mb-3">
-            <div class="col-md-3"><label class="form-label" for="rx-date">{{ __('Date') }} <span class="text-danger">*</span></label><input id="rx-date" type="date" name="prescribed_on" class="form-control" max="{{ today()->toDateString() }}" required></div>
-            <div class="col-md-4"><label class="form-label" for="rx-doctor">{{ __('Doctor') }}</label>
-                @if ($ownDoctorId)<input type="hidden" name="doctor_id" value="{{ $ownDoctorId }}"><input class="form-control" value="{{ $doctors->firstWhere('id', $ownDoctorId)?->name }}" disabled>
-                @else<select id="rx-doctor" name="doctor_id" class="form-select"><option value="">—</option>@foreach ($doctors as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select>@endif</div>
-            <div class="col-md-5"><label class="form-label" for="rx-visit">{{ __('Visit (optional)') }}</label>
-                <select id="rx-visit" name="visit_id" class="form-select"><option value="">{{ __('Not linked') }}</option>@foreach ($visits as $v)<option value="{{ $v->id }}">{{ $visitLabel($v) }}</option>@endforeach</select></div>
-            <div class="col-12"><label class="form-label" for="rx-dx">{{ __('Diagnosis') }}</label><input id="rx-dx" name="diagnosis" class="form-control" maxlength="2000"></div>
-        </div>
-        <div class="d-flex justify-content-between align-items-center mb-2"><label class="form-label mb-0">{{ __('Medicines') }} <span class="text-danger">*</span></label><button type="button" class="btn btn-sm btn-light" data-records-add-item><i class="bi bi-plus-lg me-1"></i>{{ __('Add medicine') }}</button></div>
-        <div class="records-rx-items" data-records-items></div>
-        <div class="mt-3"><label class="form-label" for="rx-advice">{{ __('Advice to the patient') }}</label><textarea id="rx-advice" name="advice" rows="2" maxlength="4000" class="form-control"></textarea></div>
-    </div>
-    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ __('Cancel') }}</button><button class="btn btn-primary">{{ __('Save prescription') }}</button></div>
-</form></div></div>
-@endif
-
 @if ($canDocuments)
 {{-- Document upload --}}
 <div class="modal fade" id="docModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><form method="POST" enctype="multipart/form-data" class="modal-content records-modal-form" novalidate>

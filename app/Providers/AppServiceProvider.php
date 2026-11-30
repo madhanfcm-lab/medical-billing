@@ -32,6 +32,9 @@ class AppServiceProvider extends ServiceProvider
         // One per request (and per test): which branch the signed-in person is working in.
         $this->app->scoped(CurrentBranch::class);
 
+        // One per request (and per test): this clinic's adjustments to the shared roles, loaded once and applied in User::hasPermissionTo.
+        $this->app->scoped(\App\Services\RolePermissionService::class);
+
         // Applies a specialty's starter departments, services and categories when a clinic is created or set up (overrides the no-op default).
         $this->app->bind(\App\Contracts\AppliesSpecialtyPresets::class, \App\Services\SpecialtyPresetApplier::class);
     }
@@ -57,6 +60,8 @@ class AppServiceProvider extends ServiceProvider
             }
         });
         $this->app->singleton(TenantHost::class);
+        // The website's demonstration checkout. Swap this one binding for a real gateway class later.
+        $this->app->bind(\App\Marketing\Checkout\CheckoutGateway::class, \App\Marketing\Checkout\SimulatedGateway::class);
         Relation::morphMap([
             'invoice' => Invoice::class,
             'payment' => Payment::class,

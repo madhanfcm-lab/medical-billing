@@ -20,6 +20,7 @@ use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\FollowUpController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\InvoicePaymentController;
+use App\Http\Controllers\OpdQueueController;
 use App\Http\Controllers\PatientController;
 use App\Http\Controllers\PatientPaymentController;
 use App\Http\Controllers\PatientPortalController;
@@ -37,15 +38,11 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VisitController;
-use App\Http\Middleware\RootSiteGate;
 use Illuminate\Support\Facades\Route;
 
-// The product website and the roots of the app and admin hosts (host-bound routes: they come first).
+// The company website (at the bare address while host separation is off) and the roots of the app and admin hosts (host-bound routes: they come first).
 require __DIR__.'/marketing.php';
 
-// The bare address: Coming soon (no clinic named), or a clinic's own address, which goes to that clinic's staff sign-in.
-// Every other bare public path is a 404 (the clinic websites are separate projects).
-Route::get('/', fn () => abort(404))->middleware(RootSiteGate::class)->name('home');
 
 // The patient portal: a patient's own sign-in (separate from staff) to see their visits, treatment, bills and payments.
 Route::prefix('patient')->name('portal.')->group(function () {
@@ -206,6 +203,11 @@ Route::middleware(['auth', 'active', 'verified.if.required', 'branch', 'subscrip
         Route::get('/availability', [AppointmentCalendarController::class, 'availability'])->name('.availability');
         Route::get('/slots', [AppointmentCalendarController::class, 'slots'])->name('.slots');
     });
+    // Today's waiting queue. Fixed paths first, so "queue" is never read as an appointment's id.
+    Route::get('/appointments/queue', [OpdQueueController::class, 'index'])->middleware('permission:appointments.view')->name('appointments.queue');
+    Route::post('/appointments/walk-in', [OpdQueueController::class, 'walkIn'])->middleware('permission:appointments.manage')->name('appointments.walk-in');
+    Route::post('/appointments/{appointment}/start-consultation', [OpdQueueController::class, 'start'])->middleware('permission:appointments.view')->name('appointments.start-consultation');
+
     Route::middleware('permission:appointments.manage')->group(function () {
         Route::post('/appointments/{appointment}/reschedule', [AppointmentCalendarController::class, 'reschedule'])->name('appointments.reschedule');
         Route::get('/appointments/create', [AppointmentController::class, 'create'])->name('appointments.create');
@@ -315,12 +317,20 @@ Route::middleware(['auth', 'active', 'verified.if.required', 'branch', 'subscrip
     Route::middleware('role:admin')->group(function () {
         Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+
+        Route::post('/setup-guide/{key}/skip', [\App\Http\Controllers\SetupGuideController::class, 'skip'])->where('key', '[a-z_]+')->name('setup-guide.skip');
+
+        // What each role may do in this clinic (differences from the shared defaults are stored per clinic).
+        Route::get('/settings/roles', [\App\Http\Controllers\RolePermissionController::class, 'index'])->name('roles.index');
+        Route::put('/settings/roles/{role}', [\App\Http\Controllers\RolePermissionController::class, 'update'])->where('role', '[a-z_]+')->name('roles.update');
+        Route::delete('/settings/roles/{role}', [\App\Http\Controllers\RolePermissionController::class, 'reset'])->where('role', '[a-z_]+')->name('roles.reset');
     });
 
     // Staff logins: the same permission the form requests check (the admin role has it by default).
     Route::middleware('permission:users.manage')->group(function () {
         Route::resource('users', UserController::class)->except(['show', 'destroy']);
         Route::patch('/users/{user}/toggle', [UserController::class, 'toggle'])->name('users.toggle');
+        Route::post('/doctors/{doctor}/login', [\App\Http\Controllers\DoctorLoginController::class, 'store'])->whereNumber('doctor')->name('doctors.login.store');
     });
 });
 

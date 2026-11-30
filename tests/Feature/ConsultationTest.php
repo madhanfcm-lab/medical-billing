@@ -290,6 +290,8 @@ class ConsultationTest extends TestCase
         (new PatientPrescription)->belongToPatient($this->patient)->fill(['visit_id' => $this->visit->id, 'doctor_id' => $this->dr->id, 'prescribed_on' => today()])->save();
         PatientPrescription::first()
             ->items()->create(['drug' => 'Paracetamol 500', 'position' => 0]);
+        // Only a FINAL prescription goes on the printed consultation (a draft is not issued yet): finalize it as the doctor would.
+        PatientPrescription::first()->forceFill(['status' => PatientPrescription::FINAL, 'finalized_at' => now()])->save();
         $this->save($this->drUser, 'general_medicine', $this->gm(), 'final');
         $this->actingAs($this->drUser)->get($this->url())->assertOk()->assertSee('1 medicine');
         $this->actingAs($this->drUser)->get($this->url('general_medicine', '/print'))->assertOk()->assertSee('Paracetamol 500');
@@ -357,8 +359,11 @@ class ConsultationTest extends TestCase
     {
         DB::table('organization_specialties')->where('organization_id', $this->org->id)->delete();
         DB::table('organizations')->where('id', $this->org->id)->update(['specialty_state' => 'unconfigured', 'primary_specialty' => null]);
-        $this->actingAs($this->admin)->get($this->url('general_medicine'))->assertNotFound();
-        $this->actingAs($this->admin)->get('/visits/'.$this->visit->id)->assertOk()->assertSee('No consultation template is available');
+        $this->actingAs($this->admin)->get($this->url('general_medicine'))->assertNotFound();   // a specialty the clinic does not have stays closed
+        // ...but the doctor is never left without a form: the general (basic) consultation stands in. Nothing was enabled or changed for the clinic.
+        $this->actingAs($this->admin)->get('/visits/'.$this->visit->id)->assertOk()->assertDontSee('No consultation template is available')->assertSee('Consultation')->assertSee(route('consultations.show', [$this->visit, 'custom']), false);
+        $this->assertSame(0, DB::table('organization_specialties')->where('organization_id', $this->org->id)->count());
+        $this->assertSame('unconfigured', DB::table('organizations')->where('id', $this->org->id)->value('specialty_state'));
     }
 
     // ---------- permissions ----------

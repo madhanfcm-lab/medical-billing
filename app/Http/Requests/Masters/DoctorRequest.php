@@ -32,7 +32,18 @@ class DoctorRequest extends FormRequest
             'consultation_fee' => ['required', 'numeric', 'min:0', 'max:9999999999.99', 'decimal:0,2'],
             'is_active' => ['boolean'],
             'qualifications' => ['nullable', 'string', 'max:200'],
+            // only specialties this clinic has switched on
+            'specialties' => ['nullable', 'array', 'max:12'],
+            'specialties.*' => ['string', Rule::in($this->enabledSpecialtyKeys())],
         ];
+    }
+
+    /** @return list<string> */
+    private function enabledSpecialtyKeys(): array
+    {
+        $org = \App\Models\Organization::query()->find(app(\App\Services\SpecialtyService::class)->currentOrganizationId());
+
+        return $org ? app(\App\Services\SpecialtyService::class)->enabledFor($org)->map(fn ($s) => $s->value)->all() : [];
     }
 
     public function messages(): array

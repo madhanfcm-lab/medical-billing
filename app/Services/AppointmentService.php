@@ -132,7 +132,7 @@ class AppointmentService
                 'patient_id' => $locked->patient_id, 'doctor_id' => $locked->doctor_id,
                 'visit_date' => today(), 'chief_complaint' => $locked->reason,
             ]);
-            $locked->forceFill(['status' => AppointmentStatus::CheckedIn, 'visit_id' => $visit->id])->save();
+            $locked->forceFill(['status' => AppointmentStatus::CheckedIn, 'visit_id' => $visit->id, 'checked_in_at' => now()])->save();
 
             return $visit;
         });
@@ -142,12 +142,12 @@ class AppointmentService
         return $visit;
     }
 
-    /** The patient has been seen: only an appointment where they have already arrived can be completed. */
+    /** System step used when the doctor finalizes the consultation (no person-level check: finalizing is the authority). Nothing else should call this. */
     public function complete(Appointment $appointment): Appointment
     {
         $locked = DB::transaction(function () use ($appointment) {
             $locked = Appointment::query()->whereKey($appointment->getKey())->lockForUpdate()->firstOrFail();
-            if ($locked->status !== AppointmentStatus::CheckedIn) {
+            if (! $locked->status->isArrived()) {
                 throw ValidationException::withMessages(['status' => __('Only an appointment where the patient has arrived can be completed.')]);
             }
             $locked->forceFill(['status' => AppointmentStatus::Completed])->save();
@@ -158,6 +158,129 @@ class AppointmentService
         AppointmentActivity::dispatch($locked, AppointmentAction::Completed);
 
         return $locked;
+    }
+
+    /**
+     * The exception path: close an arrived appointment although no consultation was finalized. The reason is required and is written to the audit
+     * log with who did it. It is refused when a consultation exists for the visit (a draft must be finalized, a final one has already completed the
+     * appointment), so a consultation that is still open can never be skipped by accident.
+     */
+    public function completeWithoutConsultation(Appointment $appointment, string $reason, ?int $userId): Appointment
+    {
+        $locked = DB::transaction(function () use ($appointment, $reason, $userId) {
+            $locked = Appointment::query()->whereKey($appointment->getKey())->lockForUpdate()->firstOrFail();
+            if (! $locked->status->isArrived()) {
+                throw ValidationException::withMessages(['status' => __('Only an appointment where the patient has arrived can be completed.')]);
+            }
+            if ($locked->visit_id !== null && \App\Models\VisitConsultation::query()->where('visit_id', $locked->visit_id)->exists()) {
+                throw ValidationException::withMessages(['status' => __('This visit has a consultation. Finalize the consultation to complete the appointment.')]);
+            }
+            $from = $locked->status;
+            $locked->forceFill(['status' => AppointmentStatus::Completed])->save();
+
+            \App\Models\ActivityLog::create([
+                'user_id' => $userId, 'event' => 'completed without consultation', 'subject_type' => $locked->getMorphClass(), 'subject_id' => $locked->getKey(),
+                'subject_label' => $locked->booking_number, 'description' => "Appointment {$locked->booking_number} completed without a consultation: {$reason}",
+                'old_values' => ['status' => $from->value], 'new_values' => ['status' => AppointmentStatus::Completed->value, 'reason' => $reason],
+                'ip_address' => app()->runningInConsole() ? null : request()->ip(), 'created_at' => now(),
+                'branch_id' => $locked->branch_id, 'organization_id' => $locked->organization_id,
+            ]);
+
+            return $locked;
+        });
+
+        AppointmentActivity::dispatch($locked, AppointmentAction::Completed);
+
+        return $locked;
+    }
+
+    /**
+     * The doctor takes the patient from the waiting queue: "Arrived" becomes "In consultation". Calling it again for a patient who is
+     * already with the doctor changes nothing (so a double click, or opening the consultation twice, is harmless).
+     */
+    public function startConsultation(Appointment $appointment): Appointment
+    {
+        $changed = false;
+        $locked = DB::transaction(function () use ($appointment, &$changed) {
+            $locked = Appointment::query()->whereKey($appointment->getKey())->lockForUpdate()->firstOrFail();
+            if ($locked->status === AppointmentStatus::InConsultation) {
+                return $locked;
+            }
+            if ($locked->status !== AppointmentStatus::CheckedIn) {
+                throw ValidationException::withMessages(['status' => __('The patient has to be checked in before the consultation can start.')]);
+            }
+            $locked->forceFill(['status' => AppointmentStatus::InConsultation, 'consultation_started_at' => now()])->save();
+            $changed = true;
+
+            return $locked;
+        });
+
+        if ($changed) {
+            AppointmentActivity::dispatch($locked, AppointmentAction::ConsultationStarted);
+        }
+
+        return $locked;
+    }
+
+    /**
+     * A patient who walks in without a booking. It is one record, like every other appointment: created already arrived, with today's
+     * visit opened and linked, so the patient joins the same waiting queue as a booked patient (source "walk_in"). A walk-in takes
+     * the doctor as they are: the working-hours and clash checks that protect a booked slot do not apply to someone standing at the desk.
+     *
+     * @param  array<string, mixed>  $data  doctor_id, reason, appointment_type (optional) and patient_id
+     * @param  array<string, mixed>|null  $newPatient  name, gender and phone of a patient to register first (same transaction)
+     */
+    public function walkIn(array $data, ?array $newPatient = null): Visit
+    {
+        $locked = null;
+        $visit = DB::transaction(function () use ($data, $newPatient, &$locked) {
+            $this->lockDoctor((int) $data['doctor_id']);
+            if ($newPatient) {
+                $data['patient_id'] = app(PatientService::class)->create($newPatient)->id;
+            }
+
+            $now = now();
+            $appointment = new Appointment([
+                'patient_id' => $data['patient_id'], 'doctor_id' => $data['doctor_id'],
+                'appointment_date' => $now->toDateString(), 'appointment_time' => $now->format('H:i:00'), 'duration_minutes' => 15,
+                'appointment_type' => $data['appointment_type'] ?? null, 'reason' => $data['reason'] ?? null,
+                'source' => 'walk_in', 'checked_in_at' => $now,
+            ]);
+            $appointment->booking_number = $this->numbers->next('appointment', 'APT');
+            $appointment->status = AppointmentStatus::CheckedIn;
+            $appointment->save();
+
+            $visit = Visit::create([
+                'patient_id' => $appointment->patient_id, 'doctor_id' => $appointment->doctor_id,
+                'visit_date' => today(), 'chief_complaint' => $appointment->reason ?: __('Walk-in'),
+            ]);
+            $appointment->forceFill(['visit_id' => $visit->id])->save();
+            $locked = $appointment;
+
+            return $visit;
+        });
+
+        AppointmentActivity::dispatch($locked, AppointmentAction::CheckedIn);
+
+        return $visit;
+    }
+
+    /** The doctor has begun writing the consultation: the appointment of this visit (if any, and still waiting) moves to "In consultation". */
+    public function markStartedForVisit(Visit $visit): void
+    {
+        $appointment = Appointment::query()->where('visit_id', $visit->id)->where('status', AppointmentStatus::CheckedIn->value)->first();
+        if ($appointment !== null) {
+            $this->startConsultation($appointment);
+        }
+    }
+
+    /** The doctor finalized the consultation: the appointment of this visit (if any, and still arrived) is completed. */
+    public function completeForVisit(Visit $visit): void
+    {
+        $appointment = Appointment::query()->where('visit_id', $visit->id)->whereIn('status', AppointmentStatus::arrivedValues())->first();
+        if ($appointment !== null) {
+            $this->complete($appointment);
+        }
     }
 
     /**

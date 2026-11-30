@@ -15,7 +15,6 @@
             data-url="{{ route('appointments.cancel', $appointment) }}" data-name="{{ $appointment->patient->name }}"><i class="bi bi-x-circle"></i></button>
 @endcan
 @can('complete', $appointment)
-    <button type="button" class="btn btn-sm btn-info text-white js-action" title="{{ __('The patient has been seen') }}"
-            data-url="{{ route('appointments.complete', $appointment) }}" data-method="POST"
-            data-title="{{ __('Mark as completed?') }}" data-text="{{ e($appointment->patient->name) }} has been seen by {{ e($appointment->doctor->name) }}." data-confirm="Yes, completed"><i class="bi bi-check-all me-1"></i>{{ __('Completed') }}</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary js-complete-override" title="{{ __('Close without a consultation (needs a reason)') }}"
+            data-url="{{ route('appointments.complete', $appointment) }}" data-name="{{ $appointment->patient->name }}"><i class="bi bi-slash-circle me-1"></i>{{ __('Close without consultation') }}</button>
 @endcan

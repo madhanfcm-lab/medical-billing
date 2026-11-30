@@ -10,7 +10,7 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** The bare address is a Coming soon page; each clinic's sign-in lives under its own name in the path (yourapp.com/harya goes to yourapp.com/harya/login). */
+/** The bare address is the company website; each clinic's sign-in lives under its own name in the path (yourapp.com/harya goes to yourapp.com/harya/login). */
 class ClinicPathSitesTest extends TestCase
 {
     use RefreshDatabase;
@@ -41,19 +41,19 @@ class ClinicPathSitesTest extends TestCase
         return $org;
     }
 
-    public function test_the_bare_address_says_coming_soon_and_no_public_page_is_there(): void
+    public function test_the_bare_address_is_the_company_website_and_old_clinic_pages_are_gone(): void
     {
-        $this->get('/')->assertOk()->assertSee('Coming soon')->assertDontSee('Harya Dental Care')->assertDontSee('Beta Physio');
+        $this->get('/')->assertOk()->assertSee('YOUR BRAND')->assertDontSee('Harya Dental Care')->assertDontSee('Beta Physio');
 
-        foreach (['/about', '/treatments', '/book', '/gallery', '/blog', '/team', '/privacy', '/sitemap.xml', '/robots.txt'] as $path) {
+        foreach (['/treatments', '/book', '/gallery', '/blog', '/team', '/privacy'] as $path) {
             $this->get($path)->assertNotFound();
         }
     }
 
     public function test_no_setting_shows_the_first_clinic_at_an_address_that_names_none(): void
     {
-        $this->get('/')->assertOk()->assertSee('Coming soon')->assertDontSee('Harya Dental Care')->assertDontSee('Beta Physio');
-        $this->get('/about')->assertNotFound();
+        $this->get('/')->assertOk()->assertSee('YOUR BRAND')->assertDontSee('Harya Dental Care')->assertDontSee('Beta Physio');
+        $this->get('/treatments')->assertNotFound();
     }
 
     public function test_a_clinics_root_goes_to_its_own_sign_in_and_has_no_public_pages(): void
@@ -82,7 +82,7 @@ class ClinicPathSitesTest extends TestCase
         $this->get('/harya/login')->assertOk();
         $html = $this->get('/')->assertOk()->getContent();   // the bare address right afterwards
 
-        $this->assertStringContainsString('Coming soon', $html);
+        $this->assertStringContainsString('YOUR BRAND', $html);
         $this->assertStringNotContainsString('/harya', $html);
         $this->assertStringContainsString('http://localhost/login', $html);
     }
