@@ -3,10 +3,13 @@
 namespace App\Http\Requests\Marketing;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /** One request class for every public form; the form is named by the route's "form" default (contact, demo, quote, product). */
 class EnquiryRequest extends FormRequest
 {
+    public const CLINIC_TYPES = ['General practice', 'Dental', 'Eye care', 'Dermatology', 'Physiotherapy', 'Paediatrics', 'Gynaecology', 'ENT', 'Orthopaedics', 'Multi-specialty clinic', 'Other'];
+
     public function authorize(): bool
     {
         return true;
@@ -39,8 +42,10 @@ class EnquiryRequest extends FormRequest
             'demo' => array_merge($common, [
                 'organization' => ['required', 'string', 'max:150'],
                 'phone' => ['required', 'string', 'max:30', 'regex:/^[0-9+()\-.\s]{6,30}$/'],
-                'product' => ['required', 'string', 'max:120'],
-                'branches' => ['nullable', 'integer', 'min:1', 'max:500'],
+                'product' => ['nullable', 'string', 'max:120'],
+                'clinic_type' => ['required', 'string', Rule::in(self::CLINIC_TYPES)],
+                'doctors' => ['required', 'integer', 'min:1', 'max:500'],
+                'branches' => ['required', 'integer', 'min:1', 'max:500'],
             ]),
             'quote' => array_merge($common, [
                 'organization' => ['required', 'string', 'max:150'],
@@ -56,7 +61,7 @@ class EnquiryRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['branches' => 'number of branches', 'organization' => 'organisation'];
+        return ['branches' => 'number of branches', 'organization' => 'clinic name', 'name' => 'contact person', 'clinic_type' => 'clinic type', 'doctors' => 'number of doctors'];
     }
 
     public function messages(): array

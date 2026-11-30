@@ -60,8 +60,6 @@ class AppServiceProvider extends ServiceProvider
             }
         });
         $this->app->singleton(TenantHost::class);
-        // The website's demonstration checkout. Swap this one binding for a real gateway class later.
-        $this->app->bind(\App\Marketing\Checkout\CheckoutGateway::class, \App\Marketing\Checkout\SimulatedGateway::class);
         Relation::morphMap([
             'invoice' => Invoice::class,
             'payment' => Payment::class,

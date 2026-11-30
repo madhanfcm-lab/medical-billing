@@ -29,15 +29,18 @@
         <div class="col-md-6"><label class="form-label" for="company_legal_name">{{ __('Company legal name (footer)') }}</label><input id="company_legal_name" name="company_legal_name" class="form-control" value="{{ $v('company.legal_name', 'company_legal_name') }}"></div>
     </div></div>
 
-    <div class="card mb-3"><div class="card-header fw-semibold">{{ __('About page') }}</div><div class="card-body row g-3">
-        <div class="col-md-6"><label class="form-label" for="about_vision">{{ __('Vision') }}</label><textarea id="about_vision" name="about_vision" rows="3" class="form-control">{{ $v('about.vision', 'about_vision') }}</textarea></div>
-        <div class="col-md-6"><label class="form-label" for="about_mission">{{ __('Mission') }}</label><textarea id="about_mission" name="about_mission" rows="3" class="form-control">{{ $v('about.mission', 'about_mission') }}</textarea></div>
+    <div class="card mb-3"><div class="card-header fw-semibold">{{ __('Logo, favicon and footer') }}</div><div class="card-body row g-3">
+        <p class="text-muted small mb-0">{{ __('Upload pictures under Images, then choose them here. Without a chosen picture the generated icon above is used. The page wording (including About, Privacy Policy and Terms) is edited under Pages.') }}</p>
+        <div class="col-md-6"><label class="form-label" for="brand_logo_media">{{ __('Logo picture') }}</label><select id="brand_logo_media" name="brand_logo_media" class="form-select"><option value="">{{ __('Generated icon') }}</option>@foreach ($media as $m)<option value="{{ $m->id }}" @selected((string) $v('brand.logo_media', 'brand_logo_media') === (string) $m->id)>{{ $m->title }}</option>@endforeach</select></div>
+        <div class="col-md-6"><label class="form-label" for="brand_favicon_media">{{ __('Favicon picture') }}</label><select id="brand_favicon_media" name="brand_favicon_media" class="form-select"><option value="">{{ __('Generated icon') }}</option>@foreach ($media as $m)<option value="{{ $m->id }}" @selected((string) $v('brand.favicon_media', 'brand_favicon_media') === (string) $m->id)>{{ $m->title }}</option>@endforeach</select></div>
+        <div class="col-12"><label class="form-label" for="footer_text">{{ __('Footer note') }}</label><input id="footer_text" name="footer_text" class="form-control" maxlength="400" value="{{ $v('footer.text', 'footer_text') }}"></div>
     </div></div>
 
-    <div class="card mb-3"><div class="card-header fw-semibold">{{ __('Privacy Policy and Terms') }}</div><div class="card-body row g-3">
-        <div class="alert alert-warning mb-0"><i class="bi bi-exclamation-triangle me-1"></i>{{ __('These are editable starter texts with [placeholders]. They have not been reviewed by a lawyer. Complete and review them before relying on them. Start a line with "## " for a heading; a blank line starts a new paragraph.') }}</div>
-        <div class="col-12"><label class="form-label" for="legal_privacy">{{ __('Privacy Policy') }}</label><textarea id="legal_privacy" name="legal_privacy" rows="10" class="form-control font-monospace small">{{ $v('legal.privacy', 'legal_privacy') }}</textarea></div>
-        <div class="col-12"><label class="form-label" for="legal_terms">{{ __('Terms and Conditions') }}</label><textarea id="legal_terms" name="legal_terms" rows="10" class="form-control font-monospace small">{{ $v('legal.terms', 'legal_terms') }}</textarea></div>
+    <div class="card mb-3"><div class="card-header fw-semibold">{{ __('Social links and search engines') }}</div><div class="card-body row g-3">
+        @foreach (['linkedin' => 'LinkedIn', 'x' => 'X', 'facebook' => 'Facebook', 'instagram' => 'Instagram', 'youtube' => 'YouTube'] as $k => $label)
+            <div class="col-md-4"><label class="form-label" for="social_{{ $k }}">{{ $label }} (https://…)</label><input id="social_{{ $k }}" name="social_{{ $k }}" class="form-control @error('social_'.$k) is-invalid @enderror" maxlength="255" value="{{ $v('social.'.$k, 'social_'.$k) }}">@error('social_'.$k)<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+        @endforeach
+        <div class="col-12"><label class="form-label" for="seo_allow_indexing">{{ __('Search engines') }}</label><select id="seo_allow_indexing" name="seo_allow_indexing" class="form-select"><option value="1" @selected($v('seo.allow_indexing', 'seo_allow_indexing') !== '0')>{{ __('Allow indexing (robots.txt allows crawling)') }}</option><option value="0" @selected($v('seo.allow_indexing', 'seo_allow_indexing') === '0')>{{ __('Ask search engines not to index the website (use until it is ready)') }}</option></select></div>
     </div></div>
     <button class="btn btn-primary"><i class="bi bi-check2 me-1"></i>{{ __('Save website settings') }}</button>
 </form>

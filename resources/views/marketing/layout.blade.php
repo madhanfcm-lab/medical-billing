@@ -1,11 +1,18 @@
 @php
     use App\Marketing\Site;
     $brand = Site::name();
+    $seo = $page ?? null;   // the MarketingPage being shown (SEO fields come from it when the owner has set them)
     $pageTitle = html_entity_decode(trim($__env->yieldContent('title')), ENT_QUOTES);
-    $fullTitle = $pageTitle !== '' ? $pageTitle.' | '.$brand : $brand.' – '.(Site::tagline() ?: 'Business software');
-    $description = html_entity_decode(trim($__env->yieldContent('description')), ENT_QUOTES) ?: Site::tagline();
-    $canonical = url()->current();
-    $nav = [['marketing.products', 'Products'], ['marketing.solutions', 'Solutions'], ['marketing.pricing', 'Pricing'], ['marketing.about', 'About'], ['marketing.faq', 'FAQ'], ['marketing.contact', 'Contact']];
+    $fullTitle = $seo?->meta_title ?: ($pageTitle !== '' ? $pageTitle.' | '.$brand : $brand.' – '.(Site::tagline() ?: 'Business software'));
+    $description = $seo?->meta_description ?: (html_entity_decode(trim($__env->yieldContent('description')), ENT_QUOTES) ?: Site::tagline());
+    $canonical = $seo?->canonical_url ?: url()->current();
+    $ogTitle = $seo?->og_title ?: $fullTitle;
+    $ogDescription = $seo?->og_description ?: $description;
+    $ogImage = $seo?->ogImage?->url() ?? Site::iconUrl();
+    $noindex = ($seo?->noindex) || ! empty($previewing) || ($seo?->previewing ?? false);
+    // The menu: the built-in pages, plus any custom page the owner chose to show.
+    $nav = [['marketing.products', 'Product'], ['marketing.features', 'Features'], ['marketing.solutions', 'Solutions'], ['marketing.pricing', 'Pricing'], ['marketing.about', 'About'], ['marketing.faq', 'FAQ'], ['marketing.contact', 'Contact']];
+    $customNav = \App\Models\MarketingPage::query()->where('kind', 'custom')->where('status', 'published')->where('show_in_nav', true)->orderBy('sort')->get(['slug', 'title', 'nav_label']);
     $contact = Site::contact();
 @endphp
 <!doctype html>
@@ -15,16 +22,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ $fullTitle }}</title>
 <meta name="description" content="{{ $description }}">
+@if ($noindex)<meta name="robots" content="noindex, nofollow">@endif
 <link rel="canonical" href="{{ $canonical }}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{{ $brand }}">
-<meta property="og:title" content="{{ $fullTitle }}">
-<meta property="og:description" content="{{ $description }}">
+<meta property="og:title" content="{{ $ogTitle }}">
+<meta property="og:description" content="{{ $ogDescription }}">
 <meta property="og:url" content="{{ $canonical }}">
-<meta property="og:image" content="{{ route('marketing.icon') }}">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="{{ $ogImage }}">
+<meta name="twitter:card" content="{{ $seo?->ogImage ? 'summary_large_image' : 'summary' }}">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" type="image/svg+xml" href="{{ route('marketing.icon') }}">
+<link rel="icon" href="{{ Site::iconUrl() }}">
 <script>
 (function () {
     var t = 'light';
@@ -36,16 +44,17 @@
 <style>:root { --brand: {{ Site::color() }}; --accent: {{ Site::accent() }}; }</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap">
-<link rel="stylesheet" href="{{ asset('css/marketing.css') }}?v=4">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="{{ asset('css/marketing.css') }}?v=7">
 @stack('head')
 </head>
 <body>
+@if (! empty($previewing) || ($seo?->previewing ?? false))<div class="preview-banner" role="status">Preview of the unpublished draft. Visitors do not see this.</div>@endif
 <a class="skip-link" href="#main">Skip to main content</a>
 <header class="site-header">
     <div class="wrap bar">
         <a class="brand" href="{{ route('marketing.home') }}" aria-label="{{ $brand }} home">
-            <img src="{{ route('marketing.icon') }}" width="32" height="32" alt="">
+            <img src="{{ Site::logoUrl() }}" width="32" height="32" alt="">
             <span>{{ $brand }}</span>
         </a>
         <nav class="site-nav" id="siteNav" aria-label="Main">
@@ -53,6 +62,7 @@
                 @foreach ($nav as [$route, $label])
                     <li><a href="{{ route($route) }}" @if (request()->routeIs($route) || ($route === 'marketing.products' && request()->routeIs('marketing.products.*'))) aria-current="page" @endif>{{ $label }}</a></li>
                 @endforeach
+                @foreach ($customNav as $cp)<li><a href="{{ route('marketing.custom', $cp->slug) }}" @if (request()->is('p/'.$cp->slug)) aria-current="page" @endif>{{ $cp->nav_label ?: $cp->title }}</a></li>@endforeach
             </ul>
             <div class="nav-actions">
                 <a class="nav-link" href="{{ route('marketing.contact', ['topic' => 'sales']) }}">Contact Sales</a>
@@ -74,8 +84,10 @@
 <footer class="site-footer">
     <div class="wrap foot-grid">
         <div>
-            <a class="brand" href="{{ route('marketing.home') }}"><img src="{{ route('marketing.icon') }}" width="28" height="28" alt=""><span>{{ $brand }}</span></a>
+            <a class="brand" href="{{ route('marketing.home') }}"><img src="{{ Site::logoUrl() }}" width="28" height="28" alt=""><span>{{ $brand }}</span></a>
             @if (Site::tagline())<p class="muted">{{ Site::tagline() }}</p>@endif
+            @if (Site::get('footer.text'))<p class="muted">{{ Site::get('footer.text') }}</p>@endif
+            @if (Site::social())<ul class="social-list">@foreach (Site::social() as $label => $url)<li><a href="{{ $url }}" target="_blank" rel="noopener noreferrer">{{ $label }}</a></li>@endforeach</ul>@endif
             @if ($contact)
                 <ul class="contact-list">
                     @foreach ($contact as $label => $value)<li><span class="muted">{{ $label }}:</span> {{ $value }}</li>@endforeach
@@ -95,6 +107,7 @@
             <h2 class="foot-h">Company</h2>
             <ul>
                 <li><a href="{{ route('marketing.about') }}">About</a></li>
+                <li><a href="{{ route('marketing.features') }}">Features</a></li>
                 <li><a href="{{ route('marketing.solutions') }}">Solutions</a></li>
                 <li><a href="{{ route('marketing.faq') }}">FAQ</a></li>
                 <li><a href="{{ route('marketing.contact') }}">Contact</a></li>

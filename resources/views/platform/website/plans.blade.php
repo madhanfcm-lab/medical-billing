@@ -3,7 +3,7 @@
 @section('breadcrumbs')<li class="breadcrumb-item"><a href="{{ route('platform.website.settings') }}">{{ __('Website') }}</a></li><li class="breadcrumb-item active">{{ __('Pricing') }}</li>@endsection
 @section('content')
 @include('platform.website._nav')
-<div class="alert alert-info"><i class="bi bi-info-circle me-1"></i>{{ __('These are indicative sample plans shown on the website. They are not real subscription plans and never create a subscription or invoice. "Demo amount" is the number (in rupees) shown in the demonstration checkout; 0 means the plan has no demo checkout.') }}</div>
+<div class="alert alert-info"><i class="bi bi-info-circle me-1"></i>{{ __('These plans are shown on the public Pricing page for comparison only. The website takes no online payment and never creates a subscription or invoice. Prices are free text (for example "₹X per month" or "On request"): nothing here is a final price until you fill it in. Limits are commercial terms shown to visitors; the application itself enforces only the branch limit set on each customer.') }}</div>
 <form method="post" action="{{ route('platform.website.plans.save') }}">
     @csrf @method('PUT')
     <div id="rows">

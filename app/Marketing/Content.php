@@ -18,7 +18,11 @@ class Content
     /** Legal text with its simple markup ("## Heading", blank-line paragraphs) turned into safe HTML. */
     public static function legal(string $key): string
     {
-        $text = Site::get('legal.'.$key);
+        return self::legalHtml(Site::get('legal.'.$key));
+    }
+
+    public static function legalHtml(string $text): string
+    {
         $html = '';
         foreach (preg_split('/\n{2,}/', trim($text)) ?: [] as $block) {
             $block = trim($block);

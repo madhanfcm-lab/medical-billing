@@ -21,6 +21,8 @@
                 <dt class="col-sm-4">{{ __('Subject') }}</dt><dd class="col-sm-8">{{ $enquiry->subject ?: '—' }}</dd>
                 <dt class="col-sm-4">{{ __('Product') }}</dt><dd class="col-sm-8">{{ $enquiry->product ?: '—' }}</dd>
                 <dt class="col-sm-4">{{ __('Plan') }}</dt><dd class="col-sm-8">{{ $enquiry->plan ?: '—' }}</dd>
+                <dt class="col-sm-4">{{ __('Clinic type') }}</dt><dd class="col-sm-8">{{ $enquiry->clinic_type ?: '—' }}</dd>
+                <dt class="col-sm-4">{{ __('Doctors') }}</dt><dd class="col-sm-8">{{ $enquiry->doctors ?: '—' }}</dd>
                 <dt class="col-sm-4">{{ __('Branches') }}</dt><dd class="col-sm-8">{{ $enquiry->branches ?: '—' }}</dd>
                 <dt class="col-sm-4">{{ __('Source') }}</dt><dd class="col-sm-8">{{ $enquiry->source ?: '—' }}</dd>
                 <dt class="col-sm-4">{{ __('Notified') }}</dt><dd class="col-sm-8">{{ $enquiry->notified_at ? __('E-mailed').' '.format_datetime($enquiry->notified_at) : __('Saved only') }}</dd>

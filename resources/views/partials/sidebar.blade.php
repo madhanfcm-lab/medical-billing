@@ -141,6 +141,26 @@
         var g = b.parentNode, open = g.classList.contains('is-collapsed'); set(g, open); saved[g.getAttribute('data-group')] = open ? 1 : 0;
         try { localStorage.setItem(key, JSON.stringify(saved)); } catch (err) {}
     });
+    // Keep the menu where it was: a page load must not send it back to the top. The scroll position is remembered for this
+    // tab, and if the current page's item is still out of view it is scrolled to the middle of the menu.
+    var nav = side.querySelector('.sidebar-nav'), sk = 'navScroll:' + side.getAttribute('data-user');
+    if (nav) {
+        var restore = function () {
+            var y = NaN; try { y = parseInt(sessionStorage.getItem(sk) || '', 10); } catch (e) {}
+            if (!isNaN(y)) nav.scrollTop = y;
+            var act = nav.querySelector('.nav-item-link.active');
+            if (act) {
+                var r = act.getBoundingClientRect(), n = nav.getBoundingClientRect();
+                if (n.height > 0 && (r.top < n.top + 8 || r.bottom > n.bottom - 8)) nav.scrollTop += (r.top - n.top) - (n.height / 2) + (r.height / 2);
+            }
+        };
+        var save = function () { try { sessionStorage.setItem(sk, String(Math.round(nav.scrollTop))); } catch (e) {} };
+        restore();
+        document.addEventListener('DOMContentLoaded', restore);   // again once fonts and icons have settled the heights
+        nav.addEventListener('scroll', save, { passive: true });
+        side.addEventListener('click', save);
+        window.addEventListener('pagehide', save);
+    }
     var f = document.getElementById('navFilter');
     if (f) f.addEventListener('input', function () {
         var q = f.value.trim().toLowerCase(), any = false;

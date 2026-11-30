@@ -26,7 +26,7 @@ class MarketingSiteTest extends TestCase
 
     public function test_the_root_is_the_website_and_not_coming_soon(): void
     {
-        $this->get('/')->assertOk()->assertSee('YOUR BRAND')->assertSee('Request a Demo')->assertSee('Explore the platform')->assertSee('Contact Sales')->assertDontSee('Coming soon');
+        $this->get('/')->assertOk()->assertSee('YOUR BRAND')->assertSee('Request a Demo')->assertSee('See it in action')->assertSee('Contact Sales')->assertDontSee('Coming soon');
     }
 
     public function test_every_internal_link_on_every_page_works(): void
@@ -85,7 +85,7 @@ class MarketingSiteTest extends TestCase
             }
         }
         $this->get('/products/school-erp')->assertNotFound();
-        $this->assertSame(0, \App\Models\MarketingPlan::count());
+        $this->assertSame(4, \App\Models\MarketingPlan::count());   // the four starter plans, prices on request
     }
 
     public function test_a_product_set_to_hidden_or_upcoming_never_appears(): void
@@ -97,19 +97,21 @@ class MarketingSiteTest extends TestCase
         $this->get('/products/clinic-management')->assertNotFound();
     }
 
-    public function test_pricing_is_contact_for_pricing_until_plans_exist(): void
+    public function test_pricing_shows_the_four_plans_with_limits_and_no_online_payment(): void
     {
-        $this->get('/pricing')->assertOk()->assertSee('confirmed by quotation')->assertSee('Request a Quotation')->assertDontSee('₹')->assertDontSee('Plan comparison')->assertDontSee('demo checkout');
+        $this->get('/pricing')->assertOk()->assertSee('Starter')->assertSee('Professional')->assertSee('Growth')->assertSee('Enterprise / Multi-branch')
+            ->assertSee('On request')->assertSee('Discuss pricing')->assertSee('Up to 3 branches')->assertSee('Online payment is not available')
+            ->assertDontSee('₹')->assertDontSee('checkout')->assertDontSee('Pay now');
 
-        \App\Models\MarketingPlan::create(['slug' => 'standard', 'name' => 'Standard', 'price' => '₹500', 'period' => 'per branch', 'demo_amount' => 500, 'features' => ['One', 'Two'], 'published' => true]);
-        $this->get('/pricing')->assertSee('Standard')->assertSee('₹500')->assertSee('Indicative plans')->assertSee('Try the demo checkout');
+        \App\Models\MarketingPlan::query()->where('slug', 'starter')->update(['price' => '₹500', 'period' => 'per month']);
+        $this->get('/pricing')->assertSee('₹500');
     }
 
     public function test_faq_and_legal_pages(): void
     {
         $this->get('/faq')->assertSee('Is it a hospital management system?')->assertSee('<details>', false);
         $this->get('/privacy-policy')->assertSee('Draft for review. Not legal advice.')->assertSee('Information we collect');
-        $this->get('/terms-and-conditions')->assertSee('Draft for review. Not legal advice.')->assertSee('Demonstration checkout');
+        $this->get('/terms-and-conditions')->assertSee('Draft for review. Not legal advice.')->assertSee('does not take online payments')->assertDontSee('checkout');
     }
 
     public function test_no_fabricated_claims_appear_anywhere(): void
@@ -125,11 +127,11 @@ class MarketingSiteTest extends TestCase
     public function test_sitemap_robots_and_indexing(): void
     {
         $sitemap = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml');
-        foreach (['', '/products', '/products/clinic-management', '/pricing', '/request-a-demo', '/privacy-policy'] as $path) {
+        foreach (['', '/features', '/products/clinic-management', '/pricing', '/request-a-demo', '/privacy-policy'] as $path) {
             $sitemap->assertSee('<loc>http://localhost'.$path.'</loc>', false);
         }
         $sitemap->assertDontSee('/login')->assertDontSee('/platform')->assertDontSee('demo-checkout');
-        $this->get('/robots.txt')->assertOk()->assertSee('Allow: /')->assertSee('Disallow: /demo-checkout')->assertSee('Sitemap: http://localhost/sitemap.xml', false);
+        $this->get('/robots.txt')->assertOk()->assertSee('Allow: /')->assertDontSee('demo-checkout')->assertSee('Sitemap: http://localhost/sitemap.xml', false);
         $this->assertNull($this->get('/')->headers->get('X-Robots-Tag'));
         $this->get('/login')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     }
@@ -137,7 +139,8 @@ class MarketingSiteTest extends TestCase
     public function test_old_addresses_redirect(): void
     {
         $this->get('/book-a-demo')->assertRedirect('/request-a-demo');
-        $this->get('/features')->assertRedirect('/products/clinic-management');
+        $this->get('/features')->assertOk()->assertSee('Everything a clinic does in a day');
+        $this->get('/demo-checkout')->assertRedirect('/pricing/request-quotation');
         $this->get('/specialties')->assertRedirect('/solutions');
     }
 

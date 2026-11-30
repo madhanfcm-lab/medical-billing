@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Platform;
 use App\Http\Controllers\Controller;
 use App\Marketing\Site;
 use App\Models\MarketingFaq;
+use App\Models\MarketingMedia;
 use App\Models\MarketingPlan;
 use App\Models\MarketingProduct;
+use App\Models\PlatformActivity;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +21,8 @@ class WebsiteController extends Controller
     private const SETTING_KEYS = [
         'brand.name', 'brand.tagline', 'brand.color', 'brand.accent', 'brand.glyph',
         'contact.email', 'contact.phone', 'contact.whatsapp', 'contact.address', 'contact.hours', 'contact.notify_email',
-        'company.legal_name', 'about.vision', 'about.mission', 'legal.privacy', 'legal.terms',
+        'company.legal_name', 'footer.text', 'brand.logo_media', 'brand.favicon_media', 'seo.allow_indexing',
+        'social.linkedin', 'social.x', 'social.facebook', 'social.instagram', 'social.youtube',
     ];
 
     // ---- branding, contact, about, legal -------------------------------------------------------------------------
@@ -28,7 +31,7 @@ class WebsiteController extends Controller
     {
         $this->gate($request);
 
-        return view('platform.website.settings', ['s' => Site::all(), 'glyphs' => Site::GLYPHS]);
+        return view('platform.website.settings', ['s' => Site::all(), 'glyphs' => Site::GLYPHS, 'media' => MarketingMedia::query()->latest('id')->get()]);
     }
 
     public function saveSettings(Request $request): RedirectResponse
@@ -47,19 +50,36 @@ class WebsiteController extends Controller
             'contact_address' => ['nullable', 'string', 'max:300'],
             'contact_hours' => ['nullable', 'string', 'max:120'],
             'company_legal_name' => ['nullable', 'string', 'max:150'],
-            'about_vision' => ['nullable', 'string', 'max:1000'],
-            'about_mission' => ['nullable', 'string', 'max:1000'],
-            'legal_privacy' => ['nullable', 'string', 'max:20000'],
-            'legal_terms' => ['nullable', 'string', 'max:20000'],
+            'footer_text' => ['nullable', 'string', 'max:400'],
+            'brand_logo_media' => ['nullable', 'integer', Rule::exists('marketing_media', 'id')],
+            'brand_favicon_media' => ['nullable', 'integer', Rule::exists('marketing_media', 'id')],
+            'seo_allow_indexing' => ['nullable', 'in:0,1'],
+            'social_linkedin' => ['nullable', 'url:https', 'max:255'],
+            'social_x' => ['nullable', 'url:https', 'max:255'],
+            'social_facebook' => ['nullable', 'url:https', 'max:255'],
+            'social_instagram' => ['nullable', 'url:https', 'max:255'],
+            'social_youtube' => ['nullable', 'url:https', 'max:255'],
         ]);
 
         $values = [];
         foreach (self::SETTING_KEYS as $key) {
-            $values[$key] = $data[str_replace('.', '_', $key)] ?? '';
+            $values[$key] = (string) ($data[str_replace('.', '_', $key)] ?? '');
         }
+        $values['seo.allow_indexing'] = ($data['seo_allow_indexing'] ?? '1') === '0' ? '0' : '1';
+        $before = Site::all();
         Site::save($values);
+        $this->audit('settings', 'Changed website settings: '.implode(', ', array_keys(array_filter($values, fn ($v, $k) => ($before[$k] ?? '') !== $v, ARRAY_FILTER_USE_BOTH))), null, null);
 
         return back()->with('success', __('Website settings saved.'));
+    }
+
+    // ---- change log -----------------------------------------------------------------------------------------------
+
+    public function changes(Request $request): View
+    {
+        $this->gate($request);
+
+        return view('platform.website.changes', ['rows' => PlatformActivity::query()->where('event', 'like', 'website.%')->with('user:id,name')->latest('id')->paginate(30)]);
     }
 
     // ---- FAQ ------------------------------------------------------------------------------------------------------
@@ -93,6 +113,7 @@ class WebsiteController extends Controller
             $keep[] = $faq->id;
         }
         MarketingFaq::query()->whereNotIn('id', $keep)->delete();
+        $this->audit('faq', 'Saved the FAQ ('.count($keep).' questions)');
 
         return back()->with('success', __('FAQ saved.'));
     }
@@ -115,7 +136,9 @@ class WebsiteController extends Controller
             'rows.*.name' => ['nullable', 'string', 'max:100'],
             'rows.*.price' => ['nullable', 'string', 'max:60'],
             'rows.*.period' => ['nullable', 'string', 'max:80'],
-            'rows.*.demo_amount' => ['nullable', 'integer', 'min:0', 'max:10000000'],
+            'rows.*.branch_limit' => ['nullable', 'string', 'max:80'],
+            'rows.*.user_limit' => ['nullable', 'string', 'max:80'],
+            'rows.*.support' => ['nullable', 'string', 'max:120'],
             'rows.*.description' => ['nullable', 'string', 'max:255'],
             'rows.*.features' => ['nullable', 'string', 'max:3000'],
         ]);
@@ -128,13 +151,14 @@ class WebsiteController extends Controller
             $plan = ! empty($row['id']) ? MarketingPlan::query()->find($row['id']) : null;
             $plan ??= new MarketingPlan(['slug' => $this->uniqueSlug(MarketingPlan::class, $row['name'])]);
             $plan->fill([
-                'name' => $row['name'], 'price' => $row['price'], 'period' => $row['period'] ?? null, 'demo_amount' => (int) ($row['demo_amount'] ?? 0),
+                'name' => $row['name'], 'price' => $row['price'], 'period' => $row['period'] ?? null, 'branch_limit' => $row['branch_limit'] ?? null, 'user_limit' => $row['user_limit'] ?? null, 'support' => $row['support'] ?? null,
                 'description' => $row['description'] ?? null, 'features' => $this->lines($row['features'] ?? ''),
                 'highlight' => (string) $request->input('highlight') === (string) $i, 'sort' => $i + 1, 'published' => ! empty($row['published']),
             ])->save();
             $keep[] = $plan->id;
         }
         MarketingPlan::query()->whereNotIn('id', $keep)->delete();
+        $this->audit('pricing', 'Saved pricing plans ('.count($keep).' plans)');
 
         return back()->with('success', __('Pricing saved.'));
     }
@@ -190,6 +214,8 @@ class WebsiteController extends Controller
             'sort' => (int) ($data['sort'] ?? 99), 'published' => $request->boolean('published'),
         ])->save();
 
+        $this->audit('product', 'Saved product '.$product->name);
+
         return redirect()->route('platform.website.products.edit', $product)->with('success', __('Product saved.'));
     }
 
@@ -229,6 +255,12 @@ class WebsiteController extends Controller
         }
 
         return $slug;
+    }
+
+    /** Every important website change is written to the platform activity log. */
+    private function audit(string $what, string $description, ?array $old = null, ?array $new = null): void
+    {
+        PlatformActivity::record('website.'.$what, $description, null, $old, $new);
     }
 
     private function gate(Request $request): void

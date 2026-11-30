@@ -80,6 +80,40 @@ class Site
         return preg_match('/^#[0-9a-fA-F]{6}$/', $v) ? strtolower($v) : $fallback;
     }
 
+    /** The address of the favicon: an uploaded image when one is chosen, otherwise the generated icon. */
+    public static function iconUrl(): string
+    {
+        return self::mediaUrl('brand.favicon_media') ?? route('marketing.icon');
+    }
+
+    /** The address of the logo mark: an uploaded image when one is chosen, otherwise the generated icon. */
+    public static function logoUrl(): string
+    {
+        return self::mediaUrl('brand.logo_media') ?? route('marketing.icon');
+    }
+
+    private static function mediaUrl(string $key): ?string
+    {
+        $id = (int) self::get($key);
+        $media = $id > 0 ? \App\Models\MarketingMedia::query()->find($id) : null;
+
+        return $media && $media->exists() ? $media->url() : null;
+    }
+
+    /** Social links that have been filled in: label => url. @return array<string, string> */
+    public static function social(): array
+    {
+        $out = [];
+        foreach (['linkedin' => 'LinkedIn', 'x' => 'X', 'facebook' => 'Facebook', 'instagram' => 'Instagram', 'youtube' => 'YouTube'] as $k => $label) {
+            $v = self::get('social.'.$k);
+            if (preg_match('#^https://#i', $v)) {
+                $out[$label] = $v;
+            }
+        }
+
+        return $out;
+    }
+
     /** The inner SVG shapes of the logo glyph, drawn on a 32x32 canvas in white. */
     public static function glyphPaths(?string $glyph = null): string
     {

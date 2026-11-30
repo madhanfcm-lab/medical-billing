@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Marketing\CheckoutController;
+use App\Http\Controllers\Marketing\MediaController;
 use App\Http\Controllers\Marketing\EnquiryController;
 use App\Http\Controllers\Marketing\PageController;
 use App\Http\Controllers\Marketing\SeoController;
@@ -46,10 +46,11 @@ Route::middleware(RootSiteGate::class)->name('marketing.')->group(function () {
     Route::get('/privacy-policy', [PageController::class, 'privacy'])->name('privacy');
     Route::get('/terms-and-conditions', [PageController::class, 'terms'])->name('terms');
 
-    // The demonstration checkout: moves no money and writes no records (see App\Marketing\Checkout).
-    Route::get('/demo-checkout', [CheckoutController::class, 'show'])->name('checkout');
-    Route::post('/demo-checkout', [CheckoutController::class, 'pay'])->middleware('throttle:20,1')->name('checkout.pay');
-    Route::get('/demo-checkout/result', [CheckoutController::class, 'result'])->name('checkout.result');
+    // The website takes no online payments: the earlier demonstration checkout now leads to the quotation form.
+    Route::redirect('/demo-checkout', '/pricing/request-quotation', 301)->name('old.checkout');
+    Route::redirect('/demo-checkout/result', '/pricing/request-quotation', 301);
+
+    Route::get('/media/{media}/{name}', [MediaController::class, 'show'])->whereNumber('media')->where('name', '[A-Za-z0-9._-]+')->name('media');
 
     Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
     Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
@@ -57,7 +58,9 @@ Route::middleware(RootSiteGate::class)->name('marketing.')->group(function () {
 
     // Addresses of the earlier site keep working.
     Route::redirect('/book-a-demo', '/request-a-demo', 301)->name('old.demo');
-    Route::redirect('/features', '/products/clinic-management', 301)->name('old.features');
+    Route::get('/features', [PageController::class, 'features'])->name('features');
     Route::redirect('/specialties', '/solutions', 301)->name('old.specialties');
     Route::redirect('/how-it-works', '/#how-it-works', 301)->name('old.how');
+    // Pages the owner creates under Website > Pages (headings and paragraphs) live under /p/.
+    Route::get('/p/{slug}', [PageController::class, 'custom'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('custom');
 });

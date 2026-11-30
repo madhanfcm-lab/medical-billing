@@ -38,6 +38,7 @@ class SiteEnquiryService
                 'name' => trim((string) $data['name']), 'email' => mb_strtolower(trim((string) $data['email'])),
                 'phone' => $data['phone'] ?? null, 'organization' => $data['organization'] ?? null, 'subject' => $data['subject'] ?? null,
                 'message' => $data['message'] ?? null, 'product' => $data['product'] ?? null, 'plan' => $data['plan'] ?? null, 'branches' => $data['branches'] ?? null,
+                'clinic_type' => $data['clinic_type'] ?? null, 'doctors' => $data['doctors'] ?? null,
             ]);
             $e->events()->create(['kind' => 'created', 'to_status' => 'new', 'note' => 'Received from the website ('.$source.').', 'created_at' => now()]);
 

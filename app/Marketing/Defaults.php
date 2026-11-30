@@ -24,10 +24,19 @@ class Defaults
             'contact.hours' => '',
             'contact.notify_email' => '',
             'company.legal_name' => '',
+            'brand.logo_media' => '',
+            'brand.favicon_media' => '',
+            'seo.allow_indexing' => '1',
+            'footer.text' => '',
+            'social.linkedin' => '',
+            'social.x' => '',
+            'social.facebook' => '',
+            'social.instagram' => '',
+            'social.youtube' => '',
             'about.vision' => 'To give every organisation, however small, software that is as dependable and considered as the tools used by the largest ones.',
             'about.mission' => 'To build focused, secure business software that removes repetitive work, keeps records accurate and lets people spend their time on the people they serve.',
             'legal.privacy' => "This Privacy Policy explains what information we collect through this website, why we collect it and how it is handled.\n\n## Information we collect\nWhen you send an enquiry we collect the details you type into the form: your name, email address, phone number, organisation, subject and message, and the product or plan you asked about.\n\n## How we use it\nWe use these details only to reply to your enquiry, to arrange a demo or quotation, and to keep a record of our conversation. Enquiries are visible only to authorised staff of our company.\n\n## Sharing\nWe do not sell your information. [Describe any service providers that process enquiries on our behalf.]\n\n## Retention and your rights\n[State how long enquiries are kept and how a person can ask to see, correct or delete their details.]\n\n## Cookies\nThis website uses only the cookies needed to keep forms secure and working. [Update this if analytics or marketing cookies are added.]\n\n## Contact\n[Add the name and email address of the person responsible for privacy questions.]",
-            'legal.terms' => "These Terms govern your use of this website. By using it you agree to them.\n\n## Use of the website\nThe information on this website is provided for general information about our company and products. Please do not misuse the site, attempt to disrupt it, or submit information that is false or that belongs to someone else.\n\n## Products and pricing\nPricing shown on this website is indicative unless stated otherwise. A quotation or written agreement confirms the final price and scope.\n\n## Demonstration checkout\nAny sample checkout on this website is a demonstration only. No payment is taken and no order or subscription is created.\n\n## Intellectual property\nThe content and branding of this website belong to us or our licensors and may not be copied without permission.\n\n## Liability\n[Describe limits of liability, as advised by your lawyer.]\n\n## Governing law\n[State the governing law and place of jurisdiction.]\n\n## Changes and contact\nWe may update these Terms from time to time. [Add the contact details for questions about these Terms.]",
+            'legal.terms' => "These Terms govern your use of this website. By using it you agree to them.\n\n## Use of the website\nThe information on this website is provided for general information about our company and products. Please do not misuse the site, attempt to disrupt it, or submit information that is false or that belongs to someone else.\n\n## Products and pricing\nPricing shown on this website is indicative unless stated otherwise. A quotation or written agreement confirms the final price and scope.\n\n## Payments\nThis website does not take online payments. Any purchase is agreed in writing after a quotation.\n\n## Intellectual property\nThe content and branding of this website belong to us or our licensors and may not be copied without permission.\n\n## Liability\n[Describe limits of liability, as advised by your lawyer.]\n\n## Governing law\n[State the governing law and place of jurisdiction.]\n\n## Changes and contact\nWe may update these Terms from time to time. [Add the contact details for questions about these Terms.]",
         ];
     }
 

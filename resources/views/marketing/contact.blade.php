@@ -3,7 +3,7 @@
 @section('description', 'Contact our team: general questions, sales and support.')
 @section('content')
 @php $contact = \App\Marketing\Site::contact(); $wa = \App\Marketing\Site::whatsappUrl('Hello, I would like to know more about your clinic software.'); @endphp
-@include('marketing.partials.head', ['crumb' => 'Contact', 'eyebrow' => 'Contact', 'heading' => 'Talk to the <em>team.</em>', 'lead' => 'Ask a question or speak to sales. Every message is saved and reviewed by our team.'])
+@include('marketing.partials.head', ['crumb' => 'Contact', 'eyebrow' => 'Contact', 'heading' => e($page->t('heading')), 'lead' => $page->t('intro')])
 <section class="section"><div class="wrap two-col" style="grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)">
     <div class="form-card">
         @include('marketing.partials.flash')

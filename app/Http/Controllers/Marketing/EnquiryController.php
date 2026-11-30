@@ -43,6 +43,7 @@ class EnquiryController extends Controller
         }
         if ($form === 'demo') {
             $data['subject'] = 'Demo request';
+            $data['product'] ??= 'Clinic Management Platform';
         }
         if ($form === 'quote') {
             $data['subject'] = 'Quotation request'.(! empty($data['plan']) ? ': '.$data['plan'] : '');

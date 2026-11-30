@@ -88,24 +88,22 @@ class SiteAdminTest extends TestCase
         $this->assertSame(4, $e->events()->where('kind', 'status')->count());
     }
 
-    public function test_settings_update_branding_contact_and_legal_text_on_the_public_site(): void
+    public function test_settings_update_branding_contact_and_footer_on_the_public_site(): void
     {
         $this->actingAs($this->owner())->put('/platform/website', [
             'brand_name' => 'Nova Soft', 'brand_tagline' => 'Tagline here', 'brand_color' => '#112233', 'brand_accent' => '#445566', 'brand_glyph' => 'orbit',
             'contact_email' => 'hello@nova.example', 'contact_phone' => '+91 1', 'contact_whatsapp' => '+91 90000 00009', 'contact_address' => '1 Road', 'contact_hours' => '9-5',
-            'contact_notify_email' => 'sales@nova.example', 'company_legal_name' => 'Nova Pvt Ltd', 'about_vision' => 'Our new vision', 'about_mission' => 'Our new mission',
-            'legal_privacy' => "## Hello\nPrivacy text", 'legal_terms' => 'Terms text',
+            'contact_notify_email' => 'sales@nova.example', 'company_legal_name' => 'Nova Pvt Ltd', 'footer_text' => 'Made with care.', 'social_linkedin' => 'https://linkedin.com/company/nova',
         ])->assertSessionHas('success');
 
         auth()->logout();
         $this->get('/')->assertSee('Nova Soft')->assertSee('--brand: #112233', false)->assertSee('Nova Pvt Ltd');
-        $this->get('/about')->assertSee('Our new vision')->assertSee('Our new mission');
+        $this->get('/')->assertSee('Made with care.')->assertSee('https://linkedin.com/company/nova', false);
         $this->get('/contact')->assertSee('hello@nova.example')->assertSee('wa.me/919000000009', false)->assertSee('1 Road');
-        $this->get('/privacy-policy')->assertSee('<h2>Hello</h2>', false)->assertSee('Privacy text');
         $this->assertSame('sales@nova.example', Site::get('contact.notify_email'));
     }
 
-    public function test_settings_are_validated_and_legal_text_is_escaped(): void
+    public function test_settings_are_validated(): void
     {
         $this->actingAs($this->owner());
         $base = ['brand_name' => 'X', 'brand_color' => '#112233', 'brand_accent' => '#445566', 'brand_glyph' => 'hex'];
@@ -114,9 +112,8 @@ class SiteAdminTest extends TestCase
         $this->put('/platform/website', ['contact_email' => 'bad'] + $base)->assertSessionHasErrors('contact_email');
         $this->put('/platform/website', ['brand_name' => ''] + $base)->assertSessionHasErrors('brand_name');
 
-        $this->put('/platform/website', ['legal_terms' => '<script>alert(1)</script>'] + $base)->assertSessionHasNoErrors();
-        auth()->logout();
-        $this->get('/terms-and-conditions')->assertDontSee('<script>alert(1)</script>', false)->assertSee('&lt;script&gt;', false);
+        $this->put('/platform/website', ['social_linkedin' => 'javascript:alert(1)'] + $base)->assertSessionHasErrors('social_linkedin');
+        $this->put('/platform/website', ['social_x' => 'http://insecure.example'] + $base)->assertSessionHasErrors('social_x');
     }
 
     public function test_faq_can_be_added_edited_hidden_and_removed(): void
@@ -173,7 +170,7 @@ class SiteAdminTest extends TestCase
     {
         $this->assertSame(1, MarketingProduct::count());
         $this->assertGreaterThanOrEqual(8, MarketingFaq::count());
-        $this->assertSame(0, MarketingPlan::count());
+        $this->assertSame(4, MarketingPlan::count());
         $this->assertSame('YOUR BRAND', Site::name());
     }
 }

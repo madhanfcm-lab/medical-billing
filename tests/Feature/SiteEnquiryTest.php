@@ -44,13 +44,14 @@ class SiteEnquiryTest extends TestCase
 
     public function test_demo_request_saves_product_branches_and_phone(): void
     {
-        $this->post('/request-a-demo', ['name' => 'Ravi', 'email' => 'ravi@example.com', 'phone' => '9876543210', 'organization' => 'Ravi Clinics', 'product' => 'Clinic Management & Billing Software', 'branches' => 4, 'message' => 'Four sites.', 'website_url' => ''])
+        $this->post('/request-a-demo', ['name' => 'Ravi', 'email' => 'ravi@example.com', 'phone' => '9876543210', 'organization' => 'Ravi Clinics', 'clinic_type' => 'Dental', 'doctors' => 6, 'branches' => 4, 'message' => 'Four sites.', 'website_url' => ''])
             ->assertRedirect('/request-a-demo')->assertSessionHas('enquiry_sent');
         $e = SiteEnquiry::firstOrFail();
         $this->assertSame('demo_request', $e->type);
         $this->assertSame(4, $e->branches);
-        $this->assertSame('Clinic Management & Billing Software', $e->product);
-        $this->get('/request-a-demo')->assertSee('name="branches"', false)->assertSee('name="product"', false)->assertSee('name="phone"', false);
+        $this->assertSame('Dental', $e->clinic_type);
+        $this->assertSame(6, $e->doctors);
+        $this->get('/request-a-demo')->assertSee('name="branches"', false)->assertSee('name="clinic_type"', false)->assertSee('name="doctors"', false)->assertSee('name="phone"', false);
     }
 
     public function test_pricing_quotation_and_product_enquiry(): void
@@ -110,8 +111,8 @@ class SiteEnquiryTest extends TestCase
         foreach ([['name' => ''], ['email' => 'nope'], ['phone' => '<script>'], ['subject' => ''], ['message' => ''], ['message' => str_repeat('x', 3001)], ['topic' => 'hack']] as $bad) {
             $this->from('/contact')->post('/contact', $this->contact($bad))->assertSessionHasErrors(array_key_first($bad));
         }
-        $demo = ['name' => 'A', 'email' => 'a@example.com', 'phone' => '9999999999', 'organization' => 'Org', 'product' => 'X'];
-        foreach ([['organization' => ''], ['phone' => ''], ['product' => ''], ['branches' => 0], ['branches' => 'many']] as $bad) {
+        $demo = ['name' => 'A', 'email' => 'a@example.com', 'phone' => '9999999999', 'organization' => 'Org', 'clinic_type' => 'Dental', 'doctors' => 2, 'branches' => 1];
+        foreach ([['organization' => ''], ['phone' => ''], ['clinic_type' => 'Spaceship'], ['doctors' => 0], ['branches' => 0], ['branches' => 'many']] as $bad) {
             $this->post('/request-a-demo', array_merge($demo, $bad))->assertSessionHasErrors(array_key_first($bad));
         }
         $this->assertSame(0, SiteEnquiry::count());
