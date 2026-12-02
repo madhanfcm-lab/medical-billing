@@ -36,18 +36,18 @@ class SpecialtyPresetApplier implements AppliesSpecialtyPresets
     }
 
     /**
-     * Same as apply(), and says what was added.
+     * Same as apply(), and says what was added. $force re-runs a preset already marked as applied (it still only adds what is missing).
      *
      * @return array{departments: int, services: int, inventory_categories: int, expense_categories: int, skipped: bool}
      */
-    public function applyAndReport(Organization $organization, Specialty $specialty): array
+    public function applyAndReport(Organization $organization, Specialty $specialty, bool $force = false): array
     {
         $none = ['departments' => 0, 'services' => 0, 'inventory_categories' => 0, 'expense_categories' => 0, 'skipped' => false];
         $preset = config('specialty_presets.'.$specialty->value);
         if (! is_array($preset)) {
             return $none;
         }
-        if (in_array($specialty->value, $this->applied($organization), true)) {
+        if (! $force && in_array($specialty->value, $this->applied($organization), true)) {
             return ['skipped' => true] + $none;
         }
 

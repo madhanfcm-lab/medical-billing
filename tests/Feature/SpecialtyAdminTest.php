@@ -295,4 +295,35 @@ class SpecialtyAdminTest extends TestCase
         $this->actingAs($this->platform)->get(route('platform.organizations.edit', $this->pending))->assertOk()
             ->assertSee('Manage specialties')->assertSee('Needs review')->assertSee(route('platform.organizations.specialties.edit', $this->pending), false);
     }
+
+    // ---- apply starter data -----------------------------------------------------------------------------------------
+
+    public function test_the_platform_owner_can_apply_dental_starter_data_to_an_existing_clinic_and_repeat_it_safely(): void
+    {
+        $this->app->bind(AppliesSpecialtyPresets::class, \App\Services\SpecialtyPresetApplier::class);
+        $count = fn (string $t) => DB::table($t)->where('organization_id', $this->other->id)->count();
+
+        $this->actingAs($this->platform)->get(route('platform.organizations.specialties.edit', $this->other))->assertOk()->assertSee('Apply starter data');
+        $this->actingAs($this->platform)->post(route('platform.organizations.specialties.apply-preset', $this->other), ['specialty' => 'dental'])
+            ->assertRedirect(route('platform.organizations.specialties.edit', $this->other))->assertSessionHas('success');
+
+        $departments = $count('departments');
+        $services = $count('services');
+        $this->assertGreaterThanOrEqual(5, $departments);
+        $this->assertGreaterThan(0, $services);
+        $this->assertSame(0, DB::table('departments')->where('organization_id', $this->pending->id)->count());   // other clinic untouched
+        $this->assertDatabaseHas('platform_activity', ['event' => 'specialty.preset_applied', 'organization_id' => $this->other->id]);
+
+        $this->actingAs($this->platform)->post(route('platform.organizations.specialties.apply-preset', $this->other), ['specialty' => 'dental']);
+        $this->assertSame($departments, $count('departments'));
+        $this->assertSame($services, $count('services'));
+    }
+
+    public function test_apply_starter_data_is_for_the_platform_owner_only_and_rejects_an_unknown_specialty(): void
+    {
+        $url = route('platform.organizations.specialties.apply-preset', $this->other);
+        $this->actingAs($this->clinicAdmin)->post($url, ['specialty' => 'dental'])->assertForbidden();
+        $this->assertSame(0, DB::table('departments')->where('organization_id', $this->other->id)->count());
+        $this->actingAs($this->platform)->post($url, ['specialty' => 'nonsense'])->assertStatus(422);
+    }
 }

@@ -13,6 +13,7 @@ Route::middleware(['auth', 'active', 'can:platform'])->prefix('platform')->name(
     Route::post('/organizations/{organization}/specialty-review', [SpecialtyController::class, 'reviewAction'])->name('organizations.specialty-review.store');
     Route::get('/organizations/{organization}/specialties', [SpecialtyController::class, 'edit'])->name('organizations.specialties.edit');
     Route::put('/organizations/{organization}/specialties', [SpecialtyController::class, 'update'])->name('organizations.specialties.update');
+    Route::post('/organizations/{organization}/specialties/apply-preset', [SpecialtyController::class, 'applyPreset'])->name('organizations.specialties.apply-preset');
     Route::get('/organizations/{organization}/setup', [OrganizationSetupController::class, 'create'])->name('organizations.setup');
     Route::post('/organizations/{organization}/setup', [OrganizationSetupController::class, 'store'])->name('organizations.setup.store');
 });
