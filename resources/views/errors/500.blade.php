@@ -10,6 +10,7 @@
 @include('partials.public.theme-head')
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link href="{{ asset('css/site.css') }}" rel="stylesheet">
+<link href="{{ asset('css/themes.css') }}" rel="stylesheet">
     @include('partials.public.theme-style')</head>
 <body><div style="position:absolute;top:14px;right:14px">@include('partials.public.theme-switch')</div><main class="err-page"><div>
 <div style="display:flex;justify-content:center;margin-bottom:28px">@include('partials.public.logo', ['clinic' => config('app.name')])</div>

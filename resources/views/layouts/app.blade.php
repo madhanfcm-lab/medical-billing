@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}">
+<html lang="{{ app()->getLocale() }}"@if (ui_style() !== '') data-style="{{ ui_style() }}"@endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') · {{ setting('hospital_name') }}</title>
     @include('partials.assets-head')
+    <script>window.CLINIC_STYLE_URL = @json(route('profile.appearance'));</script>
     <script>try {
         // open with labels by default; "Unpin" (stored as 0) returns to the slim rail
         if (localStorage.getItem('sidebarPinned') !== '0') document.documentElement.classList.add('sidebar-pinned');

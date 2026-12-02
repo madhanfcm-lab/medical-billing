@@ -119,6 +119,7 @@ Route::middleware(['auth', 'active', 'verified.if.required', 'branch', 'subscrip
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('/profile/appearance', [ProfileController::class, 'appearance'])->name('profile.appearance');
 
     // Patients: reception/admin manage, doctors view
     Route::middleware('permission:patients.view')->group(function () {

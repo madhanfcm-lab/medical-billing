@@ -457,9 +457,9 @@ ul { margin: 0; padding: 0; list-style: none; }
 .portal { background: var(--grey); min-height: 100vh; }
 .portal .header .wrap { gap: 18px; flex-wrap: wrap; height: auto; min-height: var(--header-h); padding-block: 10px; }
 .portal-nav { display: flex; flex-wrap: wrap; gap: 4px; margin-inline: auto; }
-.portal-nav a { padding: .55rem .9rem; border-radius: var(--r-sm); font: 600 .9rem var(--font-body); color: var(--text); text-decoration: none; }
-.portal-nav a:hover { background: var(--grey); color: var(--color-heading); }
-.portal-nav a[aria-current='page'] { background: var(--deep); color: var(--color-on-dark); font-weight: 700; }
+.portal-nav a { padding: .55rem .9rem; border-radius: var(--r-sm); font: 600 .9rem var(--font-body); color: var(--color-on-dark-soft); text-decoration: none; }   /* the header is dark in both modes */
+.portal-nav a:hover { background: color-mix(in srgb, var(--color-on-dark) 12%, transparent); color: var(--color-on-dark); }
+.portal-nav a[aria-current='page'] { background: color-mix(in srgb, var(--color-on-dark) 18%, transparent); color: var(--color-on-dark); font-weight: 700; }
 .portal-main { padding-block: clamp(28px, 5vw, 56px); min-height: 60vh; }
 .portal-h { font-size: clamp(1.9rem, 4vw, 2.6rem); }
 .portal-sub { color: var(--muted); margin: 6px 0 26px; }

@@ -6,11 +6,11 @@
     <title>{{ $spectacle ? __('Spectacle prescription · :v1', ['v1' => $patient->name]) : $template->title().' · '.$patient->name }}</title>
     @include('partials.doc-style')
     <style>
-        .cons-h { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: #0f8b8d; border-bottom: 1px solid #d9e2e8; padding-bottom: 3px; margin: 14px 0 6px; }
+        .cons-h { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: #475569; border-bottom: 1px solid #d9e2e8; padding-bottom: 3px; margin: 14px 0 6px; }
         .cons-values td { padding: 3px 6px 3px 0; vertical-align: top; }
         .cons-values .cons-k, .cons-k { width: 28%; color: #6b7c8a; }
-        .spec td, .spec th { border: 1px solid #cfdbe1; padding: 7px 9px; text-align: center; }
-        .spec th { background: #eef4f6; font-size: 10px; text-transform: uppercase; }
+        .spec td, .spec th { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: center; }
+        .spec th { background: #f1f5f9; font-size: 10px; text-transform: uppercase; }
     </style>
 </head>
 <body>

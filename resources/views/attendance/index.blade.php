@@ -104,8 +104,8 @@
             <div class="d-flex align-items-center gap-2">
                 <div class="attendance-kpi-icon bg-purple-subtle text-purple" style="background:rgba(139,92,246,.12); color:#8b5cf6;"><i class="bi bi-calendar2-x"></i></div>
                 <div>
-                    <div class="attendance-kpi-label" style="color:#8b5cf6;">{{ __('Leave') }}</div>
-                    <div class="attendance-kpi-num" style="color:#8b5cf6;" id="kpi-leave">{{ $counts['leave'] ?? 0 }}</div>
+                    <div class="attendance-kpi-label" style="color:var(--leave-text);">{{ __('Leave') }}</div>
+                    <div class="attendance-kpi-num" style="color:var(--leave-text);" id="kpi-leave">{{ $counts['leave'] ?? 0 }}</div>
                 </div>
             </div>
         </div>

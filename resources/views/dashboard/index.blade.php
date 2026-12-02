@@ -251,7 +251,10 @@
 const collection = @json($collection_30_days);
 const modes = @json($collection_by_mode);
 const inr = n => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const modeColours = { 'Cash': '#0d9488', 'UPI': '#2563eb', 'Card': '#f59e0b', 'Bank Transfer': '#7c3aed', 'Cheque': '#64748b' };
+const tok = (n, f) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || f;
+const modeSlots = { 'Cash': ['--chart-1', '#0d9488'], 'UPI': ['--chart-2', '#2563eb'], 'Card': ['--chart-3', '#f59e0b'], 'Bank Transfer': ['--chart-4', '#7c3aed'], 'Cheque': ['--chart-5', '#64748b'] };
+const modeColour = l => modeSlots[l] ? tok(modeSlots[l][0], modeSlots[l][1]) : '#94a3b8';
+const fade = (c, a) => { const d = document.createElement('canvas').getContext('2d'); d.fillStyle = c; const h = d.fillStyle; if (h[0] !== '#') return h; const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
 Chart.defaults.font.family = "'Inter', system-ui, sans-serif"; Chart.defaults.color = '#64748b';
 
 $('.js-focus-search').on('click', e => { e.preventDefault(); window.openGlobalSearch && window.openGlobalSearch(); });
@@ -259,10 +262,10 @@ $('.js-focus-search').on('click', e => { e.preventDefault(); window.openGlobalSe
 const lineEl = document.getElementById('chartCollection');
 if (lineEl) {
     const ctx = lineEl.getContext('2d');
-    const grad = ctx.createLinearGradient(0, 0, 0, 280); grad.addColorStop(0, 'rgba(13,148,136,.22)'); grad.addColorStop(1, 'rgba(13,148,136,0)');
+    const grad = ctx.createLinearGradient(0, 0, 0, 280); grad.addColorStop(0, fade(tok('--chart-1', '#0d9488'), .22)); grad.addColorStop(1, fade(tok('--chart-1', '#0d9488'), 0));
     window.collectionChart = new Chart(lineEl, {
         type: 'line',
-        data: { labels: collection.labels, datasets: [{ label: 'Collected', data: collection.data, borderColor: '#0d9488', backgroundColor: grad, fill: true, tension: .3, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: '#0d9488' }] },
+        data: { labels: collection.labels, datasets: [{ label: 'Collected', data: collection.data, borderColor: tok('--chart-1', '#0d9488'), backgroundColor: grad, fill: true, tension: .3, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: '#0d9488' }] },
         options: {
             maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
             plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0f172a', padding: 10, cornerRadius: 8, callbacks: { title: c => c[0].label, label: c => inr(c.parsed.y) } } },
@@ -275,7 +278,7 @@ if (pieEl) {
     const sum = modes.data.reduce((a, b) => a + b, 0);
     window.modeChart = new Chart(pieEl, {
         type: 'doughnut',
-        data: { labels: modes.labels, datasets: [{ data: modes.data, backgroundColor: modes.labels.map(l => modeColours[l] || '#94a3b8'), borderWidth: 3, borderColor: '#fff', hoverOffset: 4 }] },
+        data: { labels: modes.labels, datasets: [{ data: modes.data, backgroundColor: modes.labels.map(modeColour), borderWidth: 3, borderColor: '#fff', hoverOffset: 4 }] },
         options: {
             maintainAspectRatio: false, cutout: '66%',
             plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 16 } },
@@ -295,11 +298,15 @@ function updateDashboardCharts(themeData) {
     Chart.defaults.color = ink500;
 
     if (window.collectionChart) {
+        const c1 = tok('--chart-1', '#0d9488'), g = window.collectionChart.ctx.createLinearGradient(0, 0, 0, 280);
+        g.addColorStop(0, fade(c1, .22)); g.addColorStop(1, fade(c1, 0));
+        window.collectionChart.data.datasets[0].borderColor = c1; window.collectionChart.data.datasets[0].backgroundColor = g;
         window.collectionChart.options.scales.y.grid.color = lineSoft;
         window.collectionChart.options.plugins.tooltip.backgroundColor = tooltipBg;
         window.collectionChart.update();
     }
     if (window.modeChart) {
+        window.modeChart.data.datasets[0].backgroundColor = window.modeChart.data.labels.map(modeColour);
         window.modeChart.data.datasets[0].borderColor = surface;
         window.modeChart.options.plugins.tooltip.backgroundColor = tooltipBg;
         window.modeChart.update();

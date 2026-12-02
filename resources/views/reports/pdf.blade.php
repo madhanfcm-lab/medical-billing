@@ -6,11 +6,11 @@
     <style>
         @page { margin: 12mm 10mm; }
         body { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 8.5px; color: #1d2b36; }
-        h1 { font-size: 16px; margin: 0; color: #0b3c49; }
-        h2 { font-size: 11px; margin: 14px 0 4px; color: #0f8b8d; }
+        h1 { font-size: 16px; margin: 0; color: #1e293b; }
+        h2 { font-size: 11px; margin: 14px 0 4px; color: #475569; }
         .muted { color: #6b7c8a; }
         table { width: 100%; border-collapse: collapse; }
-        th { background: #eef4f6; text-align: left; padding: 4px 5px; border-bottom: 1px solid #cfdbe1; font-size: 8px; text-transform: uppercase; }
+        th { background: #f1f5f9; text-align: left; padding: 4px 5px; border-bottom: 1px solid #cbd5e1; font-size: 8px; text-transform: uppercase; }
         td { padding: 3.5px 5px; border-bottom: 1px solid #edf1f4; }
         .r { text-align: right; } tfoot td { font-weight: bold; border-top: 1px solid #1d2b36; background: #f7fafb; }
         .fig td { border: 0; padding: 2px 8px 2px 0; } .fig .v { font-weight: bold; font-size: 10px; }

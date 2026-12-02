@@ -1060,6 +1060,22 @@ These rules are enforced by the application itself, in shared code, rather than 
 
 ---
 
+### Visual styles (appearance)
+
+Every staff user, and the patient portal and sign-in pages on a device, can choose one of six looks. A **style** (Classic Teal, Apple Clean, Midnight Indigo, Warm Minimal, Modern Ocean, Liquid Glass) is separate from **Light or Dark**, and every style has both.
+
+| Part | How it works |
+| --- | --- |
+| Where it is set | The palette button in the top bar (quick preview) and **My Profile, Visual style** (preview and apply, with live light and dark miniatures) |
+| Preview | Choosing a style only **previews** it in this tab. A bar offers **Apply** or **Back to my style**. Nothing is saved until Apply |
+| Saved | Applying saves it on the user (`users.ui_style`) and on the device (so the sign-in page matches). Light or Dark stays a device setting. The portal remembers the choice on the device only |
+| Default | Nobody is moved to a new style. Users who have not chosen see the original **Classic Teal** design |
+| Files | `public/css/themes.css` (all style tokens, light and dark), `config/ui_styles.php` (the list), `public/js/theme.js` (preview, apply, persist), `partials/style-picker`, `profile/edit` |
+| Rules | Components read design tokens only; a style never changes layout logic or business rules. Success, warning, danger and pending colours are not set by any style, so they mean the same everywhere. Liquid Glass blurs only navigation, menus, modals and a few dashboard tiles; tables, forms, prescriptions and bills stay on opaque surfaces, and it falls back to solid surfaces where blur is unavailable or reduced transparency or motion is requested |
+| Print | Printed and PDF documents (prescriptions, bills, receipts, payslips, reports) do not use styles and print the same in every style |
+
+---
+
 ## 14. A day in a clinic, end to end
 
 One patient, one morning, following every record that gets created. Names and numbers are illustrative.

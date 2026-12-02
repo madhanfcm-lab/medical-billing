@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
 
@@ -18,6 +19,16 @@ class ProfileController extends Controller
         return view('profile.edit', [
             'user' => $request->user(),
         ]);
+    }
+
+    /** Save the signed-in user's visual style (a display preference only). Light and Dark stay a separate, device-level switch. */
+    public function appearance(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $data = $request->validate(['style' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys(ui_styles()))]]);
+        // A direct update on purpose: this is not a change to the person's record, so it should not appear in the audit log.
+        DB::table('users')->where('id', $request->user()->id)->update(['ui_style' => $data['style']]);
+
+        return response()->json(['ok' => true, 'style' => $data['style']]);
     }
 
     /**

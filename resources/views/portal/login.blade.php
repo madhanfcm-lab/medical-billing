@@ -10,6 +10,7 @@
     @include('partials.public.theme-head')
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}" rel="stylesheet">
+    <link href="{{ asset('css/themes.css') }}?v={{ filemtime(public_path('css/themes.css')) }}" rel="stylesheet">
     @include('partials.public.theme-style')
 </head>
 <body class="portal">

@@ -51,6 +51,7 @@
         @endcanany
 
         <span class="text-muted small d-none d-md-inline px-2"><i class="bi bi-calendar3 me-1"></i>{{ now()->translatedFormat('D, d-m-Y') }}</span>
+        @include('partials.style-picker', ['id' => 'stylePickerBtn'])
         @include('partials.theme-toggle', ['id' => 'themePickerBtn'])
         <div class="dropdown">
             <button class="user-btn" data-bs-toggle="dropdown" aria-expanded="false">

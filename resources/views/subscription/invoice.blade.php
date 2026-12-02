@@ -25,7 +25,7 @@
         </td>
         <td style="width:40%" class="title">{{ __('INVOICE') }}<div style="font-size:11px; color:#1d2b36; letter-spacing:0; font-weight:normal">{{ $payment->invoice_number }} · {{ format_date($payment->paid_on) }}</div></td>
     </tr></table>
-    <hr style="border:0; border-top:2px solid #0f8b8d; margin:10px 0 12px">
+    <hr style="border:0; border-top:2px solid #475569; margin:10px 0 12px">
 
     <table style="margin-bottom:12px"><tr>
         <td style="width:55%"><div class="muted">{{ __('Billed to') }}</div><strong>{{ $org->name }}</strong>

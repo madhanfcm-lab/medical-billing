@@ -23,4 +23,4 @@
     </td>
     <td style="width:40%" class="title">{{ $docTitle }}<div style="font-size:11px; color:#1d2b36; letter-spacing:0; font-weight:normal">{{ $docMeta }}</div></td>
 </tr></table>
-<hr style="border:0; border-top:2px solid #0f8b8d; margin:10px 0 12px">
+<hr style="border:0; border-top:2px solid #475569; margin:10px 0 12px">

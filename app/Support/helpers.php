@@ -62,6 +62,24 @@ if (! function_exists('login_image_url')) {
     }
 }
 
+if (! function_exists('ui_styles')) {
+    /** The selectable visual styles (config/ui_styles.php): id => details. */
+    function ui_styles(): array
+    {
+        return (array) config('ui_styles.styles');
+    }
+}
+
+if (! function_exists('ui_style')) {
+    /** The visual style the signed-in staff user chose, or '' for none (then the device's remembered choice, or the original design, applies). */
+    function ui_style(): string
+    {
+        $style = (string) (auth()->user()?->ui_style ?? '');
+
+        return $style !== '' && $style !== config('ui_styles.default') && isset(ui_styles()[$style]) ? $style : '';
+    }
+}
+
 if (! function_exists('setting')) {
     function setting(string $key, mixed $default = null): mixed
     {

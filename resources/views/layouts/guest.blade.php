@@ -30,6 +30,7 @@
     </aside>
     <main class="auth-form-wrap position-relative">
         <div class="position-absolute top-0 end-0 p-3 d-flex align-items-center gap-2">
+            @include('partials.style-picker', ['id' => 'guestStylePickerBtn', 'btnClass' => 'btn-sm btn-light'])
             @include('partials.theme-toggle', ['id' => 'guestThemePickerBtn', 'btnClass' => 'btn-sm btn-light'])
         </div>
         <div class="auth-form">

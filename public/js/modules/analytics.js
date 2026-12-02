@@ -5,7 +5,8 @@
     var instances = [];
     var inr = function (n) { return '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
     var inrShort = function (v) { return '₹' + Number(v).toLocaleString('en-IN'); };
-    var DEFAULTS = ['#0d9488', '#2563eb', '#f59e0b', '#7c3aed', '#64748b', '#dc2626', '#16a34a'];
+    var SLOTS = [['--chart-1', '#0d9488'], ['--chart-2', '#2563eb'], ['--chart-3', '#f59e0b'], ['--chart-4', '#7c3aed'], ['--chart-5', '#64748b'], ['--chart-6', '#dc2626'], ['--chart-7', '#16a34a']];
+    function defaults() { return SLOTS.map(function (s) { return css(s[0], s[1]); }); }
 
     function css(name, fallback) {
         var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -15,10 +16,10 @@
     function build(def, canvas) {
         var isDoughnut = def.type === 'doughnut';
         var datasets = def.datasets.map(function (s, i) {
-            var colour = s.color || DEFAULTS[i % DEFAULTS.length];
+            var pal = defaults(), colour = s.color || pal[i % pal.length];
             var ds = { label: s.label, data: s.data };
             if (isDoughnut) {
-                ds.backgroundColor = Array.isArray(colour) ? colour : def.labels.map(function (_, k) { return DEFAULTS[k % DEFAULTS.length]; });
+                ds.backgroundColor = Array.isArray(colour) ? colour : def.labels.map(function (_, k) { return pal[k % pal.length]; });
                 ds.borderWidth = 3; ds.borderColor = css('--surface', '#ffffff'); ds.hoverOffset = 4;
             } else if (def.type === 'line') {
                 ds.borderColor = colour; ds.backgroundColor = colour + '33'; ds.fill = true; ds.tension = .3; ds.borderWidth = 2.5; ds.pointRadius = def.labels.length > 45 ? 0 : 3; ds.pointHoverRadius = 5;

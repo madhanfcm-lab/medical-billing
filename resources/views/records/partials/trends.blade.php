@@ -34,7 +34,7 @@
         var pane = document.getElementById('rec-trends'); if (!pane || !pane.classList.contains('active')) { return; }
         drawn = true;
         pane.querySelectorAll('canvas.trend-chart').forEach(function (c) {
-            var colours = ['#0d9488', '#c2410c'];
+            var cs = getComputedStyle(document.documentElement), colours = [cs.getPropertyValue('--chart-1').trim() || '#0d9488', '#c2410c'];
             new Chart(c, { type: 'line', data: { labels: JSON.parse(c.dataset.labels), datasets: JSON.parse(c.dataset.series).map(function (s, i) { return { label: s.label, data: s.data, borderColor: colours[i % 2], backgroundColor: colours[i % 2], tension: .25, pointRadius: 3, spanGaps: true }; }) },
                 options: { maintainAspectRatio: false, plugins: { legend: { display: JSON.parse(c.dataset.series).length > 1 } }, scales: { y: { beginAtZero: false } } } });
         });
