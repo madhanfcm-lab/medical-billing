@@ -8,4 +8,5 @@ return [
     AppServiceProvider::class,
     ApiServiceProvider::class,
     SpecialtyServiceProvider::class,
+    App\PaisaPilot\PaisaPilotServiceProvider::class,
 ];
