@@ -75,7 +75,7 @@ class HouseholdController
             ]);
 
             return $id;
-        });
+        }, 3);
 
         return response()->json(['data' => $this->households->shape(DB::table('pp_households')->where('id', $id)->first(), $me)], 201);
     }

@@ -28,7 +28,7 @@ class SyncController
             throw new PpException(403, 'owner_mismatch', 'These changes belong to another account.');
         }
         $epoch = is_int($in->dataEpoch ?? null) ? $in->dataEpoch : 0;
-        DB::transaction(fn () => Epoch::require($user->id, $epoch));
+        DB::transaction(fn () => Epoch::require($user->id, $epoch), 3);
         $list = $in->mutations ?? null;
         if (! is_array($list) || count($list) > config('paisapilot.limits.mutations_per_push')) {
             throw PpException::invalid(['mutations' => ['Send a list of up to 50 mutations.']]);
@@ -145,7 +145,7 @@ class SyncController
             $this->records->purge($user->id);
             // Other devices see cursor_ahead or a new epoch and ask before uploading again.
             DB::table('pp_users')->where('id', $user->id)->update(['head_rev' => 0, 'storage_bytes' => 0, 'data_epoch' => $user->data_epoch + 1]);
-        });
+        }, 3);
         $this->records->deleteFiles($user->id);
 
         return response()->json(['data' => (object) []]);

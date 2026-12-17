@@ -113,7 +113,7 @@ class AuthController
             $this->tokens->revokeAll($user->id);
 
             return true;
-        });
+        }, 3);
         if (! $done) {
             SecurityLog::record('recover_failed', $user->id ?? null);
             throw new PpException(401, 'invalid_recovery', 'That username and recovery code do not match.');

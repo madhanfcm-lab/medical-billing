@@ -43,7 +43,7 @@ class ReceiptController
             Storage::disk('local')->put("paisapilot/$user->id/$sha", $bytes);
             DB::table('pp_receipts')->insert(['user_id' => $user->id, 'sha256' => $sha, 'mime' => $mime, 'size' => strlen($bytes), 'path' => "paisapilot/$user->id/$sha", 'created_at' => now()]);
             DB::table('pp_users')->where('id', $user->id)->update(['storage_bytes' => $used + strlen($bytes)]);
-        });
+        }, 3);
 
         return response()->json(['data' => ['size' => strlen($bytes)]], 201);
     }

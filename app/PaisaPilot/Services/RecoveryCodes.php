@@ -25,7 +25,7 @@ class RecoveryCodes
         DB::transaction(function () use ($userId, $codes) {
             DB::table('pp_recovery_codes')->where('user_id', $userId)->delete();
             DB::table('pp_recovery_codes')->insert(array_map(fn ($c) => ['user_id' => $userId, 'code_hash' => $this->hash($c), 'created_at' => now()], $codes));
-        });
+        }, 3);
 
         return $codes;
     }

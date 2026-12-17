@@ -112,7 +112,7 @@ class InvitationController
             DB::table('pp_households')->where('id', $householdId)->update(['head_rev' => $rev]);
             DB::table('pp_invitations')->where('id', $id)->update(['status' => 'accepted', 'responded_at' => now()]);
             $this->households->notify((int) $invitation->inviter_id, 'invitation_accepted', $householdId, ['name' => DB::table('pp_users')->where('id', $me)->value('name')]);
-        });
+        }, 3);
 
         return response()->json(['data' => $this->households->shape(DB::table('pp_households')->where('id', $householdId)->first(), $me)]);
     }

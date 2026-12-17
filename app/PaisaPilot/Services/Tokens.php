@@ -38,7 +38,7 @@ class Tokens
             ]);
 
             return ['token' => "$id|$secret", 'expiresAt' => $expires->utc()->toIso8601ZuluString()];
-        });
+        }, 3);
     }
 
     /** @return array{0: object, 1: object} token and user */

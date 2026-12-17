@@ -87,7 +87,7 @@ class AccountController
                 DB::table($table)->where('user_id', $u->id)->delete();
             }
             DB::table('pp_users')->where('id', $u->id)->delete();
-        });
+        }, 3);
         $this->records->deleteFiles($u->id);
         SecurityLog::record('account_deleted');
 

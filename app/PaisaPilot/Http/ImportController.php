@@ -34,7 +34,7 @@ class ImportController
             || ! is_int($in->chunks ?? null) || $in->chunks < 1 || $in->chunks > self::MAX_CHUNKS) {
             throw PpException::invalid(['import' => ['counts, checksum and chunks are required.']]);
         }
-        DB::transaction(fn () => Epoch::require($user->id, $in->dataEpoch ?? null));
+        DB::transaction(fn () => Epoch::require($user->id, $in->dataEpoch ?? null), 3);
         $this->requireEmpty($user->id);
         $this->discard($user->id);
         $id = (string) Str::uuid();
@@ -129,7 +129,7 @@ class ImportController
             $this->discard($user->id);
 
             return ['headRev' => $rev, 'counts' => (object) $counts];
-        });
+        }, 3);
 
         return response()->json(['data' => $result]);
     }
