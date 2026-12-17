@@ -51,4 +51,10 @@ class IsolationTest extends PaisaPilotTestCase
         $this->pp('GET', 'me')->assertUnauthorized();
         $this->pp('GET', 'me', null, $clinic)->assertUnauthorized();
     }
+
+    public function test_clinic_errors_keep_their_own_shape(): void
+    {
+        $this->getJson('/api/v1/auth/me')->assertUnauthorized()->assertJsonStructure(['message'])->assertJsonMissingPath('error');
+        $this->getJson('/api/nothing')->assertNotFound()->assertJsonStructure(['message'])->assertJsonMissingPath('error');
+    }
 }

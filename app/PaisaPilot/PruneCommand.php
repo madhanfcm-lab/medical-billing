@@ -21,6 +21,9 @@ class PruneCommand extends Command
         DB::table('pp_import_chunks')->whereIn('import_id', $ids)->delete();
         DB::table('pp_imports')->whereIn('id', $ids)->delete();
 
+        DB::table('pp_notifications')->where('created_at', '<', now()->subDays(90))->delete();
+        DB::table('pp_invitations')->where('expires_at', '<', now()->subDays(30))->delete();
+
         return self::SUCCESS;
     }
 }

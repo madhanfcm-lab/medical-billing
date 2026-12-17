@@ -5,6 +5,7 @@ namespace App\PaisaPilot\Http;
 use App\PaisaPilot\Services\RecordSchema;
 use App\PaisaPilot\Services\RecordStore;
 use App\PaisaPilot\Services\Rules;
+use App\PaisaPilot\Support\Epoch;
 use App\PaisaPilot\Support\Input;
 use App\PaisaPilot\Support\PpException;
 use Illuminate\Http\JsonResponse;
@@ -22,7 +23,7 @@ class ImportController
     public function start(Request $request): JsonResponse
     {
         $user = $request->attributes->get('pp_user');
-        $in = Input::body($request, ['ownerId', 'schemaVersion', 'counts', 'checksum', 'chunks']);
+        $in = Input::body($request, ['ownerId', 'dataEpoch', 'schemaVersion', 'counts', 'checksum', 'chunks']);
         if (($in->ownerId ?? null) !== (int) $user->id) {
             throw new PpException(403, 'owner_mismatch', 'This data belongs to another account.');
         }
@@ -33,6 +34,7 @@ class ImportController
             || ! is_int($in->chunks ?? null) || $in->chunks < 1 || $in->chunks > self::MAX_CHUNKS) {
             throw PpException::invalid(['import' => ['counts, checksum and chunks are required.']]);
         }
+        DB::transaction(fn () => Epoch::require($user->id, $in->dataEpoch ?? null));
         $this->requireEmpty($user->id);
         $this->discard($user->id);
         $id = (string) Str::uuid();

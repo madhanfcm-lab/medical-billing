@@ -82,7 +82,7 @@ abstract class PaisaPilotTestCase extends TestCase
     /** Push one mutation and return its result. */
     protected function push(string $token, int $owner, array $changes, ?string $mutationId = null): array
     {
-        return $this->pp('POST', 'sync/mutations', ['ownerId' => $owner, 'mutations' => [
+        return $this->pp('POST', 'sync/mutations', ['ownerId' => $owner, 'dataEpoch' => 1, 'mutations' => [
             ['mutationId' => $mutationId ?? (string) Str::uuid(), 'createdAt' => '2026-12-01T10:00:00Z', 'changes' => $changes],
         ]], $token)->assertOk()->json('data.results.0');
     }

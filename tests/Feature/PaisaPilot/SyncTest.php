@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\PaisaPilot;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /** Test cases C1–C5, K1–K3, R2, R6, S2, S10 of the approved plan. */
@@ -128,14 +128,19 @@ class SyncTest extends PaisaPilotTestCase
     public function test_a_failed_query_is_logged_without_its_values(): void
     {
         [$token, $user] = $this->seeded();
-        Schema::drop('pp_history');
+        // fail the history write without touching the schema (MySQL cannot drop a table inside the test's transaction)
+        DB::connection()->beforeExecuting(function (string $sql, array $bindings) {
+            if (str_contains($sql, 'pp_history')) {
+                throw new QueryException(DB::getDefaultConnection(), $sql, $bindings, new \PDOException('forced failure with PRIVATE-NAME'));
+            }
+        });
         $logged = [];
         Log::listen(function ($e) use (&$logged) {
             $logged[] = $e->message.' '.json_encode(array_map(fn ($v) => $v instanceof \Throwable ? $v->getMessage() : $v, $e->context));
         });
-        $this->pp('POST', 'sync/mutations', ['ownerId' => $user, 'mutations' => [
+        $this->pp('POST', 'sync/mutations', ['ownerId' => $user, 'dataEpoch' => 1, 'mutations' => [
             ['mutationId' => (string) Str::uuid(), 'createdAt' => '2026-12-01T10:00:00Z', 'changes' => [$this->change('accounts', 'acc1', ['name' => 'PRIVATE-NAME'], 1)]],
-        ]], $token)->assertStatus(500);
+        ]], $token)->assertStatus(500)->assertExactJson(['error' => ['code' => 'server_error', 'message' => 'Something went wrong. Try again later.', 'details' => []]]);
         $this->assertNotEmpty($logged);
         $this->assertStringNotContainsString('PRIVATE-NAME', implode("\n", $logged));
         $this->assertStringNotContainsString('Account acc1', implode("\n", $logged));
@@ -146,7 +151,7 @@ class SyncTest extends PaisaPilotTestCase
         [$token, $user] = $this->seeded();
         [$other, $otherId] = $this->account('ravi');
 
-        $this->pp('POST', 'sync/mutations', ['ownerId' => $user, 'mutations' => [
+        $this->pp('POST', 'sync/mutations', ['ownerId' => $user, 'dataEpoch' => 1, 'mutations' => [
             ['mutationId' => (string) Str::uuid(), 'createdAt' => '2026-12-01T10:00:00Z', 'changes' => [$this->change('accounts', 'x1')]],
         ]], $other)->assertForbidden()->assertJsonPath('error.code', 'owner_mismatch');
         $this->assertSame(1, DB::table('pp_accounts')->count(), 'nothing written');
@@ -157,7 +162,7 @@ class SyncTest extends PaisaPilotTestCase
 
         $png = "\x89PNG\r\n\x1a\nfake";
         $sha = hash('sha256', $png);
-        $this->call('PUT', "/api/pp/v1/receipts/$sha", [], [], [], ['CONTENT_TYPE' => 'image/png', 'HTTP_AUTHORIZATION' => "Bearer $token"], $png)->assertCreated();
+        $this->call('PUT', "/api/pp/v1/receipts/$sha", [], [], [], ['CONTENT_TYPE' => 'image/png', 'HTTP_AUTHORIZATION' => "Bearer $token", 'HTTP_X_PP_DATA_EPOCH' => '1'], $png)->assertCreated();
         $this->pp('GET', "receipts/$sha", null, $other)->assertNotFound();
         $this->pp('HEAD', "receipts/$sha", null, $token)->assertOk();
         $this->assertSame($png, $this->pp('GET', "receipts/$sha", null, $token)->assertOk()->getContent());
@@ -171,7 +176,7 @@ class SyncTest extends PaisaPilotTestCase
         $ref = ['name' => 'bill.png', 'mime' => 'image/png', 'sha256' => $sha, 'size' => strlen($png)];
         $this->assertSame('missing_reference', $this->push($token, $user, [$this->change('transactions', 't1', ['receiptRef' => $ref])])['code']);
 
-        $upload = fn (string $address, string $bytes) => $this->call('PUT', "/api/pp/v1/receipts/$address", [], [], [], ['CONTENT_TYPE' => 'image/png', 'HTTP_AUTHORIZATION' => "Bearer $token"], $bytes);
+        $upload = fn (string $address, string $bytes) => $this->call('PUT', "/api/pp/v1/receipts/$address", [], [], [], ['CONTENT_TYPE' => 'image/png', 'HTTP_AUTHORIZATION' => "Bearer $token", 'HTTP_X_PP_DATA_EPOCH' => '1'], $bytes);
         $upload(str_repeat('a', 64), $png)->assertStatus(422);
         $upload(hash('sha256', 'not a picture'), 'not a picture')->assertStatus(422);
         $upload($sha, $png)->assertCreated();
@@ -191,6 +196,22 @@ class SyncTest extends PaisaPilotTestCase
         $this->pp('GET', 'sync/changes?since=1', null, $token)->assertStatus(409)->assertJsonPath('error.code', 'cursor_ahead')->assertJsonPath('error.details.dataEpoch', 2);
     }
 
+    public function test_a_second_phone_cannot_put_deleted_data_back(): void
+    {
+        [$token, $user] = $this->seeded();
+        $this->pp('DELETE', 'sync/data', ['password' => self::PASSWORD], $token)->assertOk();
+
+        $queued = ['ownerId' => $user, 'dataEpoch' => 1, 'mutations' => [
+            ['mutationId' => (string) Str::uuid(), 'createdAt' => '2026-12-01T10:00:00Z', 'changes' => [$this->change('accounts', 'offline')]],
+        ]];
+        $this->pp('POST', 'sync/mutations', $queued, $token)->assertStatus(409)->assertJsonPath('error.code', 'data_epoch_mismatch')->assertJsonPath('error.details.dataEpoch', 2);
+        $this->pp('POST', 'sync/mutations', array_diff_key($queued, ['dataEpoch' => 1]), $token)->assertStatus(409);
+        $this->pp('POST', 'sync/imports', ['ownerId' => $user, 'dataEpoch' => 1, 'schemaVersion' => 1, 'counts' => (object) [], 'checksum' => str_repeat('0', 64), 'chunks' => 1], $token)->assertStatus(409);
+        $png = "\x89PNG\r\n\x1a\nfake";
+        $this->call('PUT', '/api/pp/v1/receipts/'.hash('sha256', $png), [], [], [], ['CONTENT_TYPE' => 'image/png', 'HTTP_AUTHORIZATION' => "Bearer $token", 'HTTP_X_PP_DATA_EPOCH' => '1'], $png)->assertStatus(409);
+        $this->assertSame(0, DB::table('pp_accounts')->count() + DB::table('pp_receipts')->count() + DB::table('pp_imports')->count());
+    }
+
     public function test_pages_never_split_a_revision(): void
     {
         [$token, $user] = $this->seeded();   // rev 1 holds two records
@@ -208,7 +229,7 @@ class SyncTest extends PaisaPilotTestCase
         $upload = function (array $chunks, ?string $checksum = null) use ($token, $user) {
             $bodies = array_map(fn ($records) => json_encode(['records' => $records]), $chunks);
             $counts = collect($chunks)->flatten(1)->countBy('store')->all();
-            $id = $this->pp('POST', 'sync/imports', ['ownerId' => $user, 'schemaVersion' => 1, 'counts' => $counts, 'checksum' => $checksum ?? hash('sha256', implode('', $bodies)), 'chunks' => count($bodies)], $token)
+            $id = $this->pp('POST', 'sync/imports', ['ownerId' => $user, 'dataEpoch' => 1, 'schemaVersion' => 1, 'counts' => $counts, 'checksum' => $checksum ?? hash('sha256', implode('', $bodies)), 'chunks' => count($bodies)], $token)
                 ->assertCreated()->json('data.importId');
             foreach ($chunks as $i => $records) {
                 $this->pp('PUT', 'sync/imports/'.$id.'/chunks/'.($i + 1), ['records' => $records], $token)->assertOk()->assertJsonPath('data.received', count($records));
@@ -223,7 +244,7 @@ class SyncTest extends PaisaPilotTestCase
         $this->assertSame(0, DB::table('pp_accounts')->count() + DB::table('pp_transactions')->count());
 
         $upload($good)->assertOk()->assertJsonPath('data.headRev', 2)->assertJsonPath('data.counts.transactions', 2);
-        $this->pp('POST', 'sync/imports', ['ownerId' => $user, 'schemaVersion' => 1, 'counts' => (object) [], 'checksum' => str_repeat('0', 64), 'chunks' => 1], $token)
+        $this->pp('POST', 'sync/imports', ['ownerId' => $user, 'dataEpoch' => 1, 'schemaVersion' => 1, 'counts' => (object) [], 'checksum' => str_repeat('0', 64), 'chunks' => 1], $token)
             ->assertStatus(409)->assertJsonPath('error.code', 'import_not_empty');
     }
 
@@ -231,6 +252,6 @@ class SyncTest extends PaisaPilotTestCase
     {
         [$token, $user] = $this->account();
         config(['paisapilot.limits.body_bytes' => 100]);
-        $this->pp('POST', 'sync/mutations', ['ownerId' => $user, 'mutations' => [], 'padding' => str_repeat('x', 200)], $token)->assertStatus(413);
+        $this->pp('POST', 'sync/mutations', ['ownerId' => $user, 'dataEpoch' => 1, 'mutations' => [], 'padding' => str_repeat('x', 200)], $token)->assertStatus(413);
     }
 }

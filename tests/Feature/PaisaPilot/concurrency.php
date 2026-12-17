@@ -34,8 +34,8 @@ for ($i = 0; $i < $processes; $i++) {
             'id' => $id, 'name' => $id, 'kind' => 'expense', 'system' => false, 'archived' => false, 'createdAt' => '2026-12-01T00:00:00Z', 'updatedAt' => '2026-12-01T00:00:00Z',
         ]];
         $engine = app(SyncEngine::class);
-        $a = $engine->apply($user, (object) ['mutationId' => (string) Str::uuid(), 'changes' => [$put("own-$i")]]);
-        $b = $engine->apply($user, (object) ['mutationId' => $same, 'changes' => [$put('shared')]]);
+        $a = $engine->apply($user, (object) ['mutationId' => (string) Str::uuid(), 'changes' => [$put("own-$i")]], 1);
+        $b = $engine->apply($user, (object) ['mutationId' => $same, 'changes' => [$put('shared')]], 1);
         exit($a['status'] === 'applied' && in_array($b['status'], ['applied', 'duplicate'], true) ? 0 : 1);
     }
     $children[] = $pid;

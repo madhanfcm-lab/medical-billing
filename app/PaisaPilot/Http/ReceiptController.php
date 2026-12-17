@@ -2,6 +2,7 @@
 
 namespace App\PaisaPilot\Http;
 
+use App\PaisaPilot\Support\Epoch;
 use App\PaisaPilot\Support\Input;
 use App\PaisaPilot\Support\PpException;
 use Illuminate\Http\JsonResponse;
@@ -29,7 +30,9 @@ class ReceiptController
             throw new PpException(422, 'checksum_mismatch', 'The file does not match its address.');
         }
 
-        DB::transaction(function () use ($user, $sha, $bytes, $mime) {
+        $epoch = (int) $request->header('X-PP-Data-Epoch');
+        DB::transaction(function () use ($user, $sha, $bytes, $mime, $epoch) {
+            Epoch::require($user->id, $epoch);
             $used = (int) DB::table('pp_users')->where('id', $user->id)->lockForUpdate()->value('storage_bytes');
             if (DB::table('pp_receipts')->where('user_id', $user->id)->where('sha256', $sha)->exists()) {
                 return;

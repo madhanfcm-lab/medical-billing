@@ -5,6 +5,7 @@ namespace App\PaisaPilot\Http;
 use App\PaisaPilot\Services\RecordSchema;
 use App\PaisaPilot\Services\RecordStore;
 use App\PaisaPilot\Services\SyncEngine;
+use App\PaisaPilot\Support\Epoch;
 use App\PaisaPilot\Support\Input;
 use App\PaisaPilot\Support\Limit;
 use App\PaisaPilot\Support\PpException;
@@ -22,10 +23,12 @@ class SyncController
     public function mutations(Request $request): JsonResponse
     {
         $user = $request->attributes->get('pp_user');
-        $in = Input::body($request, ['ownerId', 'mutations']);
+        $in = Input::body($request, ['ownerId', 'dataEpoch', 'mutations']);
         if (($in->ownerId ?? null) !== (int) $user->id) {
             throw new PpException(403, 'owner_mismatch', 'These changes belong to another account.');
         }
+        $epoch = is_int($in->dataEpoch ?? null) ? $in->dataEpoch : 0;
+        DB::transaction(fn () => Epoch::require($user->id, $epoch));
         $list = $in->mutations ?? null;
         if (! is_array($list) || count($list) > config('paisapilot.limits.mutations_per_push')) {
             throw PpException::invalid(['mutations' => ['Send a list of up to 50 mutations.']]);
@@ -37,7 +40,7 @@ class SyncController
                 throw PpException::invalid(['mutations' => ['Each mutation needs a UUID mutationId and a list of changes.']]);
             }
             $problem = $this->shape($m);
-            $results[] = $problem ? $this->engine->rejected($user->id, $m, 'validation_failed', $problem) : $this->engine->apply($user->id, $m);
+            $results[] = $problem ? $this->engine->rejected($user->id, $m, 'validation_failed', $problem) : $this->engine->apply($user->id, $m, $epoch);
         }
 
         return response()->json(['data' => ['results' => $results], 'meta' => ['headRev' => (int) DB::table('pp_users')->where('id', $user->id)->value('head_rev')]]);

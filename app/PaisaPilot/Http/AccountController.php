@@ -2,6 +2,7 @@
 
 namespace App\PaisaPilot\Http;
 
+use App\PaisaPilot\Services\Households;
 use App\PaisaPilot\Services\RecordStore;
 use App\PaisaPilot\Services\RecoveryCodes;
 use App\PaisaPilot\Services\Tokens;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Hash;
 /** The signed-in person's own account, devices and sessions. */
 class AccountController
 {
-    public function __construct(private readonly Tokens $tokens, private readonly RecoveryCodes $codes, private readonly RecordStore $records) {}
+    public function __construct(private readonly Tokens $tokens, private readonly RecoveryCodes $codes, private readonly RecordStore $records, private readonly Households $households) {}
 
     public static function user(object $u): array
     {
@@ -34,8 +35,8 @@ class AccountController
         return response()->json(['data' => [
             'user' => self::user($u),
             'entitlements' => ['sync', 'household'],
-            'households' => [],     // filled by the household module (contract phase 3)
-            'unreadCount' => 0,     // same
+            'households' => $this->households->listFor($u->id),
+            'unreadCount' => NotificationController::unread($u->id),
             'codesLeft' => $this->codes->left($u->id),
             'personalData' => [
                 'records' => $this->records->count($u->id), 'bytes' => (int) $u->storage_bytes,
@@ -77,6 +78,10 @@ class AccountController
         $u = $request->attributes->get('pp_user');
         $this->confirmPassword($request, Input::body($request, ['password'])->password ?? null);
         DB::transaction(function () use ($u) {
+            if (DB::table('pp_households')->where('owner_user_id', $u->id)->whereNull('deleted_at')->lockForUpdate()->exists()) {
+                throw new PpException(409, 'owner_of_households', 'Hand over or delete the households you own first.');
+            }
+            $this->households->forget($u->id);
             $this->records->purge($u->id);
             foreach (['pp_tokens', 'pp_devices', 'pp_recovery_codes'] as $table) {
                 DB::table($table)->where('user_id', $u->id)->delete();

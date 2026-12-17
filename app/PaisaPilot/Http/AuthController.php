@@ -26,7 +26,7 @@ class AuthController
     public function config(): JsonResponse
     {
         return response()->json(['data' => [
-            'contractVersion' => '1.0.0',
+            'contractVersion' => '1.1.0',
             'minAppVersion' => config('paisapilot.min_app_version'),
             'registrationOpen' => (bool) config('paisapilot.registration'),
             'limits' => config('paisapilot.limits'),

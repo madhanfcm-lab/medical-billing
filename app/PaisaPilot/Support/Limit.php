@@ -10,7 +10,7 @@ class Limit
     public static function check(string $key, int $max): void
     {
         if (RateLimiter::tooManyAttempts("pp:$key", $max)) {
-            throw new PpException(429, 'rate_limited', 'Too many attempts. Try again later.', [], ['Retry-After' => (string) RateLimiter::availableIn("pp:$key")]);
+            throw new PpException(429, 'rate_limited', 'Too many attempts. Try again later.', ['retryAfter' => RateLimiter::availableIn("pp:$key")], ['Retry-After' => (string) RateLimiter::availableIn("pp:$key")]);
         }
     }
 

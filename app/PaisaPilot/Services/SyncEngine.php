@@ -2,6 +2,7 @@
 
 namespace App\PaisaPilot\Services;
 
+use App\PaisaPilot\Support\Epoch;
 use App\PaisaPilot\Support\PpException;
 use Illuminate\Support\Facades\DB;
 
@@ -11,11 +12,12 @@ class SyncEngine
     public function __construct(private readonly RecordStore $records, private readonly Rules $rules) {}
 
     /** @return array<string, mixed> the contract's Result */
-    public function apply(int $userId, object $mutation): array
+    public function apply(int $userId, object $mutation, int $epoch): array
     {
         $id = $mutation->mutationId;
         try {
-            return DB::transaction(function () use ($userId, $mutation, $id) {
+            return DB::transaction(function () use ($userId, $mutation, $id, $epoch) {
+                Epoch::require($userId, $epoch);
                 $head = (int) DB::table('pp_users')->where('id', $userId)->lockForUpdate()->value('head_rev');
                 $done = DB::table('pp_mutations')->where('user_id', $userId)->where('mutation_id', $id)->first();
                 if ($done) {
@@ -76,6 +78,10 @@ class SyncEngine
                 return ['mutationId' => $id, 'status' => 'applied', 'rev' => $rev];
             }, 3);
         } catch (PpException $e) {
+            if ($e->error === 'data_epoch_mismatch') {
+                throw $e;   // nothing in this push may be applied
+            }
+
             return $this->rejected($userId, $mutation, $e->error, $e->getMessage());
         }
     }
