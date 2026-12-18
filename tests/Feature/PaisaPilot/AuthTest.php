@@ -53,6 +53,24 @@ class AuthTest extends PaisaPilotTestCase
         }
     }
 
+    public function test_register_with_email_and_mobile_and_sign_in_with_either(): void
+    {
+        $new = fn (array $over = []) => $this->pp('POST', 'auth/register', $over + [
+            'name' => 'Ravi', 'email' => 'Ravi@Example.com', 'phone' => '98765 43210',
+            'password' => self::PASSWORD, 'passwordConfirmation' => self::PASSWORD, 'device' => $this->device(),
+        ]);
+        $new(['email' => 'not-an-email'])->assertStatus(422)->assertJsonStructure(['error' => ['details' => ['email']]]);
+        $new(['phone' => '12345'])->assertStatus(422)->assertJsonStructure(['error' => ['details' => ['phone']]]);
+        $user = $new()->assertCreated()->json('data.user');
+        $this->assertSame(['ravi@example.com', '+919876543210'], [$user['email'], $user['phone']]);
+
+        foreach (['ravi@example.com', ' RAVI@example.com ', '9876543210', '+91 98765-43210', $user['username']] as $identifier) {
+            $this->pp('POST', 'auth/login', ['username' => $identifier, 'password' => self::PASSWORD, 'device' => $this->device()])->assertCreated();
+        }
+        $new(['phone' => '9000000000'])->assertStatus(409)->assertJsonPath('error.code', 'email_taken');
+        $new(['email' => 'other@example.com', 'phone' => '+919876543210'])->assertStatus(409)->assertJsonPath('error.code', 'phone_taken');
+    }
+
     public function test_login_same_error_for_unknown_user_and_rate_limit(): void
     {
         $this->account();

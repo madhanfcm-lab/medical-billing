@@ -49,18 +49,28 @@ class AuthController
         Limit::check("register-hour:$ip", $rate['register_per_hour']);
         Limit::check("register-day:$ip", $rate['register_per_day']);
 
-        $in = Input::body($request, ['name', 'username', 'password', 'passwordConfirmation', 'device']);
+        $in = Input::body($request, ['name', 'username', 'email', 'phone', 'password', 'passwordConfirmation', 'device']);
         $name = Credentials::name($in->name ?? null);
-        $username = Credentials::username($in->username ?? null);
-        $password = Credentials::newPassword($in->password ?? null, $in->passwordConfirmation ?? null, $username);
+        // app 1.1 sends only a username; newer ones send email and phone, and the username is made for them
+        $byName = property_exists($in, 'username') && ! property_exists($in, 'email') && ! property_exists($in, 'phone');
+        $email = $byName ? null : Credentials::email($in->email ?? null);
+        $phone = $byName ? null : Credentials::phone($in->phone ?? null);
+        $username = $byName || property_exists($in, 'username') ? Credentials::username($in->username ?? null) : 'u_'.bin2hex(random_bytes(8));
+        $password = Credentials::newPassword($in->password ?? null, $in->passwordConfirmation ?? null, $email ?? $username);
         $device = Credentials::device($in->device ?? null);
 
         try {
             $id = DB::table('pp_users')->insertGetId([
-                'name' => $name, 'username' => $username, 'password' => Hash::make($password),
+                'name' => $name, 'username' => $username, 'email' => $email, 'phone' => $phone, 'password' => Hash::make($password),
                 'created_at' => now(), 'updated_at' => now(), 'last_login_at' => now(),
             ]);
         } catch (UniqueConstraintViolationException) {
+            if ($email && DB::table('pp_users')->where('email', $email)->exists()) {
+                throw new PpException(409, 'email_taken', 'An account with this email already exists. Sign in instead.');
+            }
+            if ($phone && DB::table('pp_users')->where('phone', $phone)->exists()) {
+                throw new PpException(409, 'phone_taken', 'An account with this mobile number already exists. Sign in instead.');
+            }
             throw new PpException(409, 'username_taken', 'That username is already taken.');
         }
         Limit::hit("register-hour:$ip", $rate['register_per_hour'], 3600);
@@ -74,19 +84,21 @@ class AuthController
     public function login(Request $request): JsonResponse
     {
         $in = Input::body($request, ['username', 'password', 'device']);
-        $username = strtolower(is_string($in->username ?? null) ? $in->username : '');
+        $identifier = strtolower(trim(is_string($in->username ?? null) ? $in->username : ''));
         $password = is_string($in->password ?? null) ? $in->password : '';
         $rate = config('paisapilot.rate');
         Limit::hit('login-ip:'.$request->ip(), $rate['login_ip_per_minute'], 60);
-        Limit::hit("login:$username|".$request->ip(), $rate['login_per_minute'], 60);
-        Limit::check("login-user:$username", $rate['login_user_per_hour']);
+        $user = Credentials::find($identifier);
+        // one allowance per account, however it is named
+        $key = $user->username ?? $identifier;
+        Limit::hit("login:$key|".$request->ip(), $rate['login_per_minute'], 60);
+        Limit::check("login-user:$key", $rate['login_user_per_hour']);
         $device = Credentials::device($in->device ?? null);
 
-        $user = DB::table('pp_users')->where('username', $username)->first();
         if (! Hash::check($password, $user->password ?? self::DECOY) || ! $user) {
-            Limit::hit("login-user:$username", $rate['login_user_per_hour'], 3600);
+            Limit::hit("login-user:$key", $rate['login_user_per_hour'], 3600);
             SecurityLog::record('login_failed', $user->id ?? null);
-            throw new PpException(401, 'invalid_credentials', 'Wrong username or password.');
+            throw new PpException(401, 'invalid_credentials', 'Wrong email, mobile number or password.');
         }
         DB::table('pp_users')->where('id', $user->id)->update(['last_login_at' => now()]);
 
@@ -96,15 +108,15 @@ class AuthController
     public function recover(Request $request): JsonResponse
     {
         $in = Input::body($request, ['username', 'recoveryCode', 'password', 'passwordConfirmation', 'device']);
-        $username = strtolower(is_string($in->username ?? null) ? $in->username : '');
+        $identifier = strtolower(trim(is_string($in->username ?? null) ? $in->username : ''));
         $rate = config('paisapilot.rate');
         Limit::hit('recover-ip:'.$request->ip(), $rate['recover_ip_per_hour'], 3600);
-        Limit::hit("recover:$username|".$request->ip(), $rate['recover_per_hour'], 3600);
-        $password = Credentials::newPassword($in->password ?? null, $in->passwordConfirmation ?? null, $username);
+        $user = Credentials::find($identifier);
+        Limit::hit('recover:'.($user->username ?? $identifier).'|'.$request->ip(), $rate['recover_per_hour'], 3600);
+        $password = Credentials::newPassword($in->password ?? null, $in->passwordConfirmation ?? null, $identifier);
         $device = Credentials::device($in->device ?? null);
         $code = is_string($in->recoveryCode ?? null) ? $in->recoveryCode : '';
 
-        $user = DB::table('pp_users')->where('username', $username)->first();
         $done = $user && DB::transaction(function () use ($user, $code, $password) {
             if (! $this->codes->consume($user->id, $code)) {
                 return false;
@@ -116,7 +128,7 @@ class AuthController
         }, 3);
         if (! $done) {
             SecurityLog::record('recover_failed', $user->id ?? null);
-            throw new PpException(401, 'invalid_recovery', 'That username and recovery code do not match.');
+            throw new PpException(401, 'invalid_recovery', 'That email or mobile number and recovery code do not match.');
         }
 
         SecurityLog::record('recovered', $user->id);

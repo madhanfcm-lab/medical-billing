@@ -3,6 +3,7 @@
 namespace App\PaisaPilot\Http;
 
 use App\PaisaPilot\Services\Households;
+use App\PaisaPilot\Support\Credentials;
 use App\PaisaPilot\Support\Fields;
 use App\PaisaPilot\Support\Input;
 use App\PaisaPilot\Support\Limit;
@@ -18,7 +19,7 @@ class HouseholdController
 {
     public function __construct(private readonly Households $households) {}
 
-    /** Exact username only; misses and people who turned discovery off look the same. */
+    /** Exact email, mobile number or username only; misses and people who turned discovery off look the same. */
     public function search(Request $request): JsonResponse
     {
         $me = (int) $request->attributes->get('pp_user')->id;
@@ -28,8 +29,8 @@ class HouseholdController
         }
         Limit::hit("search-hour:$me", 10, 3600);
         Limit::hit("search-day:$me", 30, 86400);
-        $username = strtolower(Fields::text(Input::body($request, ['username']), 'username', 30, true));
-        $user = DB::table('pp_users')->where('username', $username)->where('findable', true)->where('id', '!=', $me)->first();
+        $user = Credentials::find(Fields::text(Input::body($request, ['username']), 'username', 190, true));
+        $user = $user && $user->findable && (int) $user->id !== $me ? $user : null;
 
         return response()->json(['data' => $user ? ['userRef' => self::ref((int) $user->id, $me), 'username' => $user->username, 'name' => $user->name] : (object) []]);
     }

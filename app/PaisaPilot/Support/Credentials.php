@@ -2,7 +2,9 @@
 
 namespace App\PaisaPilot\Support;
 
-/** Rules for usernames, passwords and device descriptions. */
+use Illuminate\Support\Facades\DB;
+
+/** Rules for sign-in names, passwords and device descriptions. */
 class Credentials
 {
     public static function username(mixed $v): string
@@ -13,6 +15,47 @@ class Credentials
         }
 
         return $u;
+    }
+
+    public static function email(mixed $v): string
+    {
+        $e = is_string($v) ? strtolower(trim($v)) : '';
+        if (strlen($e) > 190 || ! filter_var($e, FILTER_VALIDATE_EMAIL)) {
+            throw PpException::invalid(['email' => ['Enter a valid email address.']]);
+        }
+
+        return $e;
+    }
+
+    public static function phone(mixed $v): string
+    {
+        return self::normalPhone(is_string($v) ? $v : '')
+            ?? throw PpException::invalid(['phone' => ['Enter a 10-digit mobile number, or start with + and the country code.']]);
+    }
+
+    /** A bare 10-digit number is taken to be Indian, so the same number always matches however it is typed. */
+    public static function normalPhone(string $v): ?string
+    {
+        $p = preg_replace('/[\s()-]/', '', $v);
+
+        return match (true) {
+            (bool) preg_match('/^(?:\+91|91|0)?([6-9]\d{9})$/', $p, $m) => '+91'.$m[1],
+            (bool) preg_match('/^\+(?!91)\d{8,15}$/', $p) => $p,
+            default => null,
+        };
+    }
+
+    /** The account an email address, mobile number or (older accounts) username belongs to. */
+    public static function find(string $identifier): ?object
+    {
+        $id = strtolower(trim($identifier));
+        $users = fn () => DB::table('pp_users');
+        if (str_contains($id, '@')) {
+            return $users()->where('email', $id)->first();
+        }
+        $phone = self::normalPhone($id);
+
+        return ($phone ? $users()->where('phone', $phone)->first() : null) ?? $users()->where('username', $id)->first();
     }
 
     public static function newPassword(mixed $password, mixed $confirmation, string $username): string

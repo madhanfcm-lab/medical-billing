@@ -25,7 +25,7 @@ class AccountController
 
     public static function user(object $u): array
     {
-        return ['id' => (int) $u->id, 'name' => $u->name, 'username' => $u->username, 'findable' => (bool) $u->findable];
+        return ['id' => (int) $u->id, 'name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'phone' => $u->phone, 'findable' => (bool) $u->findable];
     }
 
     public function me(Request $request): JsonResponse

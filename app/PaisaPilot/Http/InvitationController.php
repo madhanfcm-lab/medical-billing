@@ -154,10 +154,10 @@ class InvitationController
             ->join('pp_users as inviter', 'inviter.id', '=', 'i.inviter_id')->join('pp_users as invitee', 'invitee.id', '=', 'i.invitee_id');
         $filter($query);
 
-        return $query->orderBy('i.created_at')->get(['i.*', 'h.name as household_name', 'inviter.name as inviter_name', 'invitee.username as invitee_username'])
+        return $query->orderBy('i.created_at')->get(['i.*', 'h.name as household_name', 'inviter.name as inviter_name', 'invitee.username as invitee_username', 'invitee.name as invitee_name'])
             ->map(fn ($r) => [
                 'id' => $r->id, 'householdId' => $r->household_id, 'householdName' => $r->household_name, 'inviterName' => $r->inviter_name,
-                'inviteeUsername' => $r->invitee_username, 'role' => $r->role, 'status' => $r->status,
+                'inviteeUsername' => $r->invitee_username, 'inviteeName' => $r->invitee_name, 'role' => $r->role, 'status' => $r->status,
                 'expiresAt' => Carbon::parse($r->expires_at)->utc()->toIso8601ZuluString(),
             ])->all();
     }
